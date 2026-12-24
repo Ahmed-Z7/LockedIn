@@ -6,6 +6,7 @@ import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { LanguageProvider } from "./contexts/LanguageContext";
 import { DMChatProvider } from "./components/DMChat";
+import FirstVisit from "./onboarding/FirstVisit";
 import Home from "./pages/Home";
 import DashboardPage from "./pages/DashboardPage";
 import AICoachPage from "./pages/AICoachPage";
@@ -31,7 +32,11 @@ import AdminPage from "./pages/AdminPage";
 function Router() {
   return (
     <Switch>
-      <Route path="/" component={Home} />
+      <Route path="/">
+        <FirstVisit>
+          <Home />
+        </FirstVisit>
+      </Route>
       <Route path="/auth" component={AuthPage} />
       <Route path="/dashboard" component={DashboardPage} />
       <Route path="/ai-coach" component={AICoachPage} />
