@@ -132,7 +132,7 @@ export default function CommunityPage() {
         <ScrollArea className="flex-1 -mx-2 px-2">
           <div className="space-y-8">
             {/* Main Navigation */}
-            <div className="space-y-1">
+            <div data-tour="community" className="space-y-1">
               <SidebarItem 
                 icon={Hash} 
                 label="Global Feed" 
@@ -700,15 +700,29 @@ const GroupEnvironment = ({ groupId }: { groupId: number }) => {
         onSuccess: (data) => {
             if (data.alreadyMember) return;
             toast.success("Neural link established via uplink invitation.");
+            utils.groupContent.getFeed.invalidate(groupId); // fetched as empty before joining
             utils.groups.getGroup.invalidate(groupId);
             utils.groups.listMyGroups.invalidate();
-        }
+        },
+        onError: (err) => toast.error(err.message)
     });
 
+    const createInvite = trpc.groups.createInvite.useMutation();
+
+    const copyInviteLink = async () => {
+        try {
+            const { token } = await createInvite.mutateAsync(groupId);
+            await navigator.clipboard.writeText(`${window.location.origin}/groups/${groupId}?invite=${token}`);
+            toast.success("Invite link copied! It works for 7 days.");
+        } catch {
+            toast.error("Couldn't copy the invite link. Please try again.");
+        }
+    };
+
     React.useEffect(() => {
-        const params = new URLSearchParams(window.location.search);
-        if (params.get('invite') === 'true' && thisGroup && thisGroup.status !== 'approved') {
-            joinViaInvite.mutate({ groupId });
+        const token = new URLSearchParams(window.location.search).get('invite');
+        if (token && thisGroup && thisGroup.status !== 'approved') {
+            joinViaInvite.mutate({ groupId, token });
         }
     }, [thisGroup?.id, thisGroup?.status]);
 
@@ -921,10 +935,8 @@ const GroupEnvironment = ({ groupId }: { groupId: number }) => {
                         <h4 className="text-lg font-black italic mb-4">Invite Peers</h4>
                         <p className="text-sm text-foreground/60 mb-6">Level up together. Share this group link with your study mates.</p>
                         <Button 
-                            onClick={() => {
-                                navigator.clipboard.writeText(window.location.href);
-                                toast.success("Invite link copied to clipboard!");
-                            }}
+                            onClick={copyInviteLink}
+                            disabled={createInvite.isPending}
                             className="w-full bg-white text-black rounded-2xl font-bold hover:bg-white/90"
                         >
                             Copy Invite Link
@@ -1009,6 +1021,7 @@ const GroupEnvironment = ({ groupId }: { groupId: number }) => {
         onSuccess: () => {
             setCommentText('');
             utils.groupContent.getComments.invalidate(post.id);
+            utils.groupContent.getFeed.invalidate();
             toast.success("Intelligence shared with group.");
         }
     });

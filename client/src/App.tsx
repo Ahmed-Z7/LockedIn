@@ -8,6 +8,7 @@ import { LanguageProvider } from "./contexts/LanguageContext";
 import { DMChatProvider } from "./components/DMChat";
 import FirstVisit from "./onboarding/FirstVisit";
 import { RunningLockNotice } from "./focus/RunningLockNotice";
+import Tour from "./tour/Tour";
 import Home from "./pages/Home";
 import DashboardPage from "./pages/DashboardPage";
 import AICoachPage from "./pages/AICoachPage";
@@ -78,6 +79,7 @@ function App() {
               <Toaster />
               <Router />
               <RunningLockNotice />
+              <Tour />
             </DMChatProvider>
           </TooltipProvider>
         </ThemeProvider>

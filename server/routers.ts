@@ -8,7 +8,7 @@ import { z } from "zod";
 import * as dbHelpers from "./db";
 import { db } from "./db";
 import { TRPCError } from "@trpc/server";
-import { and, eq, desc, asc, or, like, ilike, not, inArray, sql, count } from "drizzle-orm";
+import { and, eq, desc, asc, or, like, ilike, not, inArray, sql, count, gt, gte } from "drizzle-orm";
 import { sdk } from "./_core/sdk";
 import { randomBytes, scryptSync, timingSafeEqual, randomUUID } from "crypto";
 import {
@@ -22,6 +22,8 @@ import {
   studyGroupPostLikes, studyGroupPostComments
 } from "../drizzle/schema";
 import { sendVerificationEmail, sendPasswordResetEmail } from "./email";
+import { requireGroupMember, requireGroupPost, isGroupMember, createInviteToken, isValidInviteToken } from "./groupAccess";
+import { splitMaterial } from "./material";
 import { MOCK_CHALLENGES, MOCK_GROUPS, MOCK_USERS } from "./mockDb";
 
 function hashPassword(password: string): string {
@@ -79,6 +81,15 @@ function getZEDSystemPrompt(params: {
   DO NOT wrap JSON in markdown code blocks. Output raw JSON only.`;
 }
 
+/** Moves the group challenges on. A failure here must not fail the post or message that caused it. */
+async function recordGroupActivity(userId: number) {
+  try {
+    await updateChallengeProgress(userId, "group", 1);
+  } catch (err) {
+    console.error("Group challenge progress failed:", err);
+  }
+}
+
 export const appRouter = router({
   system: systemRouter,
 
@@ -90,34 +101,6 @@ export const appRouter = router({
       ctx.res.clearCookie(COOKIE_NAME, { ...cookieOptions, maxAge: -1 });
       return { success: true } as const;
     }),
-    register: publicProcedure
-      .input(z.object({
-        name: z.string().min(2, "الاسم يجب أن يكون حرفين على الأقل"),
-        email: z.string().email("البريد الإلكتروني غير صالح"),
-        password: z.string().min(6, "كلمة المرور يجب أن تكون 6 أحرف على الأقل")
-      }))
-      .mutation(async ({ ctx, input }) => {
-        const existing = await db.select().from(users).where(eq(users.email, input.email));
-        if (existing.length > 0) throw new TRPCError({ code: "CONFLICT", message: "البريد الإلكتروني موجود بالفعل" });
-
-        const openId = randomUUID();
-        const hashedPassword = hashPassword(input.password);
-
-        await db.insert(users).values({
-          name: input.name,
-          email: input.email,
-          openId,
-          password: hashedPassword,
-          loginMethod: "email",
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString()
-        });
-
-        const sessionToken = await sdk.createSessionToken(openId, { name: input.name, expiresInMs: ONE_YEAR_MS });
-        const cookieOptions = getSessionCookieOptions(ctx.req);
-        ctx.res.cookie(COOKIE_NAME, sessionToken, { ...cookieOptions, maxAge: ONE_YEAR_MS });
-
-      }),
     sendVerificationCode: publicProcedure
       .input(z.object({
         name: z.string().min(2, "الاسم يجب أن يكون حرفين على الأقل"),
@@ -179,17 +162,18 @@ export const appRouter = router({
           throw new TRPCError({ code: "CONFLICT", message: "البريد الإلكتروني موجود بالفعل" });
         }
 
-        const username = input.email.split('@')[0].toLowerCase().replace(/[^a-z0-9_]/g, '');
+        const username = await dbHelpers.uniqueUsername(input.email);
         const openId = randomUUID();
 
-        await db.insert(users).values({
+        const [user] = await db.insert(users).values({
           name: verification.name,
           username: username,
           email: input.email,
           openId,
           password: verification.passwordHash,
           loginMethod: "email",
-        });
+        }).returning({ id: users.id });
+        await dbHelpers.ensureUserProfile(user.id);
 
         await db.delete(verificationCodes).where(eq(verificationCodes.email, input.email));
 
@@ -307,6 +291,7 @@ export const appRouter = router({
     updateStatus: protectedProcedure
       .input(z.object({ status: z.string().max(100) }))
       .mutation(async ({ ctx, input }) => {
+        await dbHelpers.ensureUserProfile(ctx.user.id);
         await db.update(userProfiles).set({ status: input.status }).where(eq(userProfiles.userId, ctx.user.id));
         return { success: true };
       }),
@@ -314,6 +299,7 @@ export const appRouter = router({
     updateAvatarFrame: protectedProcedure
       .input(z.object({ avatarFrame: z.string().max(50) }))
       .mutation(async ({ ctx, input }) => {
+        await dbHelpers.ensureUserProfile(ctx.user.id);
         await db.update(userProfiles).set({ avatarFrame: input.avatarFrame }).where(eq(userProfiles.userId, ctx.user.id));
         return { success: true };
       }),
@@ -365,17 +351,33 @@ export const appRouter = router({
   study: router({
     analyzeMaterial: protectedProcedure
       .input(z.object({
-        content: z.string(),
+        content: z.string().max(500_000),
+        title: z.string().max(200).optional(),
         days: z.number().optional(),
         hoursPerDay: z.number().optional()
       }))
-      .mutation(async ({ input }) => {
+      .mutation(async ({ ctx, input }) => {
+        // Saved so that each session can show its part and build quizzes and cards from it
+        const materialId = await dbHelpers.createStudyMaterial({
+          userId: ctx.user.id,
+          title: input.title || "Study material",
+          content: input.content,
+          type: "text"
+        });
+        const parts = splitMaterial(input.content, 10);
+
         try {
-          const prompt = `Analyze the following study material and divide it logically into exactly 10 progressive learning levels (Mastery Tiers).
+          const isSplit = parts[0] !== parts[1];
+          const material = isSplit
+            ? parts.map((part, i) => `--- PART ${i + 1} ---\n${part.substring(0, 2400)}`).join("\n\n")
+            : parts[0];
+          const prompt = `Divide the following study material into exactly 10 progressive learning levels (Mastery Tiers).
+          ${isSplit ? "The material is already cut into 10 consecutive parts. Level N must cover PART N, and its title must name what that part teaches." : "Each title must name a topic that the material teaches."}
+          Write the titles in the language of the material and keep each under 80 characters.
           Output MUST be ONLY a JSON array of exactly 10 items in this format:
           [{ "title": "Tier 1: ...", "difficulty": "easy", "duration": 45 }, ...]
           Ensure difficulty scales from 'easy' to 'medium' to 'hard' near level 10.
-          Material: ${input.content.substring(0, 10000)}`;
+          Material:\n${material}`;
 
           const response = await invokeLLM({
             messages: [
@@ -384,31 +386,31 @@ export const appRouter = router({
             ],
           });
 
-          const content = response.choices[0]?.message?.content || "[]";
-          const rawContent = typeof content === "string" ? content : String(content);
+          const rawContent = String(response.choices[0]?.message?.content || "[]");
           const jsonMatch = rawContent.match(/\[[\s\S]*\]/);
-          
-          let topics = [];
-          try {
-             topics = JSON.parse(jsonMatch ? jsonMatch[0] : "[]");
-          } catch(e) {
-             console.error("JSON parse failed for Neural AI response", e);
-          }
-
+          const topics = JSON.parse(jsonMatch ? jsonMatch[0] : "[]");
           if (!Array.isArray(topics) || topics.length === 0) {
-              throw new Error("Invalid format returned by AI");
+            throw new Error("Invalid format returned by AI");
           }
 
-          return { topics };
+          return {
+            materialId,
+            topics: topics.slice(0, 10).map((topic: any, i: number) => ({
+              title: String(topic?.title || `Part ${i + 1}`).substring(0, 85),
+              difficulty: ["easy", "medium", "hard"].includes(topic?.difficulty) ? topic.difficulty : "medium",
+              duration: Number.isInteger(topic?.duration) && topic.duration > 0 && topic.duration <= 240 ? topic.duration : 45,
+            }))
+          };
         } catch (error: any) {
           console.error("Neural AI Material Processing Error:", error);
-          // Safe fallback to pure 10 levels
-          return { 
-              topics: Array.from({length: 10}).map((_, i) => ({ 
-                 title: `Mastery Tier ${i+1}: AI Recovery Mode`, 
-                 difficulty: i < 3 ? 'easy' : i < 7 ? 'medium' : 'hard', 
-                 duration: 45 
-              })) 
+          // Without the AI the plan still follows the material, named by how each part starts
+          return {
+            materialId,
+            topics: parts.map((part, i) => ({
+              title: `Part ${i + 1}: ${part.replace(/\s+/g, " ").substring(0, 60)}`,
+              difficulty: i < 3 ? 'easy' : i < 7 ? 'medium' : 'hard',
+              duration: 45
+            }))
           };
         }
       }),
@@ -426,6 +428,10 @@ export const appRouter = router({
         }))
       }))
       .mutation(async ({ ctx, input }) => {
+        if (input.materialId) {
+          const material = await dbHelpers.getStudyMaterialById(input.materialId);
+          if (material?.userId !== ctx.user.id) throw new TRPCError({ code: "FORBIDDEN" });
+        }
         await dbHelpers.deleteStudySchedule(ctx.user.id);
         const sessions = input.sessions.map(s => ({
           ...s,
@@ -476,6 +482,33 @@ export const appRouter = router({
         return { success: true };
       }),
 
+    completeGroupSession: protectedProcedure
+      .input(z.object({ groupId: z.number(), minutes: z.number().int().min(1).max(240) }))
+      .mutation(async ({ ctx, input }) => {
+        await requireGroupMember(input.groupId, ctx.user.id);
+
+        // A session can't have started before the last one ended
+        const endTime = new Date();
+        const startTime = new Date(endTime.getTime() - input.minutes * 60_000);
+        const [overlapping] = await db.select({ id: studySessions.id }).from(studySessions)
+          .where(and(eq(studySessions.userId, ctx.user.id), gt(studySessions.endTime, startTime.toISOString()))).limit(1);
+        if (overlapping) throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: "This session was already counted" });
+
+        await db.insert(studySessions).values({
+          userId: ctx.user.id,
+          subject: "Group session",
+          duration: input.minutes,
+          startTime: startTime.toISOString(),
+          endTime: endTime.toISOString(),
+          notes: `group:${input.groupId}`
+        });
+        await awardXP(ctx.user.id, 50, "Completed Group Study Session");
+        await updateChallengeProgress(ctx.user.id, "group", 1);
+        await updateChallengeProgress(ctx.user.id, "study_time", input.minutes);
+        await updateChallengeProgress(ctx.user.id, "consistency", 1);
+        return { success: true };
+      }),
+
     getSession: protectedProcedure
       .input(z.object({ sessionId: z.number() }))
       .query(async ({ ctx, input }) => {
@@ -483,7 +516,13 @@ export const appRouter = router({
         if (!session) throw new TRPCError({ code: "NOT_FOUND", message: "الجلسة غير موجودة" });
         let material = null;
         if (session.materialId) {
-          material = await dbHelpers.getStudyMaterialById(session.materialId);
+          const saved = await dbHelpers.getStudyMaterialById(session.materialId);
+          if (saved?.userId === ctx.user.id) {
+            // The plan spreads one upload over several sessions, so each opens on its own part
+            const plan = (await dbHelpers.getStudySchedule(ctx.user.id)).filter(s => s.materialId === saved.id);
+            const parts = splitMaterial(saved.content || "", plan.length);
+            material = { ...saved, content: parts[plan.findIndex(s => s.id === session.id)] ?? saved.content };
+          }
         }
         return { ...session, material };
       }),
@@ -745,10 +784,10 @@ export const appRouter = router({
         return { success: true };
       }),
     generateQuiz: protectedProcedure
-      .input(z.object({ sessionId: z.number(), content: z.string() }))
+      .input(z.object({ sessionId: z.number(), content: z.string(), count: z.number().int().min(1).max(30).optional() }))
       .mutation(async ({ input }) => {
         try {
-          const prompt = `Generate exactly 5 high-quality MCQs from this content. Output MUST be ONLY a JSON array of objects with the exact structure: [{ "question": "...", "options": ["...", "...", "...", "..."], "answer": "...", "type": "MULTIPLE CHOICE", "weakness": "..." }].\n\nContent:\n${input.content.substring(0, 4000)}`;
+          const prompt = `Generate exactly ${input.count ?? 5} high-quality MCQs from this content. Output MUST be ONLY a JSON array of objects with the exact structure: [{ "question": "...", "options": ["...", "...", "...", "..."], "answer": "...", "type": "MULTIPLE CHOICE", "weakness": "..." }].\n\nContent:\n${input.content.substring(0, 4000)}`;
           const response = await invokeLLM({
             messages: [
               { role: "system", content: "You are an educational assessment AI. Always respond with ONLY a valid JSON array format. No markdown blocks around JSON, and no extra text." },
@@ -934,7 +973,8 @@ export const appRouter = router({
     getGlobal: protectedProcedure.query(async () => {
       return await db.select({ id: users.id, name: users.name, username: users.username, xp: userProfiles.xp, level: userProfiles.level, avatar: userProfiles.profilePhoto }).from(users).innerJoin(userProfiles, eq(users.id, userProfiles.userId)).orderBy(desc(userProfiles.xp)).limit(50);
     }),
-    getGroupMembers: protectedProcedure.input(z.number()).query(async ({ input }) => {
+    getGroupMembers: protectedProcedure.input(z.number()).query(async ({ ctx, input }) => {
+      await requireGroupMember(input, ctx.user.id);
       return await db.select({ 
         id: users.id, 
         name: users.name, 
@@ -1300,8 +1340,14 @@ export const appRouter = router({
       }
       return { success: true };
     }),
-    joinViaInvite: protectedProcedure.input(z.object({ groupId: z.number() })).mutation(async ({ ctx, input }) => {
-      // Instant join logic for invitees
+    createInvite: protectedProcedure.input(z.number()).mutation(async ({ ctx, input }) => {
+      await requireGroupMember(input, ctx.user.id);
+      return { token: createInviteToken(input) };
+    }),
+    joinViaInvite: protectedProcedure.input(z.object({ groupId: z.number(), token: z.string() })).mutation(async ({ ctx, input }) => {
+      if (!isValidInviteToken(input.groupId, input.token)) {
+        throw new TRPCError({ code: "FORBIDDEN", message: "This invite link is not valid or has expired" });
+      }
       const existing = await db.select().from(studyGroupMembers).where(and(eq(studyGroupMembers.groupId, input.groupId), eq(studyGroupMembers.userId, ctx.user.id)));
       if (existing.length > 0) {
         if (existing[0].status === "approved") return { success: true, alreadyMember: true };
@@ -1314,17 +1360,38 @@ export const appRouter = router({
   }),
 
   groupContent: router({
-    getFeed: protectedProcedure.input(z.number()).query(async ({ input }) => {
-      const [member] = await db.select().from(studyGroupMembers).where(and(eq(studyGroupMembers.groupId, input), eq(studyGroupMembers.userId, ctx.user.id), eq(studyGroupMembers.status, "approved")));
-      if (!member) {
+    getFeed: protectedProcedure.input(z.number()).query(async ({ ctx, input }) => {
+      if (!(await isGroupMember(input, ctx.user.id))) {
         return []; // Restricted view: no feed content for non-members
       }
-      return await db.select({ id: studyGroupPosts.id, title: studyGroupPosts.title, content: studyGroupPosts.content, createdAt: studyGroupPosts.createdAt, authorName: users.name }).from(studyGroupPosts).innerJoin(users, eq(studyGroupPosts.userId, users.id)).where(eq(studyGroupPosts.groupId, input)).orderBy(desc(studyGroupPosts.createdAt));
+      const posts = await db.select({
+        id: studyGroupPosts.id,
+        userId: studyGroupPosts.userId,
+        title: studyGroupPosts.title,
+        content: studyGroupPosts.content,
+        likes: studyGroupPosts.likes,
+        createdAt: studyGroupPosts.createdAt,
+        authorName: users.name
+      }).from(studyGroupPosts).innerJoin(users, eq(studyGroupPosts.userId, users.id)).where(eq(studyGroupPosts.groupId, input)).orderBy(desc(studyGroupPosts.createdAt));
+      if (posts.length === 0) return [];
+
+      const postIds = posts.map(p => p.id);
+      const [liked, comments] = await Promise.all([
+        db.select({ postId: studyGroupPostLikes.postId }).from(studyGroupPostLikes)
+          .where(and(eq(studyGroupPostLikes.userId, ctx.user.id), inArray(studyGroupPostLikes.postId, postIds))),
+        db.select({ postId: studyGroupPostComments.postId, total: count() }).from(studyGroupPostComments)
+          .where(inArray(studyGroupPostComments.postId, postIds)).groupBy(studyGroupPostComments.postId),
+      ]);
+      const likedIds = new Set(liked.map(l => l.postId));
+      const commentTotals = new Map(comments.map(c => [c.postId, Number(c.total)]));
+      return posts.map(p => ({ ...p, hasLiked: likedIds.has(p.id), commentsCount: commentTotals.get(p.id) ?? 0 }));
     }),
-    getTasks: protectedProcedure.input(z.number()).query(async ({ input }) => {
+    getTasks: protectedProcedure.input(z.number()).query(async ({ ctx, input }) => {
+        await requireGroupMember(input, ctx.user.id);
         return await db.select().from(studyGroupTasks).where(eq(studyGroupTasks.groupId, input)).orderBy(desc(studyGroupTasks.createdAt));
     }),
-    getChatMessages: protectedProcedure.input(z.number()).query(async ({ input }) => {
+    getChatMessages: protectedProcedure.input(z.number()).query(async ({ ctx, input }) => {
+        await requireGroupMember(input, ctx.user.id);
         return await db.select({
             id: studyGroupMessages.id,
             groupId: studyGroupMessages.groupId,
@@ -1341,6 +1408,7 @@ export const appRouter = router({
         .orderBy(studyGroupMessages.createdAt);
     }),
     createPost: protectedProcedure.input(z.object({ groupId: z.number(), title: z.string(), content: z.string() })).mutation(async ({ ctx, input }) => {
+        await requireGroupMember(input.groupId, ctx.user.id);
         const [post] = await db.insert(studyGroupPosts).values({ groupId: input.groupId, userId: ctx.user.id, title: input.title, content: input.content }).returning();
         
         // Notify all members of the group
@@ -1353,13 +1421,23 @@ export const appRouter = router({
                 type: 'friend_post' as any // Reusing friend_post for now or can use group_post if added
             });
         }
+        await recordGroupActivity(ctx.user.id);
         return { success: true };
     }),
     sendChatMessage: protectedProcedure.input(z.object({ groupId: z.number(), content: z.string() })).mutation(async ({ ctx, input }) => {
+        await requireGroupMember(input.groupId, ctx.user.id);
+        // Chatting counts once a day per group, or challenges could be finished by spamming
+        const [earlier] = await db.select({ id: studyGroupMessages.id }).from(studyGroupMessages).where(and(
+          eq(studyGroupMessages.groupId, input.groupId),
+          eq(studyGroupMessages.userId, ctx.user.id),
+          gte(studyGroupMessages.createdAt, sql`date_trunc('day', now())`)
+        )).limit(1);
         await db.insert(studyGroupMessages).values({ groupId: input.groupId, userId: ctx.user.id, content: input.content });
+        if (!earlier) await recordGroupActivity(ctx.user.id);
         return { success: true };
     }),
     likePost: protectedProcedure.input(z.object({ postId: z.number() })).mutation(async ({ ctx, input }) => {
+        const post = await requireGroupPost(input.postId, ctx.user.id);
         const existing = await db.select().from(studyGroupPostLikes).where(and(eq(studyGroupPostLikes.postId, input.postId), eq(studyGroupPostLikes.userId, ctx.user.id)));
         if (existing.length > 0) {
             await db.delete(studyGroupPostLikes).where(and(eq(studyGroupPostLikes.postId, input.postId), eq(studyGroupPostLikes.userId, ctx.user.id)));
@@ -1368,8 +1446,7 @@ export const appRouter = router({
             await db.insert(studyGroupPostLikes).values({ postId: input.postId, userId: ctx.user.id });
             await db.update(studyGroupPosts).set({ likes: sql`${studyGroupPosts.likes} + 1` }).where(eq(studyGroupPosts.id, input.postId));
             
-            const [post] = await db.select().from(studyGroupPosts).where(eq(studyGroupPosts.id, input.postId));
-            if (post && post.userId !== ctx.user.id) {
+            if (post.userId !== ctx.user.id) {
                 await db.insert(notifications).values({
                     userId: post.userId,
                     fromUserId: ctx.user.id,
@@ -1381,9 +1458,10 @@ export const appRouter = router({
         return { success: true };
     }),
     addComment: protectedProcedure.input(z.object({ postId: z.number(), content: z.string() })).mutation(async ({ ctx, input }) => {
+        const post = await requireGroupPost(input.postId, ctx.user.id);
         await db.insert(studyGroupPostComments).values({ postId: input.postId, userId: ctx.user.id, content: input.content });
-        const [post] = await db.select().from(studyGroupPosts).where(eq(studyGroupPosts.id, input.postId));
-        if (post && post.userId !== ctx.user.id) {
+        await recordGroupActivity(ctx.user.id);
+        if (post.userId !== ctx.user.id) {
             await db.insert(notifications).values({
                 userId: post.userId,
                 fromUserId: ctx.user.id,
@@ -1393,7 +1471,8 @@ export const appRouter = router({
         }
         return { success: true };
     }),
-    getComments: protectedProcedure.input(z.number()).query(async ({ input }) => {
+    getComments: protectedProcedure.input(z.number()).query(async ({ ctx, input }) => {
+        await requireGroupPost(input, ctx.user.id);
         return await db.select({ 
             id: studyGroupPostComments.id, 
             content: studyGroupPostComments.content, 

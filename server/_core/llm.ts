@@ -161,7 +161,7 @@ async function invokeViaGemini(params: InvokeParams): Promise<InvokeResult> {
   let lastError = "";
   for (const model of modelsToTry) {
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 15000);
+    const timeout = setTimeout(() => controller.abort(), 30000);
     try {
       console.log(`[AI FALLBACK] Trying Gemini model ${model.id} (${model.apiVersion})...`);
       const url = `https://generativelanguage.googleapis.com/${model.apiVersion}/models/${model.id}:generateContent?key=${ENV.geminiApiKey}`;
@@ -171,7 +171,7 @@ async function invokeViaGemini(params: InvokeParams): Promise<InvokeResult> {
         signal: controller.signal,
         body: JSON.stringify({
           contents,
-          generationConfig: { temperature: 0.7, topP: 0.95, topK: 40, maxOutputTokens: 2048 },
+          generationConfig: { temperature: 0.7, topP: 0.95, topK: 40, maxOutputTokens: 8192 },
         }),
       });
       clearTimeout(timeout);
