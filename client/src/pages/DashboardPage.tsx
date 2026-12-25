@@ -90,7 +90,7 @@ export default function DashboardPage() {
 
             <div className="mt-12 flex justify-center gap-4 sm:gap-12 border-t border-border/50 pt-12">
                <div className="text-center">
-                 <div className="text-2xl font-extrabold text-purple-400" dir="ltr">50K+</div>
+                 <div className="text-2xl font-extrabold text-purple-400" dir="ltr">100</div>
                  <div className="text-xs sm:text-xs text-foreground/65 font-bold">{t('dash.stats.users')}</div>
                </div>
                <div className="text-center border-x border-border/50 px-4 sm:px-12">
