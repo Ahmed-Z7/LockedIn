@@ -135,6 +135,77 @@ export function QuizPanel({ sessionId, subject, content }: Props) {
   );
 }
 
+/** What to learn in this part. The text of the file itself stays one press away. */
+export function SummaryPanel({ sessionId, original }: { sessionId: number; original: string }) {
+  const utils = trpc.useUtils();
+  const [isOriginal, setIsOriginal] = useState(false);
+  const saved = useSaved(sessionId);
+  const make = trpc.studyTools.makeSummary.useMutation({
+    onSuccess: summary => utils.studyTools.getSaved.setData({ sessionId }, old => old && { ...old, summary }),
+  });
+  const isMaking = useIsMutating({ mutationKey: [["studyTools", "makeSummary"]] }) > 0;
+  const start = () => make.mutate({ sessionId });
+  const summary = saved.data?.summary;
+  useMakeOnce(saved.isSuccess && !summary, isMaking, start);
+
+  const failure = errorText(make.error ?? saved.error);
+  return (
+    <section className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex p-1 rounded-xl bg-foreground/5 border border-border">
+          {[false, true].map(value => (
+            <button
+              key={String(value)}
+              type="button"
+              aria-pressed={isOriginal === value}
+              onClick={() => setIsOriginal(value)}
+              className={`min-h-10 px-4 rounded-lg text-sm font-bold ${isOriginal === value ? "bg-purple-600 text-white" : "text-foreground/60 hover:text-foreground"}`}
+            >
+              {value ? "Text from your file" : "Summary"}
+            </button>
+          ))}
+        </div>
+        {!isOriginal && summary && !isMaking && (
+          <Button variant="outline" onClick={start} className="rounded-xl"><RefreshCw className="w-4 h-4" /> Write it again</Button>
+        )}
+      </div>
+
+      {isOriginal ? (
+        <p dir="auto" className="text-base xl:text-lg leading-relaxed text-foreground/70 whitespace-pre-wrap wrap-anywhere">{original}</p>
+      ) : isMaking ? <Waiting text="Writing your summary..." />
+        : failure && !summary ? <Failed message={failure} onRetry={saved.error ? () => saved.refetch() : start} />
+        : !summary ? <Waiting text="Opening your summary..." />
+        : (
+          <div dir="auto" className="space-y-8 text-base xl:text-lg leading-relaxed">
+            <p dir="auto" className="text-foreground/80">{summary.overview}</p>
+            {summary.sections.map((section, i) => (
+              <div key={i} dir="auto" className="space-y-3">
+                <h2 className="text-xl xl:text-2xl font-bold">{section.heading}</h2>
+                <ul className="list-disc ps-6 space-y-2 text-foreground/80 marker:text-purple-500">
+                  {section.points.map((point, p) => <li key={p}>{point}</li>)}
+                </ul>
+              </div>
+            ))}
+            {summary.terms.length > 0 && (
+              <div className="space-y-3">
+                <h2 className="text-xl xl:text-2xl font-bold">{/[\u0600-\u06FF]/.test(summary.overview) ? "كلمات مهمة" : "Key words"}</h2>
+                <dl className="grid sm:grid-cols-2 gap-3">
+                  {summary.terms.map((term, i) => (
+                    <div key={i} dir="auto" className="p-4 rounded-2xl border border-border bg-card/40">
+                      <dt className="font-bold text-purple-600 dark:text-purple-400">{term.term}</dt>
+                      <dd className="text-base text-foreground/75">{term.meaning}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+            )}
+          </div>
+        )}
+      {failure && summary && !isMaking && !isOriginal && <p role="alert" className="text-center text-sm text-rose-500">{failure}</p>}
+    </section>
+  );
+}
+
 type TextState = { text: string; setText: (text: string) => void };
 
 export function ExplainPanel({ sessionId, content, text, setText }: Props & TextState) {

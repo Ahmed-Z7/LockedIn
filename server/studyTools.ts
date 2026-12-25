@@ -4,6 +4,7 @@ import { z } from "zod";
 import { flashCardDecks, flashCards, studyMaterials, studySchedules } from "../drizzle/schema";
 import { invokeJson, invokeLLM } from "./_core/llm";
 import { protectedProcedure, router } from "./_core/trpc";
+import { storable } from "@shared/text";
 import { db } from "./db";
 import * as dbHelpers from "./db";
 import { sampleMaterial, splitMaterial } from "./material";
@@ -13,7 +14,7 @@ import { quizFromCards, readQuiz } from "./quiz";
 const AI_READS_CHARS = 12_000;
 
 const AI_BUSY = "The AI is busy right now. Wait a moment and try again.";
-const SAME_LANGUAGE = "Write in the main language of the content. Use only facts from the content.";
+const SAME_LANGUAGE = "Write in the main language of the content. Use only facts from the content. The content was taken from a file, so words may be broken or out of order: work out what was meant, and skip page numbers, names of files and other leftovers.";
 
 const mapNote = z.object({ title: z.string().min(1), note: z.string().catch("") });
 const mindmapShape = z.object({
@@ -21,6 +22,13 @@ const mindmapShape = z.object({
   branches: z.array(mapNote.extend({ children: z.array(mapNote).catch([]) })).min(2),
 });
 export type Mindmap = z.infer<typeof mindmapShape>;
+
+const summaryShape = z.object({
+  overview: z.string().trim().min(1),
+  sections: z.array(z.object({ heading: z.string().trim().min(1), points: z.array(z.string().trim().min(1)).min(1) })).min(1),
+  terms: z.array(z.object({ term: z.string().trim().min(1), meaning: z.string().trim().min(1) })).catch([]),
+});
+export type Summary = z.infer<typeof summaryShape>;
 
 const cardShape = z.object({ front: z.string().trim().min(1), back: z.string().trim().min(1) });
 
@@ -65,7 +73,7 @@ async function getSource(input: { sessionId: number; content?: string }, userId:
 
 // Things made for a session are kept under its id, in tables the app already has
 const deckKey = (sessionId: number) => `session:${sessionId}`;
-type SavedKind = "mindmap" | "notes";
+type SavedKind = "mindmap" | "notes" | "summary";
 
 async function getSaved(userId: number, kind: SavedKind, sessionId: number) {
   const [saved] = await db.select().from(studyMaterials)
@@ -76,8 +84,8 @@ async function getSaved(userId: number, kind: SavedKind, sessionId: number) {
 
 async function save(userId: number, kind: SavedKind, sessionId: number, content: string) {
   const saved = await getSaved(userId, kind, sessionId);
-  if (saved) await db.update(studyMaterials).set({ content }).where(eq(studyMaterials.id, saved.id));
-  else await db.insert(studyMaterials).values({ userId, type: kind, title: deckKey(sessionId), content });
+  if (saved) await db.update(studyMaterials).set({ content: storable(content) }).where(eq(studyMaterials.id, saved.id));
+  else await db.insert(studyMaterials).values({ userId, type: kind, title: deckKey(sessionId), content: storable(content) });
 }
 
 async function getSessionDeck(userId: number, sessionId: number) {
@@ -95,16 +103,38 @@ const source = z.object({ sessionId: z.number(), content: z.string().max(500_000
 export const studyToolsRouter = router({
   /** Everything already made for a session, so opening it again is instant. */
   getSaved: protectedProcedure.input(z.object({ sessionId: z.number() })).query(async ({ ctx, input }) => {
-    const [deck, mindmap, notes] = await Promise.all([
+    const [deck, mindmap, notes, summary] = await Promise.all([
       getSessionDeck(ctx.user.id, input.sessionId),
       getSaved(ctx.user.id, "mindmap", input.sessionId),
       getSaved(ctx.user.id, "notes", input.sessionId),
+      getSaved(ctx.user.id, "summary", input.sessionId),
     ]);
     return {
       deck,
       mindmap: mindmap?.content ? (JSON.parse(mindmap.content) as Mindmap) : null,
       notes: notes?.content ?? "",
+      summary: summary?.content ? (JSON.parse(summary.content) as Summary) : null,
     };
+  }),
+
+  makeSummary: protectedProcedure.input(z.object({ sessionId: z.number() })).mutation(async ({ ctx, input }) => {
+    const { session, prompt } = await getSource(input, ctx.user.id);
+    const summary = await fromAI("Summary", async () => summaryShape.parse(await invokeJson({
+      messages: [
+        { role: "system", content: "You write clear, well organised study summaries for students." },
+        { role: "user", content: `Summarise this content so a student can learn it from your summary alone. Cover all of it, not only its start.
+"overview": 2 or 3 simple sentences on what it is about.
+"sections": 3 to 6, each with a short heading and 2 to 5 points. Each point is one full, simple sentence with the actual fact, number or step.
+"terms": up to 8 important words with a short meaning.
+Use short sentences and everyday words. Use no markdown symbols.
+${SAME_LANGUAGE}
+Answer with this JSON only: {"overview": "...", "sections": [{"heading": "...", "points": ["..."]}], "terms": [{"term": "...", "meaning": "..."}]}
+
+${prompt}` },
+      ],
+    })));
+    if (session) await save(ctx.user.id, "summary", session.id, JSON.stringify(summary));
+    return summary;
   }),
 
   makeCards: protectedProcedure.input(source).mutation(async ({ ctx, input }) => {
@@ -125,7 +155,7 @@ ${prompt}` },
         .map((card: unknown) => cardShape.safeParse(card)).flatMap((r: any) => (r.success ? [r.data] : []))
         .slice(0, 20) as z.infer<typeof cardShape>[];
       if (read.length === 0) throw new Error("No usable cards in the answer");
-      return read.map(card => ({ question: card.front, answer: card.back }));
+      return read.map(card => ({ question: storable(card.front), answer: storable(card.back) }));
     });
 
     if (!session) {
