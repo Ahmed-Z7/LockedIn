@@ -94,7 +94,8 @@ export default function AuthPage() {
   });
 
   const handleGoogleAuth = () => {
-    const backendUrl = import.meta.env.VITE_BACKEND_URL || "https://lockedin.up.railway.app";
+    // Same-origin by default: vercel.json forwards /api to the backend, so its address lives only there.
+    const backendUrl = import.meta.env.VITE_BACKEND_URL || "";
     window.location.href = `${backendUrl}/api/oauth/google`;
   };
 
