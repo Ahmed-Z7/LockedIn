@@ -4,7 +4,7 @@ import {
   Calendar, Clock, CheckCircle2, Circle, 
   Bot, Send, Sparkles, ChevronRight, 
   AlertTriangle, RotateCcw, Play, Plus,
-  Loader2, Map, BookOpen, X
+  Loader2, Map, BookOpen, Brain, Layers, X
 } from 'lucide-react';
 import { trpc } from '@/lib/trpc';
 import { useAuth } from '@/_core/hooks/useAuth';
@@ -46,10 +46,11 @@ export default function SchedulePage() {
     onSuccess: (data) => {
       setMessages(prev => [...prev, { role: 'ai', content: data.response }]);
       utils.study.getSchedule.invalidate();
-    }
+    },
+    onError: () => setMessages(prev => [...prev, { role: 'ai', content: "I couldn't answer. Check your internet and try again." }])
   });
 
-  const generateQuizMutation = trpc.aiCoach.generateQuiz.useMutation();
+  const generateQuizMutation = trpc.studyTools.makeQuiz.useMutation();
 
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -77,7 +78,7 @@ export default function SchedulePage() {
     setChatInp('');
     setMessages(prev => [...prev, { role: 'user', content: msg }]);
     
-    await adjustMutation.mutateAsync({ message: msg });
+    adjustMutation.mutate({ message: msg });
   };
 
   const handleStartExam = async () => {
@@ -87,16 +88,14 @@ export default function SchedulePage() {
     setIsGeneratingExam(true);
     
     try {
-      const session = await utils.study.getSession.fetch({ sessionId: selectedSessionForExam.id });
       const res = await generateQuizMutation.mutateAsync({
         count: examConfig.count,
-        sessionId: selectedSessionForExam.id,
-        content: session.material?.content || selectedSessionForExam.subject
+        sessionId: selectedSessionForExam.id
       });
       if (!res.quiz?.length) throw new Error("Empty quiz response");
       setQuizData(res.quiz);
     } catch (e) {
-      toast.error("Telemetry link failed. Neural quiz not generated.");
+      toast.error("The exam couldn't be made. Wait a moment and try again.");
       setIsExamActive(false);
     } finally {
       setIsGeneratingExam(false);
@@ -193,6 +192,13 @@ export default function SchedulePage() {
                   View Progress Map
                 </Button>
                 <Button 
+                    onClick={() => setLocation('/flash-cards')}
+                    className="bg-white/5 hover:bg-white/10 text-white border border-border max-sm:w-full rounded-2xl h-12 px-6 gap-2 group transition-all"
+                >
+                  <Layers className="w-5 h-5" />
+                  My Flash Cards
+                </Button>
+                <Button 
                     onClick={() => setLocation('/start-learning')}
                     className="bg-white/5 hover:bg-white/10 text-white border border-border max-sm:w-full rounded-2xl h-12 px-6 gap-2 group transition-all"
                 >
@@ -285,6 +291,18 @@ export default function SchedulePage() {
                               </Button>
                             </div>
                           )}
+                          <div className="flex gap-2">
+                            {([['cards', 'Flash cards', Layers], ['mindmap', 'Mind map', Brain]] as const).map(([tool, label, Icon]) => (
+                              <Button
+                                key={tool}
+                                onClick={() => setLocation(`/study-tools/${session.id}/${tool}`)}
+                                className="h-10 px-3 flex-1 rounded-2xl bg-cyan-500/10 border border-cyan-500/20 hover:bg-cyan-500/20 text-cyan-400 text-[10px] font-black uppercase tracking-widest gap-2"
+                              >
+                                <Icon className="w-4 h-4" />
+                                {label}
+                              </Button>
+                            ))}
+                          </div>
                           <Button 
                             onClick={() => handleToggleStatus(session.id, session.completed || 0)}
                             className={cn(
@@ -412,7 +430,7 @@ export default function SchedulePage() {
                     <BookOpen className="w-8 h-8 text-indigo-400" />
                 </div>
                 <h2 className="text-2xl font-black text-white">Neural Exam</h2>
-                <p className="text-foreground/40 text-sm">Select target question depth for ${selectedSessionForExam?.subject}</p>
+                <p className="text-foreground/40 text-sm">Select target question depth for {selectedSessionForExam?.subject}</p>
                 
                 <div className="flex gap-2">
                     {[10, 20, 30].map(c => (
@@ -459,8 +477,7 @@ export default function SchedulePage() {
                         subject={selectedSessionForExam?.subject || "Core Mastery"}
                         onComplete={() => {
                             setIsExamActive(false);
-                            toast.success("Examination Complete. Neural metrics updated.");
-                            utils.study.getSchedule.invalidate();
+                            if (selectedSessionForExam) handleToggleStatus(selectedSessionForExam.id, 0);
                         }}
                         onRetry={() => setIsExamActive(false)}
                     />

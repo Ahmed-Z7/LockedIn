@@ -16,3 +16,24 @@ export function splitMaterial(content: string, parts: number): string[] {
   cuts.push(text.length);
   return cuts.slice(0, -1).map((start, i) => text.slice(start, cuts[i + 1]).trim());
 }
+
+/** Shortens material to about `maxChars` by taking passages from all along it, not only its start. */
+export function sampleMaterial(content: string, maxChars: number, passages = 6): string {
+  const text = content.trim();
+  if (text.length <= maxChars) return text;
+  const size = Math.floor(maxChars / passages);
+  const step = (text.length - size) / (passages - 1);
+  return Array.from({ length: passages }, (_, i) => {
+    const start = Math.round(i * step);
+    return text.slice(start, start + size);
+  }).join("\n...\n");
+}
+
+/** Names a part by its first line that reads like a heading or a sentence, for when the AI can't name it. */
+export function titleFromText(part: string, maxChars = 70): string | null {
+  const line = part.split("\n").map(l => l.replace(/\s+/g, " ").trim()).find(l => (l.match(/[A-Za-z\u00C0-\u024F\u0600-\u06FF]/g)?.length ?? 0) >= 8);
+  if (!line) return null;
+  if (line.length <= maxChars) return line;
+  const cut = line.slice(0, maxChars);
+  return `${cut.slice(0, cut.lastIndexOf(" ") > 20 ? cut.lastIndexOf(" ") : maxChars)}…`;
+}

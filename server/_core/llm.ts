@@ -9,6 +9,11 @@ export type Message = {
 
 export type InvokeParams = {
   messages: Message[];
+  /** Asks for a single JSON object. The prompt still has to describe its fields. */
+  json?: boolean;
+  maxTokens?: number;
+  /** Pictures for the last message, base64 without the data: prefix. Only Gemini can read them. */
+  images?: { mimeType: string; data: string }[];
 };
 
 export type InvokeResult = {
@@ -20,220 +25,179 @@ export type InvokeResult = {
   }>;
 };
 
-// --- Primary: Forge API (OpenAI-compatible, always available) ---
-async function invokeViaForge(params: InvokeParams): Promise<InvokeResult> {
-  if (!ENV.forgeApiUrl || !ENV.forgeApiKey) {
-    throw new Error("Forge API is not configured");
+type Provider = {
+  name: string;
+  models: string[];
+  call: (model: string, params: InvokeParams, signal: AbortSignal) => Promise<Response>;
+  read: (data: any) => string;
+};
+
+/** An answer that a different model may do better with. `pauseMs` keeps the model out of the next requests. */
+class ModelError extends Error {
+  constructor(message: string, readonly pauseMs = 0, readonly wholeProvider = false) {
+    super(message);
   }
+}
 
-  const baseUrl = ENV.forgeApiUrl.endsWith("/") ? ENV.forgeApiUrl : `${ENV.forgeApiUrl}/`;
-  const url = new URL("v1/chat/completions", baseUrl).toString();
+const MINUTE_MS = 60_000;
+/** One model may take this long, and all of them together this long. Students are waiting. */
+const ATTEMPT_MS = 25_000;
+const TOTAL_MS = 50_000;
+const DEFAULT_MAX_TOKENS = 4096;
 
-  // Normalize roles: Gemini uses "model", OpenAI uses "assistant"
-  const messages = params.messages.map(m => ({
-    role: m.role === "model" ? "assistant" : m.role,
-    content: m.content,
-  }));
+const listFrom = (value: string, fallback: string[]) => {
+  const models = value.split(",").map(model => model.trim()).filter(Boolean);
+  return models.length > 0 ? models : fallback;
+};
 
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 30000);
+/** Gemini 3.7 and later Flash models, and the Pro ones, don't accept "minimal". */
+const leastThinking = (model: string) => (/^gemini-3\.[7-9]|pro/.test(model) ? "low" : "minimal");
 
-  try {
-    console.log("[AI ATTEMPT] Invoking via Forge API...");
-    const response = await fetch(url, {
+const gemini: Provider = {
+  name: "Gemini",
+  // Fastest first. When Google retires one, https://ai.google.dev/gemini-api/docs/deprecations names the next,
+  // and GEMINI_MODELS can replace this list without a code change.
+  models: listFrom(ENV.geminiModels, ["gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-3.1-flash-lite"]),
+  call: (model, { messages, json, maxTokens, images }, signal) => {
+    const system = messages.filter(m => m.role === "system").map(m => m.content).join("\n\n");
+    const contents = messages.filter(m => m.role !== "system").map(m => ({
+      role: m.role === "user" ? "user" : "model",
+      parts: [{ text: m.content }] as object[],
+    }));
+    for (const image of images ?? []) {
+      contents[contents.length - 1].parts.push({ inlineData: { mimeType: image.mimeType, data: image.data } });
+    }
+    return fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${ENV.forgeApiKey}`,
-      },
-      signal: controller.signal,
+      headers: { "Content-Type": "application/json", "x-goog-api-key": ENV.geminiApiKey },
+      signal,
       body: JSON.stringify({
-        model: "gpt-4o-mini",
-        messages,
-        temperature: 0.7,
-        max_tokens: 2048,
+        contents,
+        ...(system && { systemInstruction: { parts: [{ text: system }] } }),
+        generationConfig: {
+          maxOutputTokens: maxTokens ?? DEFAULT_MAX_TOKENS,
+          // Long thinking is what made answers slow, and these tasks don't need it
+          ...(model.startsWith("gemini-3") && { thinkingConfig: { thinkingLevel: leastThinking(model) } }),
+          ...(json && { responseMimeType: "application/json" }),
+        },
       }),
     });
+  },
+  read: data => (data.candidates?.[0]?.content?.parts ?? [])
+    .filter((part: any) => !part.thought)
+    .map((part: any) => part.text ?? "")
+    .join(""),
+};
 
-    clearTimeout(timeout);
+const openAiMessages = (messages: Message[]) =>
+  messages.map(m => ({ role: m.role === "model" ? "assistant" : m.role, content: m.content }));
 
-    if (!response.ok) {
-      const errText = await response.text().catch(() => "");
-      throw new Error(`Forge API error ${response.status}: ${errText}`);
-    }
+const readOpenAi = (data: any) => data.choices?.[0]?.message?.content ?? "";
 
-    const data = await response.json();
-    const content = data.choices?.[0]?.message?.content;
-    if (!content) throw new Error("Forge API returned empty content");
+const groq: Provider = {
+  name: "Groq",
+  models: listFrom(ENV.groqModels, ["openai/gpt-oss-20b", "openai/gpt-oss-120b"]),
+  call: (model, { messages, json, maxTokens }, signal) =>
+    fetch("https://api.groq.com/openai/v1/chat/completions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${ENV.groqApiKey}` },
+      signal,
+      body: JSON.stringify({
+        model,
+        messages: openAiMessages(messages),
+        max_completion_tokens: maxTokens ?? DEFAULT_MAX_TOKENS,
+        ...(model.startsWith("openai/gpt-oss") && { reasoning_effort: "low" }),
+        ...(json && { response_format: { type: "json_object" } }),
+      }),
+    }),
+  read: readOpenAi,
+};
 
-    console.log("[AI SUCCESS] Forge API responded successfully.");
-    return {
-      choices: [{ message: { role: "assistant", content } }],
-    };
-  } catch (err: any) {
-    clearTimeout(timeout);
-    throw new Error(err.name === "AbortError" ? "Forge API timeout after 30s" : err.message);
-  }
+const forge: Provider = {
+  name: "Forge",
+  models: ["gpt-4o-mini"],
+  call: (model, { messages, maxTokens }, signal) =>
+    fetch(new URL("v1/chat/completions", `${ENV.forgeApiUrl.replace(/\/$/, "")}/`), {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${ENV.forgeApiKey}` },
+      signal,
+      body: JSON.stringify({ model, messages: openAiMessages(messages), max_tokens: maxTokens ?? DEFAULT_MAX_TOKENS }),
+    }),
+  read: readOpenAi,
+};
+
+/** Models that were retired or ran out of quota, and when to try them again. */
+const pausedUntil = new Map<string, number>();
+
+function errorFrom(status: number, detail: string): ModelError {
+  const message = `${status}: ${detail}`;
+  if (status === 404) return new ModelError(message, 60 * MINUTE_MS);
+  if (status === 429) return new ModelError(message, MINUTE_MS);
+  // A refused key fails the same way on every model
+  const isKeyRefused = status === 401 || status === 403 || /api[ _]key/i.test(detail);
+  return new ModelError(message, 0, isKeyRefused);
 }
 
-// --- Groq: Free tier, OpenAI-compatible, no billing required ---
-async function invokeViaGroq(params: InvokeParams): Promise<InvokeResult> {
-  if (!ENV.groqApiKey) throw new Error("GROQ_API_KEY is not configured");
-
-  const messages = params.messages.map(m => ({
-    role: m.role === "model" ? "assistant" : m.role,
-    content: m.content,
-  }));
-
-  const groqModels = [
-    "llama-3.3-70b-versatile",
-    "llama-3.1-8b-instant",
-    "gemma2-9b-it",
-  ];
-
-  let lastError = "";
-  for (const model of groqModels) {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 25000);
-    try {
-      console.log(`[AI GROQ] Trying ${model}...`);
-      const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${ENV.groqApiKey}`,
-        },
-        signal: controller.signal,
-        body: JSON.stringify({ model, messages, temperature: 0.7, max_tokens: 2048 }),
-      });
-      clearTimeout(timeout);
-
-      if (response.ok) {
-        const data = await response.json();
-        const content = data.choices?.[0]?.message?.content;
-        if (!content) throw new Error(`Empty response from ${model}`);
-        console.log(`[AI GROQ SUCCESS] ${model} responded.`);
-        return { choices: [{ message: { role: "assistant", content } }] };
-      }
-
-      let errBody: any = {};
-      try { errBody = await response.json(); } catch {}
-      lastError = `${model} error ${response.status}: ${errBody?.error?.message || "Unknown"}`;
-      if (response.status === 429) { console.warn(`[AI GROQ SKIP] ${model} rate limited`); continue; }
-      console.warn(`[AI GROQ ERROR] ${lastError}`);
-    } catch (err: any) {
-      clearTimeout(timeout);
-      lastError = err.name === "AbortError" ? `${model} timeout` : err.message;
-      console.warn(`[AI GROQ FAILURE] ${lastError}`);
-    }
+async function askModel(provider: Provider, model: string, params: InvokeParams, timeoutMs: number): Promise<string> {
+  let response: Response;
+  let data: any;
+  try {
+    response = await provider.call(model, params, AbortSignal.timeout(timeoutMs));
+    data = await response.json().catch(() => null);
+  } catch (error: any) {
+    throw new ModelError(error.name === "TimeoutError" ? `no answer after ${Math.round(timeoutMs / 1000)}s` : error.message);
   }
-  throw new Error(`All Groq models failed. Last: ${lastError}`);
+  if (!response.ok) throw errorFrom(response.status, data?.error?.message ?? "unknown error");
+  const text = provider.read(data).trim();
+  if (!text) throw new ModelError("empty answer");
+  return text;
 }
 
-
-// --- Fallback: Gemini API ---
-async function invokeViaGemini(params: InvokeParams): Promise<InvokeResult> {
-  if (!ENV.geminiApiKey) throw new Error("GEMINI_API_KEY is not configured");
-
-  const systemMessage = params.messages.find(m => m.role === "system")?.content || "";
-  const otherMessages = params.messages.filter(m => m.role !== "system");
-
-  const contents = otherMessages.map((msg, index) => {
-    let text = msg.content;
-    if (index === 0 && systemMessage) {
-      text = `[SYSTEM INSTRUCTION]\n${systemMessage}\n\n[USER REQUEST]\n${text}`;
-    }
-    return {
-      role: msg.role === "assistant" || msg.role === "model" ? "model" : "user",
-      parts: [{ text }],
-    };
-  });
-
-  // All AI Studio keys must use v1beta endpoint
-  const modelsToTry = [
-    { id: "gemini-2.5-flash",      apiVersion: "v1beta" },
-    { id: "gemini-2.0-flash-lite", apiVersion: "v1beta" },
-    { id: "gemini-2.0-flash",      apiVersion: "v1beta" },
-    { id: "gemini-1.5-flash",      apiVersion: "v1beta" },
-    { id: "gemini-1.5-flash-8b",   apiVersion: "v1beta" },
-  ];
-
-  let lastError = "";
-  for (const model of modelsToTry) {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 30000);
-    try {
-      console.log(`[AI FALLBACK] Trying Gemini model ${model.id} (${model.apiVersion})...`);
-      const url = `https://generativelanguage.googleapis.com/${model.apiVersion}/models/${model.id}:generateContent?key=${ENV.geminiApiKey}`;
-      const response = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        signal: controller.signal,
-        body: JSON.stringify({
-          contents,
-          generationConfig: { temperature: 0.7, topP: 0.95, topK: 40, maxOutputTokens: 8192 },
-        }),
-      });
-      clearTimeout(timeout);
-
-      if (response.ok) {
-        const data = await response.json();
-        const aiText = data.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (!aiText) throw new Error(`Empty response from ${model.id}`);
-        console.log(`[AI FALLBACK SUCCESS] ${model.id} responded.`);
-        return { choices: [{ message: { role: "model", content: aiText } }] };
-      }
-
-      // Parse error body
-      let errBody: any = {};
-      try { errBody = await response.json(); } catch {}
-      const errMsg = errBody?.error?.message || "Unknown error";
-
-      // 429 = quota/rate limit — skip to next model
-      if (response.status === 429) {
-        lastError = `${model.id} quota exceeded (429)`;
-        console.warn(`[AI FALLBACK SKIP] ${lastError}`);
-        continue;
-      }
-
-      // 404 = model not available — skip to next
-      if (response.status === 404) {
-        lastError = `${model.id} not found (404)`;
-        console.warn(`[AI FALLBACK SKIP] ${lastError}`);
-        continue;
-      }
-
-      lastError = `${model.id} error ${response.status}: ${errMsg}`;
-      console.warn(`[AI FALLBACK ERROR] ${lastError}`);
-    } catch (err: any) {
-      clearTimeout(timeout);
-      lastError = err.name === "AbortError" ? `${model.id} timeout` : err.message;
-      console.warn(`[AI FALLBACK FAILURE] ${lastError}`);
-    }
-  }
-
-  throw new Error(`All Gemini models failed. Last error: ${lastError}`);
-}
-
-// --- Main entry point: Gemini → Groq → Forge ---
+/** Asks Gemini, then Groq, then Forge, whichever have a key, until one answers. */
 export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
-  // 1. Try Gemini first (primary - fastest free tier)
-  if (ENV.geminiApiKey) {
-    try { return await invokeViaGemini(params); }
-    catch (err: any) { console.warn(`[AI] Gemini failed: ${err.message}`); }
+  const providers = [
+    ...(ENV.geminiApiKey ? [gemini] : []),
+    ...(ENV.groqApiKey && !params.images ? [groq] : []),
+    ...(ENV.forgeApiUrl && ENV.forgeApiKey && !params.images ? [forge] : []),
+  ];
+  if (providers.length === 0) {
+    throw new Error("No AI provider configured. Set GEMINI_API_KEY or GROQ_API_KEY.");
   }
 
-  // 2. Try Groq (backup - free, OpenAI-compatible)
-  if (ENV.groqApiKey) {
-    try { return await invokeViaGroq(params); }
-    catch (err: any) { console.warn(`[AI] Groq failed: ${err.message}`); }
-  }
+  const startedAt = Date.now();
+  const failures: string[] = [];
+  for (const provider of providers) {
+    for (const model of provider.models) {
+      const id = `${provider.name} ${model}`;
+      if ((pausedUntil.get(id) ?? 0) > Date.now()) {
+        failures.push(`${id} is paused`);
+        continue;
+      }
+      const left = TOTAL_MS - (Date.now() - startedAt);
+      if (left < 2000) break;
 
-  // 3. Try Forge (enterprise, if configured)
-  if (ENV.forgeApiUrl && ENV.forgeApiKey) {
-    try { return await invokeViaForge(params); }
-    catch (err: any) { console.warn(`[AI] Forge failed: ${err.message}`); }
+      const askedAt = Date.now();
+      try {
+        const content = await askModel(provider, model, params, Math.min(ATTEMPT_MS, left));
+        console.log(`[AI] ${id} answered in ${Date.now() - askedAt}ms`);
+        return { choices: [{ message: { role: "assistant", content } }] };
+      } catch (error) {
+        const { message, pauseMs, wholeProvider } = error as ModelError;
+        failures.push(`${id} ${message}`);
+        console.warn(`[AI] ${id} failed after ${Date.now() - askedAt}ms: ${message}`);
+        if (pauseMs) pausedUntil.set(id, Date.now() + pauseMs);
+        if (wholeProvider) break;
+      }
+    }
   }
+  throw new Error(`No AI model answered. ${failures.join(" | ")}`);
+}
 
-  throw new Error("No AI provider configured. Set GEMINI_API_KEY, GROQ_API_KEY, or VITE_FORGE_API_KEY.");
+/** Asks for a JSON object and reads it, also when the model wraps it in text or a code block. */
+export async function invokeJson(params: Omit<InvokeParams, "json">): Promise<any> {
+  const response = await invokeLLM({ ...params, json: true });
+  const content = response.choices[0].message.content;
+  const object = content.match(/\{[\s\S]*\}/);
+  if (!object) throw new Error("The AI answer has no JSON object");
+  return JSON.parse(object[0]);
 }

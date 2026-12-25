@@ -676,6 +676,18 @@ const GroupEnvironment = ({ groupId }: { groupId: number }) => {
     
     const groupData = trpc.groupContent.getFeed.useQuery(groupId, { enabled: thisGroup?.status === 'approved' });
     const groupTasks = trpc.groupContent.getTasks.useQuery(groupId, { enabled: thisGroup?.status === 'approved' });
+    const [newTask, setNewTask] = useState('');
+    const onTaskSaved = {
+        onSuccess: () => groupTasks.refetch(),
+        onError: (error: { message: string }) => toast.error(error.message),
+    };
+    const addTask = trpc.groupContent.addTask.useMutation(onTaskSaved);
+    const setTaskDone = trpc.groupContent.setTaskDone.useMutation(onTaskSaved);
+    const submitTask = (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!newTask.trim() || addTask.isPending) return;
+        addTask.mutate({ groupId, title: newTask }, { onSuccess: () => setNewTask('') });
+    };
     const leaderboardQuery = trpc.leaderboards.getGroupMembers.useQuery(groupId, { enabled: thisGroup?.status === 'approved' });
     const pendingRequests = trpc.groups.getJoinRequests.useQuery(groupId, { enabled: thisGroup?.role === 'admin' });
     
@@ -823,20 +835,38 @@ const GroupEnvironment = ({ groupId }: { groupId: number }) => {
                     )}
                     {subTab === 'tasks' && (
                         <div className="space-y-6">
-                            <div className="flex justify-between items-center gap-4 p-5 lg:p-8 rounded-[2rem] bg-card/30 border border-border/50">
+                            <div className="flex flex-wrap justify-between items-center gap-4 p-5 lg:p-8 rounded-[2rem] bg-card/30 border border-border/50">
                                 <div>
                                     <h3 className="text-xl font-bold mb-2">Group Tasks</h3>
                                     <p className="text-sm text-foreground/40">Collaborative goals for this week.</p>
                                 </div>
-                                <Button className="bg-blue-600 rounded-xl">Add Task</Button>
+                                <form onSubmit={submitTask} className="flex gap-2 w-full sm:w-auto sm:flex-1 sm:max-w-md">
+                                    <input
+                                        dir="auto"
+                                        value={newTask}
+                                        onChange={(e) => setNewTask(e.target.value)}
+                                        maxLength={200}
+                                        aria-label="New task"
+                                        placeholder="What should the group do?"
+                                        className="flex-1 min-w-0 h-10 px-4 rounded-xl bg-white/5 border border-border focus:outline-none focus:border-purple-500/60"
+                                    />
+                                    <Button type="submit" disabled={!newTask.trim() || addTask.isPending} className="h-10 bg-purple-600 hover:bg-purple-700 text-white rounded-xl">Add Task</Button>
+                                </form>
                             </div>
                             <div className="grid gap-4">
                                 {groupTasks.data?.map(t => (
                                     <div key={t.id} className="p-4 lg:p-6 rounded-[2rem] bg-white/5 border border-border/50 flex flex-wrap items-center justify-between gap-3 group">
                                         <div className="flex items-center gap-4">
-                                            <div className={`w-10 h-10 rounded-xl border-2 border-border flex items-center justify-center transition-colors group-hover:border-blue-500/50`}>
+                                            <button
+                                                type="button"
+                                                role="checkbox"
+                                                aria-checked={t.status === 'completed'}
+                                                aria-label={t.title}
+                                                onClick={() => setTaskDone.mutate({ taskId: t.id, done: t.status !== 'completed' })}
+                                                className="w-10 h-10 shrink-0 rounded-xl border-2 border-border flex items-center justify-center transition-colors hover:border-purple-500/60"
+                                            >
                                                 {t.status === 'completed' ? <CheckCircle2 className="text-emerald-400" size={18} /> : <div className="w-2 h-2 rounded-full bg-white/20" />}
-                                            </div>
+                                            </button>
                                             <div>
                                                 <span className={`font-bold ${t.status === 'completed' ? 'line-through text-foreground/20' : ''}`}>{t.title}</span>
                                                 <p className="text-[10px] text-foreground/20 uppercase font-black tracking-widest mt-1">Assigned: Collective</p>
@@ -1198,12 +1228,7 @@ const PostCreator = ({ groupId }: { groupId?: number }) => {
                 value={content}
                 onChange={(e) => setContent(e.target.value)}
             />
-            <div className="flex flex-wrap justify-between items-center gap-3 pt-5 lg:pt-8 mt-4 border-t border-border/50">
-                <div className="flex gap-2">
-                    <Button variant="ghost" size="sm" className="rounded-xl text-foreground/20 hover:text-purple-400 hover:bg-purple-400/10">
-                        <Plus size={18} className="mr-2" /> Add Intel
-                    </Button>
-                </div>
+            <div className="flex flex-wrap justify-end items-center gap-3 pt-5 lg:pt-8 mt-4 border-t border-border/50">
                 <Button 
                     onClick={() => createPost.mutate({ groupId: groupId!, title, content })}
                     disabled={!title || !content || createPost.isPending}

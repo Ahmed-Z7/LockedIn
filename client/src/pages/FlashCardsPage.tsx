@@ -1,10 +1,12 @@
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
 import { motion } from "framer-motion";
-import { BookOpen, Plus, Loader2 } from "lucide-react";
+import { BookOpen, Play, Plus, Loader2, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
 import { useLocation } from "wouter";
+import { toast } from "sonner";
+import { FlashCardStudy } from "@/components/study/FlashCardStudy";
 
 export default function FlashCardsPage() {
   const { isAuthenticated } = useAuth();
@@ -16,6 +18,15 @@ export default function FlashCardsPage() {
   const [showAddCard, setShowAddCard] = useState(false);
   const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState("");
+  const [isStudying, setIsStudying] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  const openDeck = (deckId: number | null) => {
+    setSelectedDeck(deckId);
+    setIsStudying(false);
+    setIsDeleting(false);
+    setShowAddCard(false);
+  };
 
   const { data: decks, isLoading: decksLoading } = trpc.flashCards.getDecks.useQuery(undefined, { enabled: isAuthenticated });
   const { data: cards } = trpc.flashCards.getCards.useQuery(
@@ -39,8 +50,18 @@ export default function FlashCardsPage() {
       setQuestion("");
       setAnswer("");
       setShowAddCard(false);
-      utils.flashCards.getCards.invalidate();
+      utils.flashCards.invalidate();
     },
+    onError: error => toast.error(error.message),
+  });
+
+  const deleteDeckMutation = trpc.flashCards.deleteDeck.useMutation({
+    onSuccess: () => {
+      openDeck(null);
+      utils.flashCards.invalidate();
+      utils.studyTools.getSaved.invalidate();
+    },
+    onError: error => toast.error(error.message),
   });
 
   if (!isAuthenticated) {
@@ -158,7 +179,7 @@ export default function FlashCardsPage() {
               <motion.div
                 key={deck.id}
                 whileHover={{ scale: 1.05 }}
-                onClick={() => setSelectedDeck(deck.id)}
+                onClick={() => openDeck(deck.id)}
                 className={`p-6 rounded-2xl cursor-pointer transition-all duration-300 border ${
                   selectedDeck === deck.id
                     ? "bg-indigo-600/20 border-indigo-500/60"
@@ -172,7 +193,7 @@ export default function FlashCardsPage() {
             ))
           ) : (
             <div className="col-span-full text-center py-12">
-              <p className="text-foreground/60">No decks yet. Create your first deck!</p>
+              <p className="text-foreground/60">No decks yet. Create one here, or open a task in your schedule and press Flash cards.</p>
             </div>
           )}
         </motion.div>
@@ -189,14 +210,38 @@ export default function FlashCardsPage() {
               <h2 className="text-2xl sm:text-3xl font-bold">
                 {decks?.find((d) => d.id === selectedDeck)?.title}
               </h2>
-              <Button
-                onClick={() => setShowAddCard(!showAddCard)}
-                className="bg-gradient-to-r from-cyan-600 to-violet-600 hover:from-cyan-700 hover:to-violet-700 text-foreground"
-              >
-                <Plus className="w-5 h-5 mr-2" />
-                Add Card
-              </Button>
+              <div className="flex flex-wrap gap-2">
+                {!!cards?.length && (
+                  <Button onClick={() => setIsStudying(!isStudying)} className="bg-purple-600 hover:bg-purple-700 text-white">
+                    <Play className="w-4 h-4 fill-current" />
+                    {isStudying ? "Show all cards" : "Study"}
+                  </Button>
+                )}
+                <Button variant="outline" onClick={() => { setIsStudying(false); setShowAddCard(!showAddCard); }}>
+                  <Plus className="w-5 h-5" />
+                  Add Card
+                </Button>
+                <Button variant="outline" aria-label="Delete deck" onClick={() => setIsDeleting(!isDeleting)}>
+                  <Trash2 className="w-4 h-4" />
+                </Button>
+              </div>
             </div>
+
+            {isDeleting && (
+              <div role="alert" className="flex flex-wrap items-center justify-between gap-3 p-4 mb-6 rounded-xl border border-rose-500/40 bg-rose-500/10">
+                <p>Delete this deck and all its cards? You can't undo this.</p>
+                <div className="flex gap-2">
+                  <Button variant="outline" onClick={() => setIsDeleting(false)}>Keep it</Button>
+                  <Button
+                    onClick={() => deleteDeckMutation.mutate({ deckId: selectedDeck })}
+                    disabled={deleteDeckMutation.isPending}
+                    className="bg-rose-600 hover:bg-rose-700 text-white"
+                  >
+                    Delete
+                  </Button>
+                </div>
+              </div>
+            )}
 
             {/* Add Card Form */}
             {showAddCard && (
@@ -238,8 +283,7 @@ export default function FlashCardsPage() {
               </motion.div>
             )}
 
-            {/* Cards List */}
-            <div className="space-y-4">
+            {isStudying && cards ? <FlashCardStudy key={selectedDeck} cards={cards} /> : <div className="space-y-4">
               <h3 className="text-xl font-bold mb-4">Cards ({cards?.length || 0})</h3>
               {cards && cards.length > 0 ? (
                 cards.map((card, idx) => (
@@ -250,14 +294,14 @@ export default function FlashCardsPage() {
                     transition={{ delay: idx * 0.05 }}
                     className="p-4 bg-background/50 border border-indigo-500/20 rounded-lg hover:border-indigo-500/40 transition-all duration-300"
                   >
-                    <p className="font-semibold text-foreground mb-2">{card.question}</p>
-                    <p className="text-foreground/70 text-sm">{card.answer}</p>
+                    <p dir="auto" className="font-semibold text-foreground mb-2">{card.question}</p>
+                    <p dir="auto" className="text-foreground/70 text-sm">{card.answer}</p>
                   </motion.div>
                 ))
               ) : (
                 <p className="text-foreground/60 text-center py-8">No cards yet. Add your first card!</p>
               )}
-            </div>
+            </div>}
           </motion.div>
         )}
       </div>

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import {
-  BarChart3, Bell, BookOpen, CalendarDays, LayoutDashboard, Menu, Plus, Sparkles, Target, Trophy, User, Users, X,
+  BarChart3, Bell, BookOpen, CalendarDays, Layers, LayoutDashboard, Menu, Plus, Sparkles, Target, Trophy, User, Users, X,
 } from 'lucide-react';
 import { useLocation } from 'wouter';
 import { useAuth } from '@/_core/hooks/useAuth';
@@ -33,6 +33,7 @@ export default function Navbar() {
   const isActive = (path: string) =>
     location === path ||
     location.startsWith(`${path}/`) ||
+    (path === '/schedule' && location.startsWith('/study-tools/')) ||
     (path === '/community' && /^\/(groups|messages)(\/|$)/.test(location));
 
   const links = [
@@ -48,6 +49,7 @@ export default function Navbar() {
   const phoneLinks = isAuthenticated
     ? [
         ...links,
+        { label: t('nav.flashcards'), path: '/flash-cards', icon: Layers },
         { label: t('nav.newpost'), path: '/add-post', icon: Plus },
         { label: t('nav.profile'), path: '/profile', icon: User },
       ]

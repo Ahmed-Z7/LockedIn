@@ -28,6 +28,7 @@ import NotificationsPage from "./pages/NotificationsPage";
 import StartLearningPage from "./pages/StartLearningPage";
 import AnalyticsPage from "./pages/AnalyticsPage";
 import StudySessionPage from "./pages/StudySessionPage";
+import StudyToolsPage from "./pages/StudyToolsPage";
 import LeaderboardPage from "./pages/LeaderboardPage";
 import GamificationLevelsPage from "./pages/GamificationLevelsPage";
 import AuthPage from "./pages/AuthPage";
@@ -35,7 +36,7 @@ import AdminPage from "./pages/AdminPage";
 
 // Pages of the app itself. The landing page, sign in and study sessions have their own top bar.
 const PAGES_WITH_NAVBAR =
-  /^\/(dashboard|ai-coach|flash-cards|schedule|focus-mode|community|chat|challenges|profile|messages|groups|add-post|notifications|start-learning|analytics|leaderboard|gamification-levels)(\/|$)/;
+  /^\/(dashboard|ai-coach|flash-cards|schedule|study-tools|focus-mode|community|chat|challenges|profile|messages|groups|add-post|notifications|start-learning|analytics|leaderboard|gamification-levels)(\/|$)/;
 
 function AppNavbar() {
   const [location] = useLocation();
@@ -73,6 +74,7 @@ function Router() {
       <Route path="/leaderboard" component={LeaderboardPage} />
       <Route path="/gamification-levels" component={GamificationLevelsPage} />
       <Route path="/study-session/:id" component={StudySessionPage} />
+      <Route path="/study-tools/:id/:tool" component={StudyToolsPage} />
       <Route path="/admin" component={AdminPage} />
       <Route path="/404" component={NotFound} />
       <Route component={NotFound} />

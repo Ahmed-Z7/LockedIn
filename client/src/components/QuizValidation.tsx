@@ -31,9 +31,11 @@ interface QuizValidationProps {
   onComplete: (score: number) => void;
   onRetry: () => void;
   subject: string;
+  /** Practice doesn't finish the session, so it says nothing about the lock or XP. */
+  practice?: boolean;
 }
 
-export function QuizValidation({ quiz, onComplete, onRetry, subject }: QuizValidationProps) {
+export function QuizValidation({ quiz, onComplete, onRetry, subject, practice }: QuizValidationProps) {
   if (!quiz || quiz.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center p-12 text-center space-y-6">
@@ -79,7 +81,7 @@ export function QuizValidation({ quiz, onComplete, onRetry, subject }: QuizValid
       } else {
         setShowResults(true);
       }
-    }, 800);
+    }, option === currentQuestion.answer ? 800 : 2000);
   };
 
   if (showResults) {
@@ -107,10 +109,10 @@ export function QuizValidation({ quiz, onComplete, onRetry, subject }: QuizValid
             "text-lg font-bold mb-6",
             isPassed ? "text-emerald-400" : "text-red-400"
           )}>
-            SCORE: {finalScore}% • {isPassed ? "FOCUS LOCK DISABLED" : "FOCUS LOCK ACTIVE"}
+            SCORE: {finalScore}% {!practice && (isPassed ? " • SESSION PASSED" : " • YOU NEED 80%")}
           </p>
 
-          {!isPassed && (
+          {answers.some(a => !a.isCorrect) && (
             <Card className="bg-background/40 border-red-500/30 p-6 text-left mb-6">
               <div className="flex items-start gap-4">
                 <AlertCircle className="text-red-400 shrink-0 mt-1" />
@@ -130,11 +132,11 @@ export function QuizValidation({ quiz, onComplete, onRetry, subject }: QuizValid
             </Card>
           )}
 
-          {isPassed && (
+          {isPassed && !practice && (
             <div className="flex flex-wrap justify-center gap-3 sm:gap-4 mb-2">
                 <div className="px-4 py-2 bg-emerald-500/20 text-emerald-400 rounded-xl text-sm font-bold border border-emerald-500/30 flex items-center gap-2">
                     <Zap size={16} fill="currentColor" />
-                    +450 XP Awarded
+                    +50 XP or more
                 </div>
                 <div className="px-4 py-2 bg-indigo-500/20 text-indigo-400 rounded-xl text-sm font-bold border border-indigo-500/30">
                     Neural Sync Optimized
@@ -150,19 +152,19 @@ export function QuizValidation({ quiz, onComplete, onRetry, subject }: QuizValid
             className="h-14 rounded-2xl bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-white"
           >
             <RotateCcw className="mr-2" size={20} />
-            Retry Session
+            {practice ? "New questions" : "Back to studying"}
           </Button>
           <Button 
-            disabled={!isPassed}
+            disabled={!isPassed && !practice}
             onClick={() => onComplete(finalScore)}
             className={cn(
                 "h-14 rounded-2xl text-lg font-bold transition-all duration-300",
-                isPassed 
+                isPassed || practice
                     ? "bg-indigo-600 hover:bg-indigo-500 shadow-lg shadow-indigo-500/20" 
                     : "bg-zinc-800 text-zinc-500 cursor-not-allowed"
             )}
           >
-            {isPassed ? "Continue Mission" : "LOCKED"}
+            {practice ? "Done" : isPassed ? "Finish" : "LOCKED"}
             <ChevronRight className="ml-2" size={24} />
           </Button>
         </div>
@@ -214,6 +216,8 @@ export function QuizValidation({ quiz, onComplete, onRetry, subject }: QuizValid
               : "bg-red-500/20 border-red-500 text-red-400 shadow-[0_0_20px_rgba(239,68,68,0.1)]";
           }
 
+          else if (selectedOption && isCorrect) stateStyles = "bg-emerald-500/10 border-emerald-500/60 text-emerald-400";
+
           return (
             <motion.button
               key={i}
@@ -246,10 +250,10 @@ export function QuizValidation({ quiz, onComplete, onRetry, subject }: QuizValid
         })}
       </div>
 
-      <div className="mt-12 pt-8 border-t border-border/50 flex items-center gap-4 text-zinc-500 italic text-sm">
+      {!practice && <div className="mt-12 pt-8 border-t border-border/50 flex items-center gap-4 text-zinc-500 italic text-sm">
         <AlertCircle size={16} />
-        You must score at least 80% to disable the focus lock and complete the session.
-      </div>
+        You must score at least 80% to finish the session.
+      </div>}
     </div>
   );
 }
