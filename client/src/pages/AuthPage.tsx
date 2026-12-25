@@ -1,19 +1,43 @@
 import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
-import { Mail, Lock, User, Loader2, Eye, EyeOff, CheckCircle2 } from "lucide-react";
+import { Mail, Lock, User, Loader2, Eye, EyeOff, CheckCircle2, MailWarning } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { COOKIE_NAME, ONE_YEAR_MS } from "@shared/const";
+import { isGuest } from "@shared/guest";
+
+const TEXT = {
+  en: {
+    tryGuest: "Try it as a guest",
+    guestNote: "No email needed. You can sign up later and keep your progress.",
+    signedInAsGuest: "You're here as a guest. Sign up or sign in, and your XP and plan come with you.",
+    backToDashboard: "Continue as a guest",
+    spamBefore: "We email you a code when you create an account or reset your password. If you can't find it, check your spam folder.",
+    spamAfter: "The code can take a minute. If it isn't in your inbox, check your spam folder for an email from lockedin.eg.support@gmail.com.",
+  },
+  ar: {
+    tryGuest: "جرّب كضيف",
+    guestNote: "من غير إيميل. تقدر تسجّل بعدين وتقدمك هيفضل معاك.",
+    signedInAsGuest: "إنت داخل كضيف. سجّل أو ادخل بحسابك، والـXP والخطة بتاعتك هييجوا معاك.",
+    backToDashboard: "كمّل كضيف",
+    spamBefore: "بنبعتلك كود على الإيميل لما تعمل حساب أو تغيّر الباسورد. لو مش لاقيه، بص في الـSpam.",
+    spamAfter: "الكود ممكن ياخد دقيقة. لو مش في الـInbox، بص في الـSpam على إيميل من lockedin.eg.support@gmail.com.",
+  },
+};
 
 export default function AuthPage() {
   const [, setLocation] = useLocation();
-  const { refresh } = useAuth();
-  const [isLogin, setIsLogin] = useState(true);
+  const { user, refresh } = useAuth();
+  const utils = trpc.useUtils();
+  const { isAr } = useLanguage();
+  const text = isAr ? TEXT.ar : TEXT.en;
+  const [isLogin, setIsLogin] = useState(() => !new URLSearchParams(window.location.search).has("signup"));
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [verificationStep, setVerificationStep] = useState(false);
@@ -28,6 +52,9 @@ export default function AuthPage() {
     confirmPassword: "",
   });
   
+  const useSessionMutation = trpc.auth.useSession.useMutation();
+  const { mutateAsync: keepSession } = useSessionMutation;
+
   // Handle token from Google OAuth redirect
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -41,17 +68,27 @@ export default function AuthPage() {
       window.history.replaceState({}, document.title, window.location.pathname);
       
       toast.success("Successfully logged in with Google!");
-      refresh().then(() => {
-        setLocation("/dashboard");
-      });
+      // The server replaces a guest's cookie, which the line above can't touch.
+      keepSession({ token }).catch(() => {}).then(enter);
     }
-  }, [refresh, setLocation]);
+  }, []);
+
+  /** Opens the dashboard with nothing left over from the guest or the last account. */
+  const enter = async () => {
+    await refresh();
+    utils.invalidate();
+    setLocation("/dashboard");
+  };
+
+  const guestMutation = trpc.auth.guest.useMutation({
+    onSuccess: enter,
+    onError: (error) => toast.error(error.message || "Failed to start as a guest")
+  });
 
   const loginMutation = trpc.auth.login.useMutation({
     onSuccess: async () => {
       toast.success("Successfully logged in!");
-      await refresh();
-      setLocation("/dashboard");
+      await enter();
     },
     onError: (error) => toast.error(error.message || "Failed to log in")
   });
@@ -67,8 +104,7 @@ export default function AuthPage() {
   const registerMutation = trpc.auth.registerWithCode.useMutation({
     onSuccess: async () => {
       toast.success("Account created successfully!");
-      await refresh();
-      setLocation("/dashboard");
+      await enter();
     },
     onError: (error) => toast.error(error.message || "Invalid verification code")
   });
@@ -153,7 +189,9 @@ export default function AuthPage() {
     }
   };
 
-  const isPending = loginMutation.isPending || sendCodeMutation.isPending || registerMutation.isPending || requestResetMutation.isPending || resetPasswordMutation.isPending;
+  const isPending = guestMutation.isPending || useSessionMutation.isPending || loginMutation.isPending || sendCodeMutation.isPending || registerMutation.isPending || requestResetMutation.isPending || resetPasswordMutation.isPending;
+  const isCodeSent = forgotPasswordStep ? resetVerificationStep : verificationStep;
+  const isHereAsGuest = isGuest(user);
 
   return (
     <div className="min-h-screen bg-[#030014] relative flex items-center justify-center overflow-hidden w-full px-4">
@@ -208,6 +246,19 @@ export default function AuthPage() {
               {forgotPasswordStep ? (resetVerificationStep ? "Enter the 6-digit code sent to your email and your new password" : "Enter your email to receive a password reset code") : (isLogin ? "Enter your credentials to access your dashboard" : (verificationStep ? "Enter the 6-digit code sent to your email" : "Create an account to unlock your full potential"))}
             </p>
           </div>
+
+          {isHereAsGuest && !isCodeSent && (
+            <p dir={isAr ? "rtl" : "ltr"} className="mb-6 rounded-xl border border-purple-500/30 bg-purple-500/10 p-3 text-center text-sm text-purple-100">
+              {text.signedInAsGuest}
+            </p>
+          )}
+
+          {isCodeSent && (
+            <p dir={isAr ? "rtl" : "ltr"} className="mb-6 flex items-start gap-3 rounded-xl border border-purple-500/30 bg-purple-500/10 p-3 text-sm text-purple-100">
+              <MailWarning className="mt-0.5 h-5 w-5 shrink-0 text-purple-300" />
+              <span className="min-w-0 break-words">{text.spamAfter}</span>
+            </p>
+          )}
 
           <form onSubmit={handleSubmit} className="space-y-5">
             <AnimatePresence mode="popLayout">
@@ -435,7 +486,7 @@ export default function AuthPage() {
             </Button>
           </form>
 
-          {(!verificationStep && !forgotPasswordStep && isLogin) && (
+          {(!verificationStep && !forgotPasswordStep) && (
             <>
               <div className="mt-8 flex items-center gap-4 before:flex-1 before:h-px before:bg-white/10 after:flex-1 after:h-px after:bg-white/10">
                 <span className="text-xs text-gray-500 uppercase tracking-widest font-semibold">Or</span>
@@ -456,6 +507,18 @@ export default function AuthPage() {
               </svg>
               <span>Continue with Google</span>
               </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => isHereAsGuest ? setLocation("/dashboard") : guestMutation.mutate()}
+                disabled={isPending}
+                className="mt-3 w-full h-12 bg-purple-500/10 hover:bg-purple-500/20 border-purple-500/40 text-white transition-colors rounded-xl"
+              >
+                {isHereAsGuest ? text.backToDashboard : text.tryGuest}
+              </Button>
+              {!isHereAsGuest && (
+                <p dir={isAr ? "rtl" : "ltr"} className="mt-2 text-center text-xs text-gray-400">{text.guestNote}</p>
+              )}
             </div>
             </>
           )}
@@ -482,6 +545,9 @@ export default function AuthPage() {
                 {forgotPasswordStep ? "Back to sign in" : (isLogin ? "Create one" : "Sign in instead")}
               </button>
             </p>
+            {!isCodeSent && (
+              <p dir={isAr ? "rtl" : "ltr"} className="mt-4 text-xs leading-relaxed text-gray-400">{text.spamBefore}</p>
+            )}
           </div>
         </div>
       </motion.div>

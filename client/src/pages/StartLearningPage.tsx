@@ -5,6 +5,9 @@ import { trpc } from '@/lib/trpc';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import { useLocation } from 'wouter';
+import { useAuth } from '@/_core/hooks/useAuth';
+import { showGuestLimit } from '@/components/GuestGate';
+import { GUEST_MAX_FILES, isGuest } from '@shared/guest';
 import { extractText, unsupportedReason, UnreadableFileError, READABLE_TYPES, MAX_MATERIAL_CHARS } from '@/lib/extractText';
 
 export default function StartLearningPage() {
@@ -12,6 +15,7 @@ export default function StartLearningPage() {
     const [files, setFiles] = useState<File[]>([]);
     const [isAnalyzing, setIsAnalyzing] = useState(false);
     const [step, setStep] = useState(0);
+    const { user } = useAuth();
     const fileInputRef = useRef<HTMLInputElement>(null);
 
     const analyzeMutation = trpc.study.analyzeMaterial.useMutation();
@@ -42,6 +46,11 @@ export default function StartLearningPage() {
     };
 
     const addFiles = (newFiles: File[]) => {
+        if (isGuest(user) && files.length + newFiles.length > GUEST_MAX_FILES) {
+            showGuestLimit('upload');
+            return;
+        }
+
         const unsupported = newFiles.map(f => unsupportedReason(f.name)).find(Boolean);
         if (unsupported) {
             toast.error(unsupported);
