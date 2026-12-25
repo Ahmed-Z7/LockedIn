@@ -24,12 +24,10 @@ LockedIn موقع مذاكرة للطلبة: بترفع مادتك، الـ AI �
 | `shared/guest.ts` | حدود حساب الضيف |
 | `drizzle/schema.ts` | شكل الداتابيز |
 | `workshop/` | ملفات الشغل: مصدر الفيديو، تقطيع الأوكتوبس، اللوجوهات، الصور، وأدوات التجربة. الموقع مش بيستخدمها |
-| فرع [`project-files`](https://github.com/Ahmed-Z7/LockedIn/tree/project-files/archive) | الملفات الكبيرة، في فولدر `archive/` |
 
-**تنزيل كل حاجة مرة واحدة (الكود وملفات الشغل والملفات الكبيرة):**
-https://github.com/Ahmed-Z7/LockedIn/archive/refs/heads/project-files.zip
+**تنزيل الريبو كله مرة واحدة:** https://github.com/Ahmed-Z7/LockedIn/archive/refs/heads/main.zip
 
-الفرع ده صورة من يوم 25 ديسمبر 2026. أحدث كود دايمًا في `main`. ما تدمجش `project-files` في `main`، عشان هيتقّل الموقع وهو بيترفع.
+الملفات الكبيرة بتاعة الفيديو مش في الريبو. قايمتها تحت، في "ملفات مش في الريبو".
 
 ## تشغيل المشروع على جهازك
 
@@ -113,14 +111,14 @@ pnpm run build    # نفس البناء اللي بيحصل على Railway
 ### الفيديو
 مدته دقيقتين و7 ثواني، 1920x1080 و30 فريم. متكتوب بالكود: كل ثانية بترسمها `film.ts`، والصوت بيعمله `sound.py`، وشاشات الموقع اللي فيه صور متسجلة في `clips`.
 
-عشان تعدّل فيه وتطلّعه تاني (على Linux أو WSL)، نزّل فرع `project-files`، ومن الفولدر الرئيسي:
+عشان تعدّل فيه وتطلّعه تاني (على Linux أو WSL)، محتاج الملفين `clips.tgz` و `site-source-with-video.tgz`، ودول مش في الريبو. حطهم في الفولدر الرئيسي، وبعدين:
 
 </div>
 
 ```bash
-mkdir -p ~/film && tar xzf archive/site-source-with-video.tgz -C ~/film
+mkdir -p ~/film && tar xzf site-source-with-video.tgz -C ~/film
 cp workshop/video/film/* ~/film/lockedin-site/video/
-cat archive/clips.tgz.part-* | tar xz -C ~/film/lockedin-site/video
+tar xzf clips.tgz -C ~/film/lockedin-site/video
 cd ~/film/lockedin-site && pnpm install && npx vite --port 5199 --host 127.0.0.1
 ```
 
@@ -129,7 +127,7 @@ cd ~/film/lockedin-site && pnpm install && npx vite --port 5199 --host 127.0.0.1
 وبعدين، في شباك تاني:
 
 1. `workshop/video/tools/render.mjs` بيرسم كل الفريمات في فولدر `f/`. محتاج Playwright. مكانه مكتوب في أول الملف، فغيّره لمكانه عندك.
-2. `workshop/video/tools/sound.py` بيعمل الصوت. محتاج numpy، ومكان الحفظ في آخر الملف. لو مش هتغيّر الصوت، استخدم `archive/sound.wav`.
+2. `workshop/video/tools/sound.py` بيعمل الصوت. محتاج numpy، ومكان الحفظ في آخر الملف. لو مش هتغيّر الصوت، استخدم `sound.wav` لو محفوظ عندك.
 3. اجمعهم:
 
 </div>
@@ -152,16 +150,15 @@ ffmpeg -framerate 30 -i f/%05d.jpg -i sound.wav -c:v libx264 -crf 18 -pix_fmt yu
 - `previews/`: إعدادات Vite لعمل نسخة عرض من الموقع في ملف مستقل.
 - `site-tools/`: سكريبتات كانت بتصوّر الشاشات وتجربها. فيها مسارات من جهاز الشغل القديم، فلازم تتغير قبل ما تشتغل.
 
-### الملفات الكبيرة في `archive/`
+### ملفات مش في الريبو
 
 | الملف | إيه ده |
 |---|---|
-| `lockedin.mp4` | الفيديو النهائي بأعلى جودة |
-| `lockedin-v1.mp4` | النسخة الأولى من الفيديو |
-| `sound.wav` و `sound-draft.wav` | صوت الفيديو النهائي، ومسودة الصوت الأولى |
-| `clips.tgz.part-*` | شاشات الموقع المتسجلة، متقسمة عشان حد GitHub للملف الواحد 100 ميجا |
+| `lockedin.mp4` (25 ميجا) | الفيديو النهائي بأعلى جودة. النسخة اللي في `client/public/video/` حوالي 20 ميجا |
+| `sound.wav` | صوت الفيديو، و `sound.py` بيعمله من جديد |
+| `clips.tgz` (115 ميجا) | شاشات الموقع المتسجلة اللي بتظهر في الفيديو |
 | `site-source-with-video.tgz` | نسخة تجريبية من الموقع ببيانات وهمية، والفيديو بيترسم من جواها |
-| `SHA256SUMS` | للتأكد إن الملفات سليمة: `sha256sum -c SHA256SUMS` |
+| `1 (2).png` | البوستر الأصلي، مع باقي ملفات البراند |
 
 ## الهوية
 
