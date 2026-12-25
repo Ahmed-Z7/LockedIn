@@ -179,6 +179,7 @@ export default function StartLearningPage() {
                             {/* Dropzone */}
                             {files.length < 3 && (
                                 <div 
+                                    data-tour="upload"
                                     onClick={() => fileInputRef.current?.click()}
                                     onDragOver={(e) => e.preventDefault()}
                                     onDrop={(e) => { e.preventDefault(); addFiles(Array.from(e.dataTransfer.files)); }}

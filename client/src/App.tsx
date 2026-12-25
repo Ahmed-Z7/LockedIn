@@ -7,6 +7,7 @@ import { ThemeProvider } from "./contexts/ThemeContext";
 import { LanguageProvider } from "./contexts/LanguageContext";
 import { DMChatProvider } from "./components/DMChat";
 import FirstVisit from "./onboarding/FirstVisit";
+import Tour from "./tour/Tour";
 import Home from "./pages/Home";
 import DashboardPage from "./pages/DashboardPage";
 import AICoachPage from "./pages/AICoachPage";
@@ -76,6 +77,7 @@ function App() {
             <DMChatProvider>
               <Toaster />
               <Router />
+              <Tour />
             </DMChatProvider>
           </TooltipProvider>
         </ThemeProvider>
