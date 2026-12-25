@@ -2,6 +2,7 @@ import { NOT_ADMIN_ERR_MSG, UNAUTHED_ERR_MSG } from '@shared/const';
 import { initTRPC, TRPCError } from "@trpc/server";
 import { z } from "zod";
 import superjson from "superjson";
+import { GUEST_LIMIT_MESSAGES, isGuest } from "@shared/guest";
 import type { TrpcContext } from "./context";
 
 const t = initTRPC.context<TrpcContext>().create({
@@ -39,6 +40,14 @@ const requireUser = t.middleware(async opts => {
 });
 
 export const protectedProcedure = t.procedure.use(requireUser);
+
+/** For signed-up users only: a guest is asked to sign up. */
+export const memberProcedure = protectedProcedure.use(({ ctx, next }) => {
+  if (isGuest(ctx.user)) {
+    throw new TRPCError({ code: "FORBIDDEN", message: GUEST_LIMIT_MESSAGES.social });
+  }
+  return next();
+});
 
 export const adminProcedure = t.procedure.use(
   t.middleware(async opts => {

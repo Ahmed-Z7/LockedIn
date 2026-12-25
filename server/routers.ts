@@ -1,7 +1,7 @@
 import { COOKIE_NAME, ONE_YEAR_MS } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
-import { publicProcedure, router, protectedProcedure } from "./_core/trpc";
+import { publicProcedure, router, protectedProcedure, memberProcedure } from "./_core/trpc";
 import { invokeLLM } from "./_core/llm";
 import { awardXP, updateChallengeProgress, updateStreak, getLevelTitle } from "./progression";
 import { z } from "zod";
@@ -21,6 +21,8 @@ import {
   aiConversations, aiChatHistory, friends,
   studyGroupPostLikes, studyGroupPostComments
 } from "../drizzle/schema";
+import { GUEST_LIMIT_MESSAGES, GUEST_LOGIN_METHOD, GUEST_MAX_AI_MESSAGES, isGuest } from "@shared/guest";
+import { canCreateGuest, createGuest, findFreeUsername, GUEST_SESSION_MS, mergeGuest, removeExpiredGuests, upgradeGuest } from "./guest";
 import { sendVerificationEmail, sendPasswordResetEmail } from "./email";
 import { MOCK_CHALLENGES, MOCK_GROUPS, MOCK_USERS } from "./mockDb";
 
@@ -41,6 +43,9 @@ function verifyPassword(password: string, storedHash: string): boolean {
     return timingSafeEqual(hashedBuffer, keyBuffer);
   } catch (e) { return false; }
 }
+
+/** Keeps guests out of the leaderboards and the people search. */
+const isSignedUp = sql`${users.loginMethod} is distinct from ${GUEST_LOGIN_METHOD}`;
 
 function generateVerificationCode() {
   return Math.floor(100000 + Math.random() * 900000).toString();
@@ -84,7 +89,26 @@ export const appRouter = router({
 
   // Authentication
   auth: router({
-    me: publicProcedure.query(opts => opts.ctx.user),
+    me: publicProcedure.query(({ ctx }) => ctx.user && { ...ctx.user, password: null }),
+    guest: publicProcedure.mutation(async ({ ctx }) => {
+      if (ctx.user) return { success: true };
+      if (!canCreateGuest(ctx.req)) {
+        throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: "Too many guests from this network. Please sign up, or try again in an hour." });
+      }
+      const guest = await createGuest();
+      const sessionToken = await sdk.createSessionToken(guest.openId, { name: guest.name || "Guest", expiresInMs: GUEST_SESSION_MS });
+      ctx.res.cookie(COOKIE_NAME, sessionToken, { ...getSessionCookieOptions(ctx.req), maxAge: GUEST_SESSION_MS });
+      removeExpiredGuests().catch(e => console.error("[Guest] Cleanup failed", e));
+      return { success: true };
+    }),
+    // Google signs the user in on the back end's address. This puts the session on the site's own address,
+    // where a guest's cookie can only be replaced by the server.
+    useSession: publicProcedure.input(z.object({ token: z.string() })).mutation(async ({ ctx, input }) => {
+      const session = await sdk.verifySession(input.token);
+      if (!session) throw new TRPCError({ code: "UNAUTHORIZED", message: "This sign-in link has expired. Please try again." });
+      ctx.res.cookie(COOKIE_NAME, input.token, { ...getSessionCookieOptions(ctx.req), maxAge: ONE_YEAR_MS });
+      return { success: true };
+    }),
     logout: publicProcedure.mutation(({ ctx }) => {
       const cookieOptions = getSessionCookieOptions(ctx.req);
       ctx.res.clearCookie(COOKIE_NAME, { ...cookieOptions, maxAge: -1 });
@@ -179,17 +203,19 @@ export const appRouter = router({
           throw new TRPCError({ code: "CONFLICT", message: "البريد الإلكتروني موجود بالفعل" });
         }
 
-        const username = input.email.split('@')[0].toLowerCase().replace(/[^a-z0-9_]/g, '');
         const openId = randomUUID();
-
-        await db.insert(users).values({
+        const account = {
           name: verification.name,
-          username: username,
           email: input.email,
           openId,
           password: verification.passwordHash,
           loginMethod: "email",
-        });
+        };
+
+        const upgraded = isGuest(ctx.user) && ctx.user ? await upgradeGuest(ctx.user, account) : undefined;
+        if (!upgraded) {
+          await db.insert(users).values({ ...account, username: await findFreeUsername(input.email) });
+        }
 
         await db.delete(verificationCodes).where(eq(verificationCodes.email, input.email));
 
@@ -210,6 +236,8 @@ export const appRouter = router({
 
         const isValid = verifyPassword(input.password, user.password);
         if (!isValid) throw new TRPCError({ code: "UNAUTHORIZED", message: "البريد الإلكتروني أو كلمة المرور غير صالحة" });
+
+        if (ctx.user && isGuest(ctx.user)) await mergeGuest(ctx.user, user.id);
 
         const sessionToken = await sdk.createSessionToken(user.openId, { name: user.name || "", expiresInMs: ONE_YEAR_MS });
         const cookieOptions = getSessionCookieOptions(ctx.req);
@@ -369,7 +397,11 @@ export const appRouter = router({
         days: z.number().optional(),
         hoursPerDay: z.number().optional()
       }))
-      .mutation(async ({ input }) => {
+      .mutation(async ({ ctx, input }) => {
+        // A guest gets one plan, from one file. A plan always has 10 levels.
+        if (isGuest(ctx.user) && (await dbHelpers.getStudySchedule(ctx.user.id)).length >= 10) {
+          throw new TRPCError({ code: "FORBIDDEN", message: GUEST_LIMIT_MESSAGES.upload });
+        }
         try {
           const prompt = `Analyze the following study material and divide it logically into exactly 10 progressive learning levels (Mastery Tiers).
           Output MUST be ONLY a JSON array of exactly 10 items in this format:
@@ -584,6 +616,13 @@ export const appRouter = router({
         documentContext: z.string().optional(),
       }))
       .mutation(async ({ ctx, input }) => {
+        // Asking to leave a locked session goes through here too, and must always work.
+        if (isGuest(ctx.user) && !input.message.startsWith("URGENT FOCUS EXCEPTION REQUEST")) {
+          const sent = await db.select({ id: aiChatHistory.id }).from(aiChatHistory).where(eq(aiChatHistory.userId, ctx.user.id)).limit(GUEST_MAX_AI_MESSAGES);
+          if (sent.length >= GUEST_MAX_AI_MESSAGES) {
+            throw new TRPCError({ code: "FORBIDDEN", message: GUEST_LIMIT_MESSAGES.ai });
+          }
+        }
         try {
           const history = await dbHelpers.getUserAIChatHistory(ctx.user.id);
           const recentHistory = (history as any[]).slice(0, 10).reverse();
@@ -932,7 +971,7 @@ export const appRouter = router({
 
   leaderboards: router({
     getGlobal: protectedProcedure.query(async () => {
-      return await db.select({ id: users.id, name: users.name, username: users.username, xp: userProfiles.xp, level: userProfiles.level, avatar: userProfiles.profilePhoto }).from(users).innerJoin(userProfiles, eq(users.id, userProfiles.userId)).orderBy(desc(userProfiles.xp)).limit(50);
+      return await db.select({ id: users.id, name: users.name, username: users.username, xp: userProfiles.xp, level: userProfiles.level, avatar: userProfiles.profilePhoto }).from(users).innerJoin(userProfiles, eq(users.id, userProfiles.userId)).where(isSignedUp).orderBy(desc(userProfiles.xp)).limit(50);
     }),
     getGroupMembers: protectedProcedure.input(z.number()).query(async ({ input }) => {
       return await db.select({ 
@@ -952,7 +991,7 @@ export const appRouter = router({
     getSameLevel: protectedProcedure.query(async ({ ctx }) => {
       const [profile] = await db.select().from(userProfiles).where(eq(userProfiles.userId, ctx.user.id));
       const level = profile?.level || 1;
-      return await db.select({ id: users.id, name: users.name, username: users.username, xp: userProfiles.xp, level: userProfiles.level, avatar: userProfiles.profilePhoto }).from(users).innerJoin(userProfiles, eq(users.id, userProfiles.userId)).where(eq(userProfiles.level, level)).orderBy(desc(userProfiles.xp)).limit(50);
+      return await db.select({ id: users.id, name: users.name, username: users.username, xp: userProfiles.xp, level: userProfiles.level, avatar: userProfiles.profilePhoto }).from(users).innerJoin(userProfiles, eq(users.id, userProfiles.userId)).where(and(eq(userProfiles.level, level), isSignedUp)).orderBy(desc(userProfiles.xp)).limit(50);
     }),
     getSquads: protectedProcedure.query(async () => {
         return [
@@ -992,7 +1031,7 @@ export const appRouter = router({
   }),
 
   community: router({
-    createPost: protectedProcedure.input(z.object({ title: z.string(), content: z.string(), category: z.string().optional() })).mutation(async ({ ctx, input }) => {
+    createPost: memberProcedure.input(z.object({ title: z.string(), content: z.string(), category: z.string().optional() })).mutation(async ({ ctx, input }) => {
       const result = await db.insert(communityPosts).values({ 
         userId: ctx.user.id, 
         title: input.title, 
@@ -1061,7 +1100,7 @@ export const appRouter = router({
       }
       return { success: true };
     }),
-    addComment: protectedProcedure.input(z.object({ postId: z.number(), content: z.string() })).mutation(async ({ ctx, input }) => {
+    addComment: memberProcedure.input(z.object({ postId: z.number(), content: z.string() })).mutation(async ({ ctx, input }) => {
       await dbHelpers.addPostComment({ postId: input.postId, userId: ctx.user.id, content: input.content });
       const post = await dbHelpers.getCommunityPost(input.postId);
       if (post && post.userId !== ctx.user.id) {
@@ -1082,7 +1121,7 @@ export const appRouter = router({
       if (!input.trim()) return [];
       return await db.select({ id: users.id, name: users.name, username: users.username, avatar: userProfiles.profilePhoto, xp: userProfiles.xp, level: userProfiles.level })
         .from(users).leftJoin(userProfiles, eq(users.id, userProfiles.userId))
-        .where(and(or(like(users.username, `%${input}%`), like(users.name, `%${input}%`)), not(eq(users.id, ctx.user.id)))).limit(20);
+        .where(and(or(like(users.username, `%${input}%`), like(users.name, `%${input}%`)), not(eq(users.id, ctx.user.id)), isSignedUp)).limit(20);
     }),
     getPublicProfile: publicProcedure.input(z.number()).query(async ({ input }) => {
       const user = await dbHelpers.getUserById(input);
@@ -1132,7 +1171,7 @@ export const appRouter = router({
       .where(and(eq(friends.friendId, ctx.user.id), eq(friends.status, 'pending')));
     }),
 
-    requestFriend: protectedProcedure.input(z.number()).mutation(async ({ ctx, input }) => {
+    requestFriend: memberProcedure.input(z.number()).mutation(async ({ ctx, input }) => {
       const existing = await db.select().from(friends).where(and(eq(friends.userId, ctx.user.id), eq(friends.friendId, input))).limit(1);
       if (existing.length > 0) return { success: true };
       await db.insert(friends).values({ userId: ctx.user.id, friendId: input, status: 'pending' });
@@ -1147,7 +1186,7 @@ export const appRouter = router({
       return { success: true };
     }),
 
-    acceptFriend: protectedProcedure.input(z.number()).mutation(async ({ ctx, input }) => {
+    acceptFriend: memberProcedure.input(z.number()).mutation(async ({ ctx, input }) => {
       await db.update(friends).set({ status: 'accepted' }).where(and(eq(friends.userId, input), eq(friends.friendId, ctx.user.id)));
       // reciprocate friendship
       const reciprocated = await db.select().from(friends).where(and(eq(friends.userId, ctx.user.id), eq(friends.friendId, input))).limit(1);
@@ -1193,7 +1232,7 @@ export const appRouter = router({
   }),
 
   messaging: router({
-    sendMessage: protectedProcedure.input(z.object({ receiverId: z.number(), content: z.string() })).mutation(async ({ ctx, input }) => {
+    sendMessage: memberProcedure.input(z.object({ receiverId: z.number(), content: z.string() })).mutation(async ({ ctx, input }) => {
       await db.insert(directMessages).values({ senderId: ctx.user.id, receiverId: input.receiverId, content: input.content });
       return { success: true };
     }),
@@ -1210,7 +1249,7 @@ export const appRouter = router({
   }),
 
   groups: router({
-    create: protectedProcedure.input(z.object({ name: z.string().min(3), description: z.string().optional(), isPublic: z.boolean().optional() })).mutation(async ({ ctx, input }) => {
+    create: memberProcedure.input(z.object({ name: z.string().min(3), description: z.string().optional(), isPublic: z.boolean().optional() })).mutation(async ({ ctx, input }) => {
       const [result] = await db.insert(studyGroups).values({ name: input.name, description: input.description, creatorId: ctx.user.id, isPrivate: input.isPublic === false ? 1 : 0 }).returning({ id: studyGroups.id });
       await db.insert(studyGroupMembers).values({ groupId: result.id, userId: ctx.user.id, role: "admin", status: "approved" });
       return { groupId: result.id };
@@ -1246,7 +1285,7 @@ export const appRouter = router({
         isMember: userMember?.status === 'approved'
       };
     }),
-    requestJoin: protectedProcedure.input(z.number()).mutation(async ({ ctx, input }) => {
+    requestJoin: memberProcedure.input(z.number()).mutation(async ({ ctx, input }) => {
       const existing = await db.select().from(studyGroupMembers).where(and(eq(studyGroupMembers.groupId, input), eq(studyGroupMembers.userId, ctx.user.id)));
       if (existing.length > 0) throw new TRPCError({ code: "BAD_REQUEST", message: "Already a member or request pending" });
       await db.insert(studyGroupMembers).values({ groupId: input, userId: ctx.user.id, role: "member", status: "pending" });
@@ -1300,7 +1339,7 @@ export const appRouter = router({
       }
       return { success: true };
     }),
-    joinViaInvite: protectedProcedure.input(z.object({ groupId: z.number() })).mutation(async ({ ctx, input }) => {
+    joinViaInvite: memberProcedure.input(z.object({ groupId: z.number() })).mutation(async ({ ctx, input }) => {
       // Instant join logic for invitees
       const existing = await db.select().from(studyGroupMembers).where(and(eq(studyGroupMembers.groupId, input.groupId), eq(studyGroupMembers.userId, ctx.user.id)));
       if (existing.length > 0) {
@@ -1340,7 +1379,7 @@ export const appRouter = router({
         .where(eq(studyGroupMessages.groupId, input))
         .orderBy(studyGroupMessages.createdAt);
     }),
-    createPost: protectedProcedure.input(z.object({ groupId: z.number(), title: z.string(), content: z.string() })).mutation(async ({ ctx, input }) => {
+    createPost: memberProcedure.input(z.object({ groupId: z.number(), title: z.string(), content: z.string() })).mutation(async ({ ctx, input }) => {
         const [post] = await db.insert(studyGroupPosts).values({ groupId: input.groupId, userId: ctx.user.id, title: input.title, content: input.content }).returning();
         
         // Notify all members of the group
@@ -1355,7 +1394,7 @@ export const appRouter = router({
         }
         return { success: true };
     }),
-    sendChatMessage: protectedProcedure.input(z.object({ groupId: z.number(), content: z.string() })).mutation(async ({ ctx, input }) => {
+    sendChatMessage: memberProcedure.input(z.object({ groupId: z.number(), content: z.string() })).mutation(async ({ ctx, input }) => {
         await db.insert(studyGroupMessages).values({ groupId: input.groupId, userId: ctx.user.id, content: input.content });
         return { success: true };
     }),
@@ -1380,7 +1419,7 @@ export const appRouter = router({
         }
         return { success: true };
     }),
-    addComment: protectedProcedure.input(z.object({ postId: z.number(), content: z.string() })).mutation(async ({ ctx, input }) => {
+    addComment: memberProcedure.input(z.object({ postId: z.number(), content: z.string() })).mutation(async ({ ctx, input }) => {
         await db.insert(studyGroupPostComments).values({ postId: input.postId, userId: ctx.user.id, content: input.content });
         const [post] = await db.select().from(studyGroupPosts).where(eq(studyGroupPosts.id, input.postId));
         if (post && post.userId !== ctx.user.id) {

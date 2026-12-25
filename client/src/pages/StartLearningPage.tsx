@@ -5,12 +5,16 @@ import { trpc } from '@/lib/trpc';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import { useLocation } from 'wouter';
+import { useAuth } from '@/_core/hooks/useAuth';
+import { showGuestLimit } from '@/components/GuestGate';
+import { GUEST_MAX_FILES, isGuest } from '@shared/guest';
 
 export default function StartLearningPage() {
     const [, setLocation] = useLocation();
     const [files, setFiles] = useState<File[]>([]);
     const [isAnalyzing, setIsAnalyzing] = useState(false);
     const [step, setStep] = useState(0);
+    const { user } = useAuth();
     const fileInputRef = useRef<HTMLInputElement>(null);
 
     const analyzeMutation = trpc.study.analyzeMaterial.useMutation();
@@ -38,6 +42,11 @@ export default function StartLearningPage() {
         if (!e.target.files) return;
         const newFiles = Array.from(e.target.files);
         
+        if (isGuest(user) && files.length + newFiles.length > GUEST_MAX_FILES) {
+            showGuestLimit('upload');
+            return;
+        }
+
         if (files.length + newFiles.length > 3) {
             toast.error("Maximum 3 files allowed in queue.");
             return;

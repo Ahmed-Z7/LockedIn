@@ -6,6 +6,7 @@ import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { LanguageProvider } from "./contexts/LanguageContext";
 import { DMChatProvider } from "./components/DMChat";
+import GuestGate from "./components/GuestGate";
 import FirstVisit from "./onboarding/FirstVisit";
 import Home from "./pages/Home";
 import DashboardPage from "./pages/DashboardPage";
@@ -76,6 +77,7 @@ function App() {
             <DMChatProvider>
               <Toaster />
               <Router />
+              <GuestGate />
             </DMChatProvider>
           </TooltipProvider>
         </ThemeProvider>
