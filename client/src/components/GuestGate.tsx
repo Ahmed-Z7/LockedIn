@@ -128,7 +128,7 @@ export default function GuestGate() {
   return (
     <>
       {!isHidden && (
-        <div dir={isAr ? "rtl" : "ltr"} className="fixed bottom-4 left-4 z-40 max-w-[calc(100vw-2rem)]">
+        <div dir={isAr ? "rtl" : "ltr"} className="fixed bottom-4 start-4 z-40 max-w-[calc(100vw-2rem)]">
           <AnimatePresence mode="wait" initial={false}>
             {isReminderOpen ? (
               <motion.div
@@ -173,7 +173,7 @@ export default function GuestGate() {
         <DialogContent dir={isAr ? "rtl" : "ltr"} className="max-w-sm border-purple-500/40 bg-[#0D0D18] text-white">
           {limit && (
             <>
-              <DialogTitle className="text-start text-xl font-bold rtl:pr-6">{text[limit]}</DialogTitle>
+              <DialogTitle className="text-start text-xl font-bold rtl:pe-6">{text[limit]}</DialogTitle>
               <DialogDescription className="text-start text-sm leading-relaxed text-gray-300">{text[`${limit}Body`]}</DialogDescription>
               <div className="mt-2 flex gap-2">
                 <Button onClick={signUp} className="flex-1 bg-purple-600 text-white hover:bg-purple-500">{text.signUp}</Button>

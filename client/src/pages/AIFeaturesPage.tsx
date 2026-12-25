@@ -1,43 +1,45 @@
 import { motion } from 'framer-motion';
 import { MessageCircle, Lightbulb, Zap, BookOpen, TrendingUp, Sparkles } from 'lucide-react';
+import { useLanguage } from "@/contexts/LanguageContext";
 
 export default function AIFeaturesPage() {
+  const { say } = useLanguage();
   const aiFeatures = [
     {
       icon: MessageCircle,
-      title: 'AI Tutor Chat',
-      description: 'Chat with our advanced AI tutor that understands your learning style and provides personalized explanations',
-      features: ['24/7 Availability', 'Instant Answers', 'Concept Clarification'],
+      title: say('Chat with the AI coach', 'كلّم المدرب الذكي'),
+      description: say('Ask the coach anything and get an answer that fits you', 'اسأل المدرب أي حاجة وخد إجابة على مقاسك'),
+      features: [say('Day and night', 'ليل ونهار'), say('Fast answers', 'إجابات سريعة'), say('Simple explanations', 'شرح بسيط')],
     },
     {
       icon: Lightbulb,
-      title: 'Smart Suggestions',
-      description: 'Get AI-powered recommendations for study topics, resources, and learning paths',
-      features: ['Personalized Paths', 'Resource Recommendations', 'Gap Analysis'],
+      title: say('Ideas for you', 'اقتراحات ليك'),
+      description: say('Get ideas about what to study next', 'خد أفكار تذاكر إيه بعد كده'),
+      features: [say('A plan for you', 'خطة ليك'), say('Things to read', 'حاجات تقراها'), say('Find what is missing', 'اعرف ناقصك إيه')],
     },
     {
       icon: Zap,
-      title: 'Adaptive Learning',
-      description: 'Our AI adapts to your progress and adjusts difficulty levels in real-time',
-      features: ['Dynamic Difficulty', 'Progress Tracking', 'Adaptive Content'],
+      title: say('It changes with you', 'بيتغير معاك'),
+      description: say('Ask ZED to make your plan easier or harder', 'قول لزِد يسهّل خطتك أو يصعّبها'),
+      features: [say('Easy to hard', 'من السهل للصعب'), say('See your progress', 'شوف تقدمك'), say('Content for your level', 'محتوى على مستواك')],
     },
     {
       icon: BookOpen,
-      title: 'Content Generation',
-      description: 'AI generates custom study materials, quizzes, and practice problems',
-      features: ['Custom Quizzes', 'Practice Problems', 'Study Guides'],
+      title: say('Study tools', 'أدوات مذاكرة'),
+      description: say('The AI makes quizzes, cards and mind maps from your files', 'الـAI بيعمل اختبارات وكروت وخرايط ذهنية من ملفاتك'),
+      features: [say('Your own quizzes', 'اختبارات ليك'), say('Practice questions', 'أسئلة تدريب'), say('Study notes', 'ملخصات')],
     },
     {
       icon: TrendingUp,
-      title: 'Performance Analysis',
-      description: 'Deep insights into your learning patterns and performance metrics',
-      features: ['Learning Analytics', 'Weakness Detection', 'Strength Building'],
+      title: say('How you are doing', 'ماشي إزاي'),
+      description: say('See what you know well and what you need to study again', 'اعرف إنت شاطر في إيه ومحتاج تراجع إيه'),
+      features: [say('Your numbers', 'أرقامك'), say('Weak points', 'نقط الضعف'), say('Strong points', 'نقط القوة')],
     },
     {
       icon: Sparkles,
-      title: 'Motivational AI',
-      description: 'Personalized encouragement and motivation based on your progress',
-      features: ['Custom Motivation', 'Streak Tracking', 'Achievement Rewards'],
+      title: say('A friend who helps you go on', 'صاحب بيشجعك'),
+      description: say('Kind words when you need them', 'كلمة حلوة وقت ما تحتاجها'),
+      features: [say('Kind messages', 'رسايل تشجيع'), say('Daily streak', 'سلسلة الأيام'), say('XP and badges', 'XP وشارات')],
     },
   ];
 
@@ -51,11 +53,11 @@ export default function AIFeaturesPage() {
       >
         <h1 className="text-5xl md:text-6xl font-bold mb-6">
           <span className="bg-gradient-to-r from-purple-400 via-blue-400 to-purple-400 bg-clip-text text-transparent">
-            AI Features
+            {say('What the AI can do', 'الـAI بيعمل إيه')}
           </span>
         </h1>
         <p className="text-xl text-gray-400 max-w-2xl mx-auto">
-          Powered by cutting-edge artificial intelligence to enhance your learning experience
+          {say('The AI in LockedIn helps you study and understand', 'الـAI اللي في LockedIn بيساعدك تذاكر وتفهم')}
         </p>
       </motion.div>
 
@@ -101,12 +103,12 @@ export default function AIFeaturesPage() {
         whileInView={{ opacity: 1, y: 0 }}
         className="container bg-gradient-to-r from-purple-900/20 to-blue-900/20 border border-purple-500/30 rounded-2xl p-8 mb-20"
       >
-        <h2 className="text-2xl font-bold text-foreground mb-4">How AI Enhances Your Learning</h2>
+        <h2 className="text-2xl font-bold text-foreground mb-4">{say('How the AI helps you', 'الـAI بيساعدك إزاي')}</h2>
         <p className="text-gray-300 mb-4">
-          Our AI system uses advanced machine learning algorithms to understand your learning patterns, identify knowledge gaps, and create personalized learning experiences. Every interaction helps the AI better understand your needs and provide more targeted assistance.
+          {say('You give the AI your files, and it makes study tasks, cards and quizzes from them. When you talk to ZED, it remembers what is hard for you.', 'بتدي الـAI ملفاتك، وهو بيعمل منها مهام وكروت واختبارات. ولما بتكلم زِد، بيفتكر إيه اللي صعب عليك.')}
         </p>
         <p className="text-gray-300">
-          From real-time feedback to adaptive content difficulty, our AI ensures you're always learning at the optimal pace for maximum retention and understanding.
+          {say('After each session you take a short quiz. It shows you what you know and what to study again.', 'بعد كل جلسة فيه اختبار قصير، يوريك إنت فاهم إيه ومحتاج تراجع إيه.')}
         </p>
       </motion.div>
     </div>

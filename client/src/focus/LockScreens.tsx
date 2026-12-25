@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { DoorOpen, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { LockHold } from "./useFocusLock";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 const EXIT_WAIT_SECONDS = 10;
 
@@ -13,6 +14,7 @@ export function LockHoldScreen({ hold, distractions, onLockBackIn, onExit }: {
   onLockBackIn: () => void;
   onExit: () => void;
 }) {
+  const { say } = useLanguage();
   if (!hold) return null;
   const breach = hold === "breach";
 
@@ -27,26 +29,26 @@ export function LockHoldScreen({ hold, distractions, onLockBackIn, onExit }: {
       <div className="w-24 h-24 rounded-3xl bg-violet-500/15 border-2 border-violet-400/50 flex items-center justify-center mb-8 shadow-[0_0_60px_rgba(139,92,246,0.5)]">
         <Lock className="w-12 h-12 text-violet-300" />
       </div>
-      <h2 id="lock-hold-title" className="text-4xl md:text-6xl font-black tracking-tighter">
-        {breach ? "You left your focus session" : "Time to lock back in"}
+      <h2 id="lock-hold-title" className="text-4xl md:text-6xl font-extrabold ">
+        {breach ? say('You left your focus session', 'إنت خرجت من جلسة التركيز') : say('Time to go back to your session', 'يلا نرجع للجلسة')}
       </h2>
       <p className="mt-5 max-w-md text-lg text-white/70">
         {breach
-          ? "The timer is stopped. It only counts while you are locked in."
-          : "Your session is waiting for you, and the timer starts when you do."}
+          ? say('The timer has stopped. It only runs while you are in the session.', 'الوقت واقف. بيتحسب بس وإنت جوه الجلسة.')
+          : say('Your session is waiting for you. The timer starts when you do.', 'جلستك مستنياك. والوقت هيبدأ أول ما تبدأ.')}
       </p>
       {distractions > 0 && (
-        <p className="mt-5 font-bold text-violet-300">Distractions so far: {distractions}</p>
+        <p className="mt-5 font-bold text-violet-300">{say('Times you left:', 'خرجت كام مرة:')} {distractions}</p>
       )}
       <Button
         autoFocus
         onClick={onLockBackIn}
-        className="mt-10 h-16 px-12 rounded-2xl bg-violet-600 hover:bg-violet-500 text-white font-black text-xl shadow-[0_0_40px_rgba(139,92,246,0.5)]"
+        className="mt-10 h-16 px-12 rounded-2xl bg-violet-600 hover:bg-violet-500 text-white font-extrabold text-xl shadow-[0_0_40px_rgba(139,92,246,0.5)]"
       >
-        <Lock className="w-5 h-5 mr-2" /> Lock back in
+        <Lock className="w-5 h-5 me-2" /> {say('Go back', 'ارجع للجلسة')}
       </Button>
-      <button onClick={onExit} className="mt-6 p-2 text-sm font-bold text-white/60 hover:text-white underline underline-offset-4">
-        Emergency exit
+      <button onClick={onExit} className="mt-6 p-2 text-sm font-bold text-white/75 hover:text-white underline underline-offset-4">
+        {say('Emergency exit', 'خروج طوارئ')}
       </button>
     </div>,
     document.body,
@@ -55,6 +57,7 @@ export function LockHoldScreen({ hold, distractions, onLockBackIn, onExit }: {
 
 /** The way out that always works, with no internet and no approval needed. */
 export function EmergencyExit({ onStay, onLeave }: { onStay: () => void; onLeave: () => void }) {
+  const { say } = useLanguage();
   const [wait, setWait] = useState(EXIT_WAIT_SECONDS);
 
   useEffect(() => {
@@ -72,12 +75,12 @@ export function EmergencyExit({ onStay, onLeave }: { onStay: () => void; onLeave
     >
       <div className="w-full max-w-md rounded-3xl border border-violet-500/30 bg-[#12121B] p-8 text-center">
         <DoorOpen className="w-12 h-12 mx-auto mb-5 text-violet-300" />
-        <h2 id="exit-title" className="text-3xl font-black tracking-tight">Leave this session?</h2>
+        <h2 id="exit-title" className="text-3xl font-extrabold ">{say('Leave this session?', 'تخرج من الجلسة؟')}</h2>
         <p className="mt-3 text-white/70">
-          You can always leave. The session won't count as finished and you won't earn XP for it.
+          {say('You can always leave. But the session will not count, and you will not get XP for it.', 'تقدر تخرج في أي وقت. بس الجلسة مش هتتحسب ومش هتاخد عليها XP.')}
         </p>
-        <Button autoFocus onClick={onStay} className="mt-8 w-full h-14 rounded-2xl bg-violet-600 hover:bg-violet-500 text-white font-black text-lg">
-          Keep studying
+        <Button autoFocus onClick={onStay} className="mt-8 w-full h-14 rounded-2xl bg-violet-600 hover:bg-violet-500 text-white font-extrabold text-lg">
+          {say('Keep studying', 'كمّل مذاكرة')}
         </Button>
         <Button
           variant="ghost"
@@ -85,7 +88,7 @@ export function EmergencyExit({ onStay, onLeave }: { onStay: () => void; onLeave
           onClick={onLeave}
           className="mt-3 w-full h-12 rounded-2xl font-bold text-white/80 hover:text-white hover:bg-white/10"
         >
-          {wait > 0 ? `Leave in ${wait}s` : "Leave without XP"}
+          {wait > 0 ? say(`You can leave in ${wait}s`, `تقدر تخرج بعد ${wait} ث`) : say('Leave without XP', 'اخرج من غير XP')}
         </Button>
       </div>
     </div>,

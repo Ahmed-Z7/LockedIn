@@ -1,3 +1,4 @@
+import { serverText } from "@/lib/serverText";
 import React, { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { 
@@ -20,17 +21,19 @@ import { useDMChat } from "@/components/DMChat";
 import { coverScreen, uncoverScreen, useFocusLock } from "@/focus/useFocusLock";
 import { EmergencyExit, LockHoldScreen } from "@/focus/LockScreens";
 import { LOCK_KEY, clearLock, parseLock, readLock, saveLock } from "@/focus/savedLock";
+import { useLanguage, say } from "@/contexts/LanguageContext";
 
 type StudyMethod = "pomodoro" | "52/17" | "feynman" | "spaced" | "custom";
 
 const STUDY_METHODS = [
-  { id: "pomodoro", title: "Pomodoro Technique", desc: "25 min focus + 5 min break. Perfect for intense sprints.", icon: Timer, work: 25, break: 5 },
-  { id: "52/17", title: "52/17 Rule", desc: "52 min work + 17 min break. The ultimate productivity ratio.", icon: Brain, work: 52, break: 17 },
-  { id: "feynman", title: "Feynman Technique", desc: "Study for 20 mins, then explain clearly.", icon: Lightbulb, work: 20, break: 5 },
-  { id: "custom", title: "Custom Session", desc: "Set your own pace and rhythm.", icon: Layout, work: 45, break: 10 },
+  { id: "pomodoro", title: () => say('Pomodoro', 'بومودورو'), desc: () => say('Study for 25 minutes, then rest for 5. Good for a quick start.', 'ذاكر 25 دقيقة وريّح 5. حلوة لبداية سريعة.'), icon: Timer, work: 25, break: 5 },
+  { id: "52/17", title: () => say('52/17', '52/17'), desc: () => say('Study for 52 minutes, then rest for 17. Good for long lessons.', 'ذاكر 52 دقيقة وريّح 17. حلوة للدروس الطويلة.'), icon: Brain, work: 52, break: 17 },
+  { id: "feynman", title: () => say('Feynman', 'فاينمان'), desc: () => say('Study for 20 minutes, then explain it in simple words.', 'ذاكر 20 دقيقة وبعدين اشرح بكلام بسيط.'), icon: Lightbulb, work: 20, break: 5 },
+  { id: "custom", title: () => say('Your own time', 'وقت على مزاجك'), desc: () => say('You choose the study time and the break.', 'إنت اللي تختار وقت المذاكرة والراحة.'), icon: Layout, work: 45, break: 10 },
 ];
 
 export default function StudySessionPage() {
+  const { say } = useLanguage();
   const { isAuthenticated, user } = useAuth();
   const [path, setLocation] = useLocation();
   const { closeChat } = useDMChat();
@@ -107,8 +110,8 @@ export default function StudySessionPage() {
 
   const activeContent = session?.material?.content || topicExpandedContent;
   const wordCount = activeContent.split(/\s+/).filter(Boolean).length;
-  const sessionTitle = session?.subject || (groupId ? "Group session" : "Study session");
-  const tool = { sessionId, subject: sessionTitle, content: topicExpandedContent || undefined };
+  const sessionTitle = session?.subject || (groupId ? say('Group session', 'جلسة جماعية') : say('Study session', 'جلسة مذاكرة'));
+  const tool = { sessionId, subject: serverText(sessionTitle), content: topicExpandedContent || undefined };
 
   // Game & Sound State
   const [activeBreakGame, setActiveBreakGame] = useState<'memory' | 'clicker' | 'rhythm' | 'snake' | 'dodge3d'>('memory');
@@ -137,7 +140,7 @@ export default function StudySessionPage() {
   const handleClickerHit = () => {
     setClickerScore(prev => prev + 1);
     moveClickerTarget();
-    toast.success("+1 OCTO-CHARGE", { duration: 500 });
+    toast.success(say('+1', '‎+1'), { duration: 500 });
   };
 
   const chatMutation = trpc.aiCoach.chat.useMutation();
@@ -151,7 +154,7 @@ export default function StudySessionPage() {
       const res = await expandTopicMutation.mutateAsync({ topic: searchKeyword });
       setTopicExpandedContent(res.content);
     } catch (err) {
-      toast.error("The AI is busy right now. Wait a moment and try again.");
+      toast.error(say('The AI is busy now. Wait a little and try again.', 'الـAI مشغول دلوقتي. استنى شوية وجرب تاني.'));
     } finally {
       setIsExpanding(false);
     }
@@ -269,7 +272,7 @@ export default function StudySessionPage() {
       // Work block done
       if (currentRound < totalRounds) {
         // More rounds remain — start break
-        toast.success(`Round ${currentRound}/${totalRounds} complete! Recharging neural network.`);
+        toast.success(say(`Round ${currentRound} of ${totalRounds} is done! Take a break.`, `الجولة ${currentRound} من ${totalRounds} خلصت! خد راحة.`));
         setIsBreak(true);
         setBlockTimeLeft(sessionBreakMins * 60);
         initializeMemoryGame();
@@ -278,14 +281,14 @@ export default function StudySessionPage() {
       } else {
         // ALL ROUNDS DONE — trigger final exam
         setExamReady(true);
-        toast.success('All rounds complete! Time for the final validation.', { duration: 3000 });
+        toast.success(say('All rounds are done! Now take the quiz.', 'كل الجولات خلصت! يلا على الاختبار.'), { duration: 3000 });
         setTimeout(() => initiateQuiz(), 1200);
       }
     } else {
       // Break done — next round
       const next = currentRound + 1;
       setCurrentRound(next);
-      toast(`Round ${next}/${totalRounds} — Lock In!`, { icon: '⚡', duration: 2000 });
+      toast(say(`Round ${next} of ${totalRounds}. Lock in!`, `الجولة ${next} من ${totalRounds}. يلا نركز!`), { icon: '⚡', duration: 2000 });
       setIsBreak(false);
       setBlockTimeLeft(sessionWorkMins * 60);
       setIsActive(true);
@@ -313,7 +316,7 @@ export default function StudySessionPage() {
       await coverScreen();
       // Chrome can tell that there is a second screen, which full screen can't cover
       if ((window.screen as any).isExtended) {
-        toast.warning("Second screen detected. The lock only covers this one, so turn the other one off.", { duration: 9000 });
+        toast.warning(say('You have two screens. The lock works on this one only, so turn the other one off.', 'عندك شاشتين. القفل شغال على دي بس، فاقفل التانية.'), { duration: 9000 });
       }
     }
 
@@ -326,7 +329,7 @@ export default function StudySessionPage() {
             setShowStartCelebration(false);
             setIsActive(true);
             setIsLocked(true);
-            setChatMessages([{ role: 'ai', content: `Neural link established. ${rounds} round${rounds > 1 ? 's' : ''} of ${m.work}min focus. ${withLock ? "You're locked in: the timer stops whenever you leave." : 'Focus Lock is off for this session.'}` }]);
+            setChatMessages([{ role: 'ai', content: say(`Let's start! ${rounds} round${rounds > 1 ? 's' : ''} of ${m.work} minutes. ${withLock ? "You are locked in. The timer stops when you leave." : 'The focus lock is off for this session.'}`, `يلا نبدأ! عدد الجولات ${rounds}، وكل جولة ${m.work} دقيقة. ${withLock ? "إنت جوه القفل، والوقت بيقف لو خرجت." : 'قفل التركيز مش شغال في الجلسة دي.'}`) }]);
         }, 4000);
     }, 5500);
   };
@@ -335,17 +338,17 @@ export default function StudySessionPage() {
     if (!reason.trim()) return;
     try {
         const res = await chatMutation.mutateAsync({ 
-            message: `URGENT FOCUS EXCEPTION REQUEST: "${reason}". Evaluate if this is a valid emergency. Reply ONLY with "APPROVED" or "REJECTED: [reason]".` 
+            message: `URGENT FOCUS EXCEPTION REQUEST: "${reason}". Evaluate if this is a valid emergency. Reply ONLY with "APPROVED" or "REJECTED: [reason]". Write the reason in ${say("simple English", "Egyptian Arabic")}.` 
         });
         if (res.response.includes("APPROVED") && !res.response.includes("REJECTED")) {
             setIsExceptionAsking(false);
             setExceptionTimeLeft(7 * 60);
-            toast.success("AI EVALUATION: REASON ACCEPTED. 7 MINUTES REMAINING.");
+            toast.success(say('OK, you have 7 minutes.', 'ماشي، معاك 7 دقايق.'));
         } else {
-            toast.error(res.response.replace("REJECTED:", "SYSTEM DENIAL:"));
+            toast.error(res.response.replace("REJECTED:", say("Not approved:", "مش موافق:")));
         }
     } catch (e) {
-        toast.error("Telemetry link unstable. Reverting to lock.");
+        toast.error(say("We can't connect, so the lock stays on.", 'مش عارفين نوصل، فالقفل هيفضل شغال.'));
     }
   };
 
@@ -363,43 +366,43 @@ export default function StudySessionPage() {
         throw new Error("Empty quiz response");
       }
     } catch (err) {
-      console.error("Neural link error during quiz synthesis, using fallback protocols.", err);
+      console.error("The quiz couldn't be made, so a general one is used.", err);
       // High-quality Fallback Quiz (General Study Science)
       setQuizData([
         { 
-            question: "What is the most effective way to retain information during a high-intensity study session?", 
-            options: ["Active Recall", "Passive Reading", "Highlighting everything", "Multi-tasking"], 
-            answer: "Active Recall", 
+            question: say('What is the best way to remember what you study?', 'إيه أحسن طريقة تفتكر بيها اللي ذاكرته؟'), 
+            options: [say('Testing yourself', 'تختبر نفسك'), say('Only reading', 'تقرا وبس'), say('Coloring every line', 'تلوّن كل السطور'), say('Doing many things at once', 'تعمل كذا حاجة مع بعض')], 
+            answer: say('Testing yourself', 'تختبر نفسك'), 
             type: "MULTIPLE CHOICE", 
-            weakness: "Passive reading is less effective than actively testing yourself." 
+            weakness: say('You remember more when you test yourself than when you only read.', 'لما تختبر نفسك بتفتكر أكتر من القراية بس.') 
         },
         { 
-            question: "How long should a standard Pomodoro break typically last for optimal neural recovery?", 
-            options: ["5 minutes", "30 minutes", "1 hour", "No break needed"], 
-            answer: "5 minutes", 
+            question: say('How long is a normal Pomodoro break?', 'راحة البومودورو العادية قد إيه؟'), 
+            options: [say('5 minutes', '5 دقايق'), say('30 minutes', '30 دقيقة'), say('1 hour', 'ساعة'), say('No break', 'من غير راحة')], 
+            answer: say('5 minutes', '5 دقايق'), 
             type: "MULTIPLE CHOICE", 
-            weakness: "Longer breaks can break the flow state, while no breaks lead to fatigue." 
+            weakness: say('After a long break it is hard to start again. With no break you get tired.', 'لو الراحة طولت صعب ترجع، ولو مفيش راحة هتتعب.') 
         },
         { 
-            question: "Which of these is a major sign of 'Flow State' during deep work?", 
-            options: ["Time distortion", "Checking phone", "Feeling bored", "Listening to TV"], 
-            answer: "Time distortion", 
+            question: say('What shows that you are really focused?', 'إيه اللي يبيّن إنك مركز بجد؟'), 
+            options: [say("You don't feel the time", 'مابتحسش بالوقت'), say('You look at your phone', 'بتبص في الموبايل'), say('You feel bored', 'زهقان'), say('You listen to the TV', 'بتسمع التليفزيون')], 
+            answer: say("You don't feel the time", 'مابتحسش بالوقت'), 
             type: "MULTIPLE CHOICE", 
-            weakness: "Flow state is characterized by total absorption and loss of time sense." 
+            weakness: say('When you are really focused, time goes fast.', 'لما بتركز بجد، الوقت بيجري.') 
         },
         { 
-            question: "What should you do if you encounter a distraction while your 'Neural Lock' is active?", 
-            options: ["Ignore and refocus", "Check it briefly", "Stop the session", "Call a friend"], 
-            answer: "Ignore and refocus", 
+            question: say('Something takes your attention in a session. What do you do?', 'حاجة شدت انتباهك في الجلسة. تعمل إيه؟'), 
+            options: [say('Leave it and go on studying', 'تسيبها وتكمل مذاكرة'), say('Look at it quickly', 'تبص عليها بسرعة'), say('Stop the session', 'توقف الجلسة'), say('Call a friend', 'تكلم صاحبك')], 
+            answer: say('Leave it and go on studying', 'تسيبها وتكمل مذاكرة'), 
             type: "MULTIPLE CHOICE", 
-            weakness: "Every distraction costs time and focus; refocusing is the key to mastery." 
+            weakness: say('Every time you stop, you lose time and focus.', 'كل مرة بتقف بتخسر وقت وتركيز.') 
         },
         { 
-            question: "According to the Feynman Technique, how do you verify you truly understand a topic?", 
-            options: ["Explain it simply", "Read the book again", "Memorize the terms", "Copy notes"], 
-            answer: "Explain it simply", 
+            question: say('With the Feynman method, how do you know that you understand something?', 'في طريقة فاينمان، تعرف منين إنك فاهم؟'), 
+            options: [say('You explain it in simple words', 'تشرحها بكلام بسيط'), say('You read the book again', 'تقرا الكتاب تاني'), say('You learn the words by heart', 'تحفظ الكلام'), say('You copy your notes', 'تنقل الملاحظات')], 
+            answer: say('You explain it in simple words', 'تشرحها بكلام بسيط'), 
             type: "MULTIPLE CHOICE", 
-            weakness: "If you can't explain it simply, you don't understand it well enough." 
+            weakness: say("If you can't explain it in simple words, study it again.", 'لو مش عارف تشرحها ببساطة، راجعها تاني.') 
         }
       ]);
     } finally {
@@ -438,7 +441,7 @@ export default function StudySessionPage() {
       });
     }
     setIsCompleted(true);
-    toast.success("Session synchronized with network.");
+    toast.success(say('Your session is saved.', 'جلستك اتحفظت.'));
   };
 
   const formatTime = (seconds: number) => {
@@ -456,12 +459,12 @@ export default function StudySessionPage() {
         const res = await chatMutation.mutateAsync({ message: msg, documentContext: activeContent || undefined });
         setChatMessages(prev => [...prev, { role: 'ai', content: res.response }]);
     } catch (e) {
-        toast.error("Telemetry link unstable.");
+        toast.error(say("We can't connect. Try again.", 'مش عارفين نوصل. جرب تاني.'));
     }
   };
 
   const initializeMemoryGame = () => {
-      const concepts = ["Neural", "Nexus", "Focus", "Sync"];
+      const concepts = [say('Read', 'اقرا'), say('Think', 'فكّر'), say('Focus', 'تركيز'), say('Remember', 'افتكر')];
       const cards = [...concepts, ...concepts]
         .sort(() => Math.random() - 0.5)
         .map((content, id) => ({ id, content }));
@@ -482,7 +485,7 @@ export default function StudySessionPage() {
               setMatchedPairs([...matchedPairs, c1, c2]);
               setFlippedCards([]);
               if (matchedPairs.length + 2 === memoryCards.length) {
-                  toast.success("Cognitive harmony achieved!");
+                  toast.success(say('You found them all!', 'لقيتهم كلهم!'));
               }
           } else {
               setTimeout(() => setFlippedCards([]), 1000);
@@ -502,11 +505,11 @@ export default function StudySessionPage() {
             animate={{ opacity: 1, y: 0 }}
             className="text-center max-w-2xl mb-12"
         >
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-500/10 border border-purple-500/20 text-purple-400 text-xs font-bold uppercase tracking-widest mb-6">
-            <Sparkles className="w-3 h-3" /> System Initialization
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-500/10 border border-purple-500/20 text-purple-400 text-xs font-bold mb-6">
+            <Sparkles className="w-3 h-3" /> {say('New session', 'جلسة جديدة')}
           </div>
-          <h1 className="text-5xl font-black mb-4 tracking-tighter">Choose Your <span className="bg-gradient-to-r from-purple-400 to-indigo-400 bg-clip-text text-transparent">Study Catalyst</span></h1>
-          <p className="text-foreground/40 text-lg">Select a neural-optimized methodology to begin your session.</p>
+          <h1 className="text-5xl font-extrabold mb-4 ">{say('Choose your', 'اختار')} <span className="bg-gradient-to-r from-purple-400 to-indigo-400 bg-clip-text text-transparent">{say('study method', 'طريقة المذاكرة')}</span></h1>
+          <p className="text-foreground/70 text-lg">{say('How do you want to study today?', 'عايز تذاكر إزاي النهارده؟')}</p>
         </motion.div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 max-w-7xl w-full">
@@ -524,7 +527,7 @@ export default function StudySessionPage() {
                 }
               }}
               className={cn(
-                "group relative bg-card/30 backdrop-blur-xl border border-border/50 p-6 sm:p-8 rounded-[2rem] text-left transition-all duration-500 hover:scale-[1.02]",
+                "group relative bg-card/30 backdrop-blur-xl border border-border/50 p-6 sm:p-8 rounded-[2rem] text-start transition-all duration-500 hover:scale-[1.02]",
                 m.id === 'custom'
                   ? "hover:border-cyan-500/40 ring-2 ring-cyan-500/10"
                   : "hover:border-purple-500/40"
@@ -544,29 +547,29 @@ export default function StudySessionPage() {
               )}>
                 {m.id === 'custom'
                   ? <SlidersHorizontal className="w-8 h-8 text-cyan-400" />
-                  : <m.icon className="w-8 h-8 text-foreground/20 group-hover:text-purple-400 transition-colors" />
+                  : <m.icon className="w-8 h-8 text-foreground/60 group-hover:text-purple-400 transition-colors" />
                 }
               </div>
               {m.id === 'custom' && (
-                <div className="absolute top-4 right-4 px-2 py-0.5 bg-cyan-500/10 border border-cyan-500/20 rounded-full text-[10px] font-black text-cyan-400 uppercase tracking-widest">
-                  YOU CHOOSE
+                <div className="absolute top-4 end-4 px-2 py-0.5 bg-cyan-500/10 border border-cyan-500/20 rounded-full text-xs font-extrabold text-cyan-400 ">
+                  {say('You choose', 'إنت تختار')}
                 </div>
               )}
               <h3 className={cn(
-                "text-xl font-bold mb-2 transition-colors tracking-tight",
+                "text-xl font-bold mb-2 transition-colors ",
                 m.id === 'custom' ? "text-cyan-400" : "group-hover:text-purple-400"
-              )}>{m.title}</h3>
-              <p className="text-foreground/40 text-sm leading-relaxed mb-6">{m.desc}</p>
+              )}>{m.title()}</h3>
+              <p className="text-foreground/70 text-sm leading-relaxed mb-6">{m.desc()}</p>
               {m.id === 'custom' ? (
-                <div className="flex items-center gap-2 text-xs font-bold text-cyan-400/60 uppercase tracking-widest">
+                <div className="flex items-center gap-2 text-xs font-bold text-cyan-400/60 ">
                   <SlidersHorizontal className="w-3 h-3" />
-                  <span>Fully configurable</span>
+                  <span>{say('You choose it all', 'كله على مزاجك')}</span>
                 </div>
               ) : (
-                <div className="flex items-center gap-3 text-xs font-bold text-foreground/20 uppercase tracking-widest">
-                  <span>{m.work}m Focus</span>
+                <div className="flex items-center gap-3 text-xs font-bold text-foreground/60 ">
+                  <span>{m.work}{say(' min focus', ' دقيقة تركيز')}</span>
                   <span className="w-1 h-1 rounded-full bg-foreground/10" />
-                  <span>{m.break}m Recovery</span>
+                  <span>{m.break}{say(' min break', ' دقيقة راحة')}</span>
                 </div>
               )}
             </motion.button>
@@ -596,8 +599,8 @@ export default function StudySessionPage() {
                       <SlidersHorizontal className="w-6 h-6 text-cyan-400" />
                     </div>
                     <div>
-                      <h2 className="text-2xl font-black tracking-tight">Custom Session</h2>
-                      <p className="text-xs text-foreground/30 font-bold uppercase tracking-widest">Design your rhythm</p>
+                      <h2 className="text-2xl font-extrabold ">{say('Your own time', 'وقت على مزاجك')}</h2>
+                      <p className="text-xs text-foreground/65 font-bold ">{say('Choose your times', 'اختار أوقاتك')}</p>
                     </div>
                   </div>
                   <Button variant="ghost" className="rounded-full w-9 h-9 p-0" onClick={() => setShowCustomConfig(false)}>
@@ -610,24 +613,24 @@ export default function StudySessionPage() {
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <Zap className="w-4 h-4 text-cyan-400" />
-                      <span className="font-bold text-sm">Focus Duration / Round</span>
+                      <span className="font-bold text-sm">{say('Study time in each round', 'وقت المذاكرة في الجولة')}</span>
                     </div>
-                    <span className="text-2xl font-black text-cyan-400">{customWork}<span className="text-sm font-bold text-foreground/30 ml-1">min</span></span>
+                    <span className="text-2xl font-extrabold text-cyan-400">{customWork}<span className="text-sm font-bold text-foreground/65 ms-1">{say('min', 'دقيقة')}</span></span>
                   </div>
                   <input
                     type="range" min={1} max={60} step={1} value={customWork}
                     onChange={(e) => setCustomWork(Number(e.target.value))}
                     className="w-full h-2 rounded-full appearance-none cursor-pointer bg-white/10 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-5 [&::-webkit-slider-thumb]:h-5 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-cyan-400 [&::-webkit-slider-thumb]:shadow-[0_0_10px_rgba(6,182,212,0.5)]"
                   />
-                  <div className="flex justify-between text-[10px] text-foreground/20 font-bold">
-                    <span>1m</span><span>15m</span><span>30m</span><span>45m</span><span>60m</span>
+                  <div className="flex justify-between text-xs text-foreground/60 font-bold">
+                    <span>{say('1m', '1 د')}</span><span>{say('15m', '15 د')}</span><span>{say('30m', '30 د')}</span><span>{say('45m', '45 د')}</span><span>{say('60m', '60 د')}</span>
                   </div>
                   <div className="grid grid-cols-5 gap-2">
                     {[10, 20, 25, 45, 60].map(v => (
                       <button key={v} onClick={() => setCustomWork(v)}
-                        className={cn("py-2 rounded-xl text-xs font-black transition-all",
-                          customWork === v ? "bg-cyan-500 text-white" : "bg-white/5 text-foreground/40 hover:bg-white/10"
-                        )}>{v}m</button>
+                        className={cn("py-2 rounded-xl text-xs font-extrabold transition-all",
+                          customWork === v ? "bg-cyan-500 text-white" : "bg-white/5 text-foreground/70 hover:bg-white/10"
+                        )}>{v}{say('m', ' د')}</button>
                     ))}
                   </div>
                 </div>
@@ -637,24 +640,24 @@ export default function StudySessionPage() {
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <Coffee className="w-4 h-4 text-blue-400" />
-                      <span className="font-bold text-sm">Break Duration</span>
+                      <span className="font-bold text-sm">{say('Break time', 'وقت الراحة')}</span>
                     </div>
-                    <span className="text-2xl font-black text-blue-400">{customBreak}<span className="text-sm font-bold text-foreground/30 ml-1">min</span></span>
+                    <span className="text-2xl font-extrabold text-blue-400">{customBreak}<span className="text-sm font-bold text-foreground/65 ms-1">{say('min', 'دقيقة')}</span></span>
                   </div>
                   <input
                     type="range" min={1} max={30} step={1} value={customBreak}
                     onChange={(e) => setCustomBreak(Number(e.target.value))}
                     className="w-full h-2 rounded-full appearance-none cursor-pointer bg-white/10 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-5 [&::-webkit-slider-thumb]:h-5 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-blue-400 [&::-webkit-slider-thumb]:shadow-[0_0_10px_rgba(96,165,250,0.5)]"
                   />
-                  <div className="flex justify-between text-[10px] text-foreground/20 font-bold">
-                    <span>1m</span><span>10m</span><span>20m</span><span>30m</span>
+                  <div className="flex justify-between text-xs text-foreground/60 font-bold">
+                    <span>{say('1m', '1 د')}</span><span>{say('10m', '10 د')}</span><span>{say('20m', '20 د')}</span><span>{say('30m', '30 د')}</span>
                   </div>
                   <div className="grid grid-cols-4 gap-2">
                     {[5, 10, 15, 20].map(v => (
                       <button key={v} onClick={() => setCustomBreak(v)}
-                        className={cn("py-2 rounded-xl text-xs font-black transition-all",
-                          customBreak === v ? "bg-blue-500 text-white" : "bg-white/5 text-foreground/40 hover:bg-white/10"
-                        )}>{v}m</button>
+                        className={cn("py-2 rounded-xl text-xs font-extrabold transition-all",
+                          customBreak === v ? "bg-blue-500 text-white" : "bg-white/5 text-foreground/70 hover:bg-white/10"
+                        )}>{v}{say('m', ' د')}</button>
                     ))}
                   </div>
                 </div>
@@ -664,26 +667,26 @@ export default function StudySessionPage() {
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <RotateCcw className="w-4 h-4 text-emerald-400" />
-                      <span className="font-bold text-sm">Number of Rounds</span>
+                      <span className="font-bold text-sm">{say('Number of rounds', 'عدد الجولات')}</span>
                     </div>
-                    <span className="text-2xl font-black text-emerald-400">{customRounds}<span className="text-sm font-bold text-foreground/30 ml-1">rounds</span></span>
+                    <span className="text-2xl font-extrabold text-emerald-400">{customRounds}<span className="text-sm font-bold text-foreground/65 ms-1">{say(customRounds > 1 ? 'rounds' : 'round', customRounds > 2 ? 'جولات' : 'جولة')}</span></span>
                   </div>
                   <div className="flex items-center gap-2 sm:gap-3">
                     <button
                       onClick={() => setCustomRounds(r => Math.max(1, r - 1))}
-                      className="w-12 h-12 rounded-2xl bg-white/5 hover:bg-white/10 border border-border/50 flex items-center justify-center text-xl font-black transition-all active:scale-95"
+                      className="w-12 h-12 rounded-2xl bg-white/5 hover:bg-white/10 border border-border/50 flex items-center justify-center text-xl font-extrabold transition-all active:scale-95"
                     >−</button>
                     <div className="flex-1 grid grid-cols-5 gap-2">
                       {[1,2,3,4,5].map(v => (
                         <button key={v} onClick={() => setCustomRounds(v)}
-                          className={cn("py-3 rounded-xl text-sm font-black transition-all",
-                            customRounds === v ? "bg-emerald-500 text-white" : "bg-white/5 text-foreground/40 hover:bg-white/10"
+                          className={cn("py-3 rounded-xl text-sm font-extrabold transition-all",
+                            customRounds === v ? "bg-emerald-500 text-white" : "bg-white/5 text-foreground/70 hover:bg-white/10"
                           )}>{v}</button>
                       ))}
                     </div>
                     <button
                       onClick={() => setCustomRounds(r => Math.min(10, r + 1))}
-                      className="w-12 h-12 rounded-2xl bg-white/5 hover:bg-white/10 border border-border/50 flex items-center justify-center text-xl font-black transition-all active:scale-95"
+                      className="w-12 h-12 rounded-2xl bg-white/5 hover:bg-white/10 border border-border/50 flex items-center justify-center text-xl font-extrabold transition-all active:scale-95"
                     >+</button>
                   </div>
                   <div className="flex justify-center gap-1 mt-1">
@@ -705,36 +708,36 @@ export default function StudySessionPage() {
                   )}
                 >
                   <div className="flex items-center gap-3">
-                    <Lock className={cn("w-5 h-5 shrink-0", customFocusLock ? "text-red-400" : "text-foreground/20")} />
-                    <div className="text-left">
-                      <div className={cn("font-bold text-sm", customFocusLock ? "text-red-400" : "text-foreground/40")}>
-                        {customFocusLock ? "HARDCORE LOCK-IN ACTIVE" : "Focus Lock Disabled"}
+                    <Lock className={cn("w-5 h-5 shrink-0", customFocusLock ? "text-red-400" : "text-foreground/60")} />
+                    <div className="text-start">
+                      <div className={cn("font-bold text-sm", customFocusLock ? "text-red-400" : "text-foreground/70")}>
+                        {customFocusLock ? say('Focus lock is on', 'قفل التركيز شغال') : say('Focus lock is off', 'قفل التركيز مش شغال')}
                       </div>
-                      <div className="text-xs text-foreground/30">Full screen, keyboard locked, and the timer stops if you leave.</div>
+                      <div className="text-xs text-foreground/65">{say('Full screen, and the timer stops if you leave.', 'شاشة كاملة، والوقت بيقف لو خرجت.')}</div>
                     </div>
                   </div>
                   <div className={cn("w-12 h-6 shrink-0 rounded-full transition-all relative", customFocusLock ? "bg-red-500" : "bg-white/10")}>
-                    <div className={cn("absolute top-1 w-4 h-4 rounded-full bg-white shadow-md transition-all", customFocusLock ? "left-7" : "left-1")} />
+                    <div className={cn("absolute top-1 w-4 h-4 rounded-full bg-white shadow-md transition-all", customFocusLock ? "start-7" : "start-1")} />
                   </div>
                 </button>
 
                 {/* Summary */}
                 <div className="p-4 bg-white/5 rounded-2xl border border-border/50 grid grid-cols-4 gap-2 text-center">
                   <div>
-                    <div className="text-xl font-black text-cyan-400">{customWork}m</div>
-                    <div className="text-[10px] text-foreground/20 font-black uppercase">Focus</div>
+                    <div className="text-xl font-extrabold text-cyan-400">{customWork}{say('m', ' د')}</div>
+                    <div className="text-xs text-foreground/60 font-extrabold ">{say('Focus', 'تركيز')}</div>
                   </div>
                   <div>
-                    <div className="text-xl font-black text-blue-400">{customBreak}m</div>
-                    <div className="text-[10px] text-foreground/20 font-black uppercase">Break</div>
+                    <div className="text-xl font-extrabold text-blue-400">{customBreak}{say('m', ' د')}</div>
+                    <div className="text-xs text-foreground/60 font-extrabold ">{say('Break', 'راحة')}</div>
                   </div>
                   <div>
-                    <div className="text-xl font-black text-emerald-400">{customRounds}x</div>
-                    <div className="text-[10px] text-foreground/20 font-black uppercase">Rounds</div>
+                    <div className="text-xl font-extrabold text-emerald-400">{customRounds}x</div>
+                    <div className="text-xs text-foreground/60 font-extrabold ">{say('Rounds', 'جولات')}</div>
                   </div>
                   <div>
-                    <div className="text-xl font-black text-purple-400">{customWork * customRounds}m</div>
-                    <div className="text-[10px] text-foreground/20 font-black uppercase">Total</div>
+                    <div className="text-xl font-extrabold text-purple-400">{customWork * customRounds}{say('m', ' د')}</div>
+                    <div className="text-xs text-foreground/60 font-extrabold ">{say('Total', 'الكل')}</div>
                   </div>
                 </div>
 
@@ -742,12 +745,12 @@ export default function StudySessionPage() {
                 <Button
                   onClick={() => {
                     setShowCustomConfig(false);
-                    startSession({ id: 'custom', title: `Custom ${customWork}m×${customRounds}`, desc: '', icon: SlidersHorizontal, work: customWork, break: customBreak }, customRounds, customFocusLock);
+                    startSession({ id: 'custom', title: say(`Custom ${customWork}m×${customRounds}`, `على مزاجك ${customWork}د×${customRounds}`), desc: '', icon: SlidersHorizontal, work: customWork, break: customBreak }, customRounds, customFocusLock);
                   }}
-                  className="w-full h-16 rounded-2xl bg-gradient-to-r from-cyan-500 to-indigo-500 hover:from-cyan-400 hover:to-indigo-400 text-white font-black text-lg shadow-xl shadow-cyan-500/20 transition-all"
+                  className="w-full h-16 rounded-2xl bg-gradient-to-r from-cyan-500 to-indigo-500 hover:from-cyan-400 hover:to-indigo-400 text-white font-extrabold text-lg shadow-xl shadow-cyan-500/20 transition-all"
                 >
-                  <Zap className="w-5 h-5 mr-2" />
-                  Lock In — {customRounds} Round{customRounds > 1 ? 's' : ''} × {customWork}m
+                  <Zap className="w-5 h-5 me-2" />
+                  {say('Lock in:', 'ابدأ:')} {say(customRounds > 1 ? `${customRounds} rounds` : '1 round', customRounds < 3 ? (customRounds === 1 ? 'جولة واحدة' : 'جولتين') : `${customRounds} جولات`)} × {customWork}{say('m', ' د')}
                 </Button>
               </motion.div>
             </motion.div>
@@ -767,18 +770,18 @@ export default function StudySessionPage() {
         {/* Top Bar */}
         <header className="xl:h-20 border-b border-border/50 px-4 xl:px-8 max-xl:py-3 flex max-xl:flex-wrap items-center justify-between gap-x-3 gap-y-2 max-xl:bg-background/90 backdrop-blur-md sticky top-0 z-50">
             <div className="flex items-center gap-2 xl:gap-4 max-xl:flex-1">
-                <Button variant="ghost" className="shrink-0 rounded-full w-10 h-10 p-0" aria-label="Leave session" onClick={lockRunning ? openExit : resetSession}>
-                    <ArrowLeft className="w-5 h-5 text-foreground/40" />
+                <Button variant="ghost" className="shrink-0 rounded-full w-10 h-10 p-0" aria-label={say('Leave the session', 'اخرج من الجلسة')} onClick={lockRunning ? openExit : resetSession}>
+                    <ArrowLeft className="rtl:-scale-x-100 w-5 h-5 text-foreground/70" />
                 </Button>
                 <div className="max-xl:min-w-0">
-                    <h2 className="font-bold tracking-tight xl:text-lg max-xl:truncate">{sessionTitle}</h2>
-                    <div className="flex items-center gap-2 text-[10px] uppercase tracking-wide xl:tracking-widest text-foreground/30 font-black">
+                    <h2 className="font-bold xl:text-lg max-xl:truncate">{serverText(sessionTitle)}</h2>
+                    <div className="flex items-center gap-2 text-xs text-foreground/65 font-extrabold">
                         <div className={cn("w-2 h-2 shrink-0 rounded-full", isBreak ? "bg-blue-400 animate-pulse" : "bg-purple-500 animate-[pulse_1.5s_infinite]")} />
-                        <span className="max-sm:hidden">{isBreak ? "Refueling Circuit" : "Neural Focus Active"}</span>
-                        <span className="sm:hidden">{isBreak ? "Break" : "Focus"}</span>
+                        <span className="max-sm:hidden">{isBreak ? say('Break time', 'وقت الراحة') : say('Study time', 'وقت المذاكرة')}</span>
+                        <span className="sm:hidden">{isBreak ? say('Break', 'راحة') : say('Focus', 'تركيز')}</span>
                         {totalRounds > 1 && (
-                          <span className="xl:ml-2 px-2 py-0.5 whitespace-nowrap rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400">
-                            Round {currentRound}/{totalRounds}
+                          <span className="xl:ms-2 px-2 py-0.5 whitespace-nowrap rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400">
+                            {say('Round', 'جولة')} {currentRound}/{totalRounds}
                           </span>
                         )}
                     </div>
@@ -786,11 +789,11 @@ export default function StudySessionPage() {
                 {!lockEngaged && <Button 
                     variant="ghost" 
                     size="sm"
-                    className="ml-4 max-md:hidden bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border border-cyan-500/20 rounded-xl px-4 gap-2 h-9"
+                    className="ms-4 max-md:hidden bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border border-cyan-500/20 rounded-xl px-4 gap-2 h-9"
                     onClick={() => window.open('/gamification-levels', '_blank')}
                 >
                     <Map className="w-4 h-4" />
-                    <span className="text-xs font-bold">Neural Map</span>
+                    <span className="text-xs font-bold">{say('Progress', 'تقدمك')}</span>
                 </Button>}
             </div>
 
@@ -799,49 +802,49 @@ export default function StudySessionPage() {
                 <div className="flex items-center gap-6">
                     {/* Phase Timer (Focus/Break) */}
                     <div className="flex flex-col items-center">
-                        <div className={cn("text-3xl font-black font-mono tracking-tighter transition-colors", isBreak ? "text-blue-400" : "text-purple-400")}>
+                        <div className={cn("text-3xl font-extrabold font-mono transition-colors", isBreak ? "text-blue-400" : "text-purple-400")}>
                             {formatTime(blockTimeLeft)}
                         </div>
-                        <div className="text-[8px] uppercase tracking-[0.2em] font-black text-foreground/20">Phase Time</div>
+                        <div className="text-xs font-extrabold text-foreground/60">{say('Time left', 'فاضل')}</div>
                     </div>
 
                     <div className="w-px h-8 bg-white/5" />
 
                     {/* Total Session Timer */}
                     <div className="flex flex-col items-center">
-                        <div className="text-xl font-black font-mono tracking-tighter text-foreground/40">
+                        <div className="text-xl font-extrabold font-mono text-foreground/70">
                             {formatTime(totalSessionTime)}
                         </div>
-                        <div className="text-[8px] uppercase tracking-[0.2em] font-black text-foreground/20">Total Work</div>
+                        <div className="text-xs font-extrabold text-foreground/60">{say('You studied', 'ذاكرت')}</div>
                     </div>
 
                     {!lockRunning && <Button 
                         size="icon" 
                         variant="ghost" 
-                        className="w-10 h-10 bg-white/5 border border-border rounded-xl ml-2"
+                        className="w-10 h-10 bg-white/5 border border-border rounded-xl ms-2"
                         onClick={() => setIsActive(!isActive)}
                     >
                         {isActive ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
                     </Button>}
                 </div>
                 {isActive && !isBreak && (
-                    <div className="max-xl:hidden flex items-center gap-1.5 text-[9px] font-black uppercase tracking-[0.2em] text-emerald-400 animate-pulse">
-                        <Zap className="w-2.5 h-2.5 fill-emerald-400" /> Neural Lock Engaged
+                    <div className="max-xl:hidden flex items-center gap-1.5 text-xs font-extrabold text-emerald-400 animate-pulse">
+                        <Zap className="w-2.5 h-2.5 fill-emerald-400" /> {say('Focus lock is on', 'قفل التركيز شغال')}
                     </div>
                 )}
             </div>
 
             <div className="max-xl:contents xl:flex items-center gap-3">
-                <div className="max-xl:order-4 max-xl:w-full flex bg-white/5 p-1 rounded-2xl border border-border/50 xl:mr-4">
+                <div className="max-xl:order-4 max-xl:w-full flex bg-white/5 p-1 rounded-2xl border border-border/50 xl:me-4">
                     {[
-                        { id: 'content', icon: BookOpen, label: 'Material' },
-                        { id: 'mindmap', icon: Brain, label: 'Mind map' },
-                        { id: 'flashcards', icon: Layout, label: 'Flash cards' },
-                        { id: 'quiz', icon: CheckCircle, label: 'Quiz' },
-                        { id: 'feynman', icon: Lightbulb, label: 'Explain it' },
-                        { id: 'notes', icon: MessageSquare, label: 'Notes' },
+                        { id: 'content', icon: BookOpen, label: say('Lesson', 'الدرس') },
+                        { id: 'mindmap', icon: Brain, label: say('Mind map', 'خريطة ذهنية') },
+                        { id: 'flashcards', icon: Layout, label: say('Flash cards', 'كروت المراجعة') },
+                        { id: 'quiz', icon: CheckCircle, label: say('Quiz', 'اختبار') },
+                        { id: 'feynman', icon: Lightbulb, label: say('Explain it', 'اشرحها') },
+                        { id: 'notes', icon: MessageSquare, label: say('Notes', 'ملاحظات') },
                         // ZED sits beside the material on a wide screen, and has its own tab on a small one
-                        { id: 'zed', icon: Sparkles, label: 'ZED Focus Assist' }
+                        { id: 'zed', icon: Sparkles, label: say('Ask ZED', 'اسأل زِد') }
                     ].map(tab => (
                         <button
                             key={tab.id}
@@ -850,7 +853,7 @@ export default function StudySessionPage() {
                             className={cn(
                                 "p-2 max-xl:py-3 max-xl:flex-1 max-xl:grid max-xl:place-items-center rounded-xl transition-all",
                                 tab.id === "zed" && "xl:hidden",
-                                activeTool === tab.id ? "bg-purple-600 text-white shadow-lg" : "text-foreground/30 hover:text-foreground/60"
+                                activeTool === tab.id ? "bg-purple-600 text-white shadow-lg" : "text-foreground/65 hover:text-foreground/75"
                             )}
                         >
                             <tab.icon className="w-4 h-4" />
@@ -862,7 +865,7 @@ export default function StudySessionPage() {
                     className="border-border/50 bg-white/5 hover:bg-white/10 rounded-xl px-4 xl:px-6 text-xs font-bold"
                     onClick={lockRunning && !examReady ? openExit : initiateQuiz}
                 >
-                    {examReady ? "Take the exam" : "End Session"}
+                    {examReady ? say('Take the quiz', 'ادخل الاختبار') : say('End session', 'خلّص الجلسة')}
                 </Button>
             </div>
         </header>
@@ -877,26 +880,26 @@ export default function StudySessionPage() {
                     className="fixed inset-0 z-[200] bg-background/95 backdrop-blur-3xl overflow-y-auto pt-20"
                 >
                     {lockEngaged && (
-                        <button onClick={openExit} className="absolute top-6 right-6 p-2 text-sm font-bold text-foreground/60 hover:text-foreground underline underline-offset-4">
-                            Emergency exit
+                        <button onClick={openExit} className="absolute top-6 end-6 p-2 text-sm font-bold text-foreground/75 hover:text-foreground underline underline-offset-4">
+                            {say('Emergency exit', 'خروج طوارئ')}
                         </button>
                     )}
                     {isGeneratingQuiz ? (
                         <div className="flex flex-col items-center justify-center min-h-[60vh] text-center p-6">
                             <div className="w-24 h-24 border-4 border-indigo-500/20 border-t-indigo-500 rounded-full animate-spin mb-8" />
-                            <h2 className="text-3xl font-black text-white mb-2 tracking-tighter italic uppercase">Analyzing Concepts</h2>
-                            <p className="text-zinc-500 max-w-sm font-medium">
-                                ZED is scanning your study material to generate critical validation questions...
+                            <h2 className="text-3xl font-extrabold text-white mb-2 ">{say('Making your quiz', 'بنعمل الاختبار')}</h2>
+                            <p className="text-zinc-400 max-w-sm font-medium">
+                                {say('ZED is reading your lesson and writing the questions...', 'زِد بيقرا الدرس وبيكتب الأسئلة...')}
                             </p>
                         </div>
                     ) : (
                         <QuizValidation 
                             quiz={quizData}
-                            subject={session?.subject || "Subject"}
+                            subject={session?.subject || say('Lesson', 'الدرس')}
                             onComplete={(score: number) => completeSession(score)}
                             onRetry={() => {
                                 setIsQuizActive(false);
-                                toast.info("Locking session back in. Review material well.");
+                                toast.info(say('Back to the lesson. Read it well.', 'رجعنا للدرس. اقراه كويس.'));
                             }}
                         />
                     )}
@@ -907,17 +910,17 @@ export default function StudySessionPage() {
         {/* Start Celebration */}
         <OctopusCelebration 
             show={showStartCelebration} 
-            title="SESSION INITIATED!"
-            subtitle="The Octopus is ready. Synchronizing neural pathways for maximum focus."
+            title={say("Let's start!", 'يلا نبدأ!')}
+            subtitle={say('The octopus is ready to study with you.', 'الأخطبوط جاهز يذاكر معاك.')}
         />
 
         {/* Level Completion Celebration Overlay */}
         <OctopusCelebration 
             show={showCelebration}
             onClose={() => setShowCelebration(false)}
-            title="LEVEL COMPLETE!"
-            subtitle="The Octopus is impressed. Your mastery over this concept is complete."
-            buttonText="CONTINUE ASCENSION"
+            title={say('Level done!', 'المستوى خلص!')}
+            subtitle={say('The octopus is proud. You know this lesson well!', 'الأخطبوط فخور بيك. إنت فاهم الدرس ده كويس!')}
+            buttonText={say('Continue', 'كمّل')}
         />
 
         {/* Focus Mode Indicator */}
@@ -929,23 +932,23 @@ export default function StudySessionPage() {
             >
                 <div className="flex items-center gap-2">
                     <div className="w-2 h-2 rounded-full bg-white animate-pulse" />
-                    <span className="text-[10px] font-black uppercase tracking-widest text-white">Focus Locked</span>
+                    <span className="text-xs font-extrabold text-white">{say('Locked in', 'مقفول')}</span>
                 </div>
                 <div className="w-px h-3 bg-white/20" />
-                <div className="flex items-center gap-2 text-[10px] text-white/70 font-bold">
-                    <AlertCircle className="w-3 h-3" /> Distractions: {distractions}
+                <div className="flex items-center gap-2 text-xs text-white/70 font-bold">
+                    <AlertCircle className="w-3 h-3" /> {say('Times you left:', 'خرجت:')} {distractions}
                 </div>
                 <button 
                     onClick={() => setIsExceptionAsking(true)}
-                    className="xl:ml-2 text-[9px] font-black text-white bg-white/10 hover:bg-white/20 px-2 py-1 max-xl:px-3 max-xl:py-2.5 rounded-lg transition-colors border border-border"
+                    className="xl:ms-2 text-xs font-extrabold text-white bg-white/10 hover:bg-white/20 px-2 py-1 max-xl:px-3 max-xl:py-2.5 rounded-lg transition-colors border border-border"
                 >
-                    REQUEST ACCESS
+                    {say('Ask for 7 minutes', 'اطلب 7 دقايق')}
                 </button>
                 <button 
                     onClick={openExit}
-                    className="text-[9px] font-black text-white bg-white/10 hover:bg-white/20 px-2 py-1 max-xl:px-3 max-xl:py-2.5 rounded-lg transition-colors border border-border"
+                    className="text-xs font-extrabold text-white bg-white/10 hover:bg-white/20 px-2 py-1 max-xl:px-3 max-xl:py-2.5 rounded-lg transition-colors border border-border"
                 >
-                    EMERGENCY EXIT
+                    {say('Emergency exit', 'خروج طوارئ')}
                 </button>
             </motion.div>
         )}
@@ -954,7 +957,7 @@ export default function StudySessionPage() {
         {exceptionTimeLeft > 0 && (
             <div className="fixed bottom-3 xl:bottom-auto xl:top-24 left-1/2 -translate-x-1/2 z-[100] max-xl:w-max max-w-[95vw] px-6 py-3 bg-amber-500 rounded-full shadow-xl flex items-center gap-4">
                 <Clock className="w-4 h-4 text-white animate-spin-slow" />
-                <span className="text-sm font-black text-white italic tracking-tight">TEMPORARY ACCESS GRANTED: {formatTime(exceptionTimeLeft)}</span>
+                <span className="text-sm font-extrabold text-white ">{say('Time you have:', 'معاك:')} {formatTime(exceptionTimeLeft)}</span>
             </div>
         )}
 
@@ -971,10 +974,10 @@ export default function StudySessionPage() {
                             className="max-w-4xl mx-auto space-y-8"
                         >
                             <div className="space-y-4">
-                                <h1 className="text-3xl xl:text-4xl font-black tracking-tight wrap-anywhere">{sessionTitle}</h1>
-                                <div className="flex items-center gap-4 text-sm text-foreground/40 pb-8 border-b border-border/50">
-                                    {wordCount > 0 && <span className="bg-purple-500/10 text-purple-400 px-3 py-1 rounded-full font-bold">{wordCount.toLocaleString("en-US")} words</span>}
-                                    {wordCount > 0 && <span>About {Math.max(1, Math.round(wordCount / 200))} min to read</span>}
+                                <h1 className="text-3xl xl:text-4xl font-extrabold wrap-anywhere">{serverText(sessionTitle)}</h1>
+                                <div className="flex items-center gap-4 text-sm text-foreground/70 pb-8 border-b border-border/50">
+                                    {wordCount > 0 && <span className="bg-purple-500/10 text-purple-400 px-3 py-1 rounded-full font-bold">{wordCount.toLocaleString("en-US")} {say('words', 'كلمة')}</span>}
+                                    {wordCount > 0 && <span>{say('About', 'حوالي')} {Math.max(1, Math.round(wordCount / 200))} {say('min to read', 'دقيقة قراية')}</span>}
                                 </div>
                             </div>
 
@@ -991,25 +994,25 @@ export default function StudySessionPage() {
                                             <div className="w-16 h-16 bg-purple-500/10 text-purple-400 rounded-2xl flex items-center justify-center mx-auto">
                                                 <Brain className="w-8 h-8" />
                                             </div>
-                                            <h3 className="text-2xl font-black">No Material Uploaded</h3>
-                                            <p className="text-foreground/40 font-medium max-w-sm mx-auto">
-                                                Enter keywords or a concept to search our knowledge base. ZED AI will retrieve and build focus material for you.
+                                            <h3 className="text-2xl font-extrabold">{say('No lesson here yet', 'مفيش درس هنا لسه')}</h3>
+                                            <p className="text-foreground/70 font-medium max-w-sm mx-auto">
+                                                {say('Write a topic, and ZED will write a short lesson about it.', 'اكتب موضوع وزِد هيكتبلك درس قصير عنه.')}
                                             </p>
                                             <div className="flex items-center gap-4 max-w-md mx-auto relative group mt-4">
                                                 <input
                                                     value={searchKeyword}
                                                     onChange={(e) => setSearchKeyword(e.target.value)}
                                                     onKeyDown={(e) => e.key === 'Enter' && handleExpandTopic()}
-                                                    placeholder="e.g. Action Potential, World War II..."
-                                                    className="w-full bg-background border border-border rounded-xl py-4 pl-6 pr-32 focus:outline-none focus:border-purple-500/50 transition-all font-medium"
+                                                    placeholder={say('For example: World War II', 'مثلًا: الحرب العالمية التانية')}
+                                                    className="w-full bg-background border border-border rounded-xl py-4 ps-6 pe-32 focus:outline-none focus:border-purple-500/50 transition-all font-medium"
                                                 />
                                                 <Button 
                                                     onClick={handleExpandTopic} 
                                                     disabled={isExpanding}
-                                                    className="absolute right-2 top-1/2 -translate-y-1/2 h-10 rounded-lg bg-purple-600 hover:bg-purple-700 text-white shadow-lg shadow-purple-500/20"
+                                                    className="absolute end-2 top-1/2 -translate-y-1/2 h-10 rounded-lg bg-purple-600 hover:bg-purple-700 text-white shadow-lg shadow-purple-500/20"
                                                 >
-                                                    {isExpanding ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Sparkles className="w-4 h-4 mr-2" />}
-                                                    Search
+                                                    {isExpanding ? <Loader2 className="w-4 h-4 animate-spin me-2" /> : <Sparkles className="w-4 h-4 me-2" />}
+                                                    {say('Make lesson', 'اعمل الدرس')}
                                                 </Button>
                                             </div>
                                         </div>
@@ -1028,21 +1031,21 @@ export default function StudySessionPage() {
             </div>
 
             {/* Right: AI Panel */}
-            <aside className={cn("xl:w-[400px] xl:border-l border-border/50 bg-background/50 backdrop-blur-xl flex flex-col max-xl:flex-1", activeTool !== "zed" && "max-xl:hidden")}>
+            <aside className={cn("xl:w-[400px] xl:border-s border-border/50 bg-background/50 backdrop-blur-xl flex flex-col max-xl:flex-1", activeTool !== "zed" && "max-xl:hidden")}>
                 <div className="p-4 xl:p-6 border-b border-border/50 flex items-center gap-3">
                     <div className="w-8 h-8 rounded-lg bg-purple-500 flex items-center justify-center text-white">
                         <Sparkles className="w-4 h-4" />
                     </div>
-                    <h3 className="font-bold text-sm">ZED Focus Assist</h3>
+                    <h3 className="font-bold text-sm">{say('Ask ZED', 'اسأل زِد')}</h3>
                 </div>
                 
                 <div className="flex-1 p-4 xl:p-6 overflow-y-auto space-y-4">
                     {chatMessages.map((m, i) => (
                         <div key={i} className={cn(
                             "p-4 rounded-2xl text-xs leading-relaxed",
-                            m.role === 'ai' ? "bg-white/5 border border-border/50 text-foreground/70" : "bg-purple-600 ml-auto max-w-[80%] text-white"
+                            m.role === 'ai' ? "bg-white/5 border border-border/50 text-foreground/70" : "bg-purple-600 ms-auto max-w-[80%] text-white"
                         )}>
-                            {m.content}
+                            <span dir="auto" className="block">{m.content}</span>
                         </div>
                     ))}
                 </div>
@@ -1053,13 +1056,13 @@ export default function StudySessionPage() {
                             value={chatInput}
                             onChange={(e) => setChatInput(e.target.value)}
                             onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
-                            placeholder="Request context..."
-                            className="w-full bg-white/5 border border-border rounded-xl py-4 pl-6 pr-12 text-xs focus:outline-none focus:border-purple-500/50 transition-all font-medium"
+                            placeholder={say('Ask about the lesson...', 'اسأل عن الدرس...')}
+                            className="w-full bg-white/5 border border-border rounded-xl py-4 ps-6 pe-12 text-xs focus:outline-none focus:border-purple-500/50 transition-all font-medium"
                         />
                         <button 
                             onClick={handleSendMessage}
                             disabled={chatMutation.isPending}
-                            className="absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 bg-purple-600 rounded-lg flex items-center justify-center text-white shadow-lg shadow-purple-500/20 active:scale-95 transition-transform disabled:opacity-50"
+                            className="absolute end-3 top-1/2 -translate-y-1/2 w-8 h-8 bg-purple-600 rounded-lg flex items-center justify-center text-white shadow-lg shadow-purple-500/20 active:scale-95 transition-transform disabled:opacity-50"
                         >
                             {chatMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
                         </button>
@@ -1075,14 +1078,14 @@ export default function StudySessionPage() {
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
-                    className="fixed inset-0 z-[100] bg-[#09090b] flex flex-col items-center md:justify-center p-4 md:p-6 max-md:overflow-y-auto text-center select-none"
+                    className="dark text-foreground fixed inset-0 z-[100] bg-[#09090b] flex flex-col items-center md:justify-center p-4 md:p-6 max-md:overflow-y-auto text-center select-none"
                     style={{ backgroundImage: 'radial-gradient(circle at center, rgba(168, 85, 247, 0.1) 0%, transparent 70%)' }}
                 >
-                    <div className="max-md:w-full max-md:py-4 md:absolute top-10 left-10 right-10 flex max-md:flex-col items-center justify-between gap-2 text-indigo-400 font-black tracking-wide md:tracking-widest text-xs md:text-sm uppercase">
-                        <span>BREAK MODE ACTIVE</span>
+                    <div className="max-md:w-full max-md:py-4 md:absolute top-10 start-10 end-10 flex max-md:flex-col items-center justify-between gap-2 text-indigo-400 font-extrabold text-xs md:text-sm ">
+                        <span>{say('Break time', 'وقت الراحة')}</span>
                         <div className="flex items-center gap-2">
                            <div className="w-3 h-3 rounded-full bg-emerald-400 animate-pulse" />
-                           <span className="text-emerald-400">DISTRACTION LOCK SUSPENDED - BROWSE FREELY</span>
+                           <span className="text-emerald-400">{say('The lock is open. Do what you like.', 'القفل مفتوح. اعمل اللي يعجبك.')}</span>
                         </div>
                     </div>
 
@@ -1094,63 +1097,63 @@ export default function StudySessionPage() {
                                     animate={{ scale: 1, y: [0, -10, 0] }}
                                     transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
                                     src="/images/octopus/octopus_main.png" 
-                                    alt="Sleeping Octopus" 
+                                    alt={say('A sleeping octopus', 'أخطبوط نايم')} 
                                     className="w-44 h-44 md:w-64 md:h-64 object-contain mb-4 md:mb-8 filter drop-shadow-[0_0_30px_rgba(168,85,247,0.4)]"
                                     onError={(e) => {
                                         (e.target as any).src = "https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Objects/Zzz.png";
                                     }}
                                 />
 
-                                <h2 className="text-3xl md:text-5xl font-black mb-4 tracking-tighter text-white">Neural Rest Phase</h2>
-                                <p className="text-foreground/40 md:text-lg mb-6 md:mb-8 font-bold tracking-wide md:tracking-widest">
-                                    Your cognitive load is high. The Octopus commands you to rest.
+                                <h2 className="text-3xl md:text-5xl font-extrabold mb-4 text-white">{say('Take a rest', 'ريّح شوية')}</h2>
+                                <p className="text-foreground/70 md:text-lg mb-6 md:mb-8 font-bold ">
+                                    {say('You worked hard. Now give your mind a rest.', 'إنت تعبت. ريّح دماغك شوية.')}
                                 </p>
 
-                                <div className="text-[80px] md:text-[120px] leading-none font-black font-mono tracking-tighter text-transparent bg-clip-text bg-gradient-to-b from-indigo-400 to-purple-600 mb-8 md:mb-12 drop-shadow-[0_0_50px_rgba(99,102,241,0.5)]">
+                                <div className="text-[80px] md:text-[120px] leading-tight font-extrabold font-mono text-transparent bg-clip-text bg-gradient-to-b from-indigo-400 to-purple-600 mb-8 md:mb-12 drop-shadow-[0_0_50px_rgba(99,102,241,0.5)]">
                                     {formatTime(blockTimeLeft)}
                                 </div>
                                 
                                 <div className="flex flex-wrap justify-center gap-3 md:gap-6 z-20">
                                     <Button 
                                         onClick={() => setIsMinigameActive(true)}
-                                        className="h-16 px-8 rounded-[2rem] bg-indigo-600 hover:bg-indigo-500 text-white font-black text-lg transition-all hover:scale-105 shadow-[0_0_40px_rgba(79,70,229,0.3)]"
+                                        className="h-16 px-8 rounded-[2rem] bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-lg transition-all hover:scale-105 shadow-[0_0_40px_rgba(79,70,229,0.3)]"
                                     >
-                                        <Gamepad2 className="w-6 h-6 mr-3" />
-                                        PLAY BREAK MINIGAME
+                                        <Gamepad2 className="w-6 h-6 me-3" />
+                                        {say('Play a small game', 'العب لعبة صغيرة')}
                                     </Button>
                                     <Button 
                                         onClick={() => setBlockTimeLeft(0)} 
                                         variant="outline" 
-                                        className="h-16 px-8 rounded-[2rem] border-white/10 bg-white/5 text-white/50 hover:text-white hover:bg-white/10 font-bold transition-all"
+                                        className="h-16 px-8 rounded-[2rem] border-white/10 bg-white/5 text-white/75 hover:text-white hover:bg-white/10 font-bold transition-all"
                                     >
-                                        Skip Break
+                                        {say('Skip the break', 'عدّي الراحة')}
                                     </Button>
                                 </div>
                             </>
                         ) : (
                             <div className="w-full">
                                 <div className="flex max-md:flex-col items-center justify-between gap-4 mb-6 md:mb-12">
-                                    <div className="text-center md:text-left">
-                                        <h3 className="max-md:justify-center text-2xl md:text-3xl font-black flex items-center gap-3 text-indigo-400 uppercase tracking-tighter">
+                                    <div className="text-center md:text-start">
+                                        <h3 className="max-md:justify-center text-2xl md:text-3xl font-extrabold flex items-center gap-3 text-indigo-400 ">
                                             <Gamepad2 className="w-8 h-8" /> 
-                                            {activeBreakGame === 'memory' && "Cognitive Memory Match"}
-                                            {activeBreakGame === 'clicker' && "Dopamine Octo-Clicker"}
-                                            {activeBreakGame === 'rhythm' && "Neural Rhythm Sync"}
+                                            {activeBreakGame === 'memory' && say('Find the pairs', 'لاقي الزوجين')}
+                                            {activeBreakGame === 'clicker' && say('Catch the octopus', 'امسك الأخطبوط')}
+                                            {activeBreakGame === 'rhythm' && say('Follow the beat', 'امشي على الإيقاع')}
                                         </h3>
-                                        <p className="text-foreground/40 md:text-lg font-bold">
-                                            {activeBreakGame === 'memory' && `Pairs Matched: ${matchedPairs.length / 2} / 4`}
-                                            {activeBreakGame === 'clicker' && `Target Hits: ${clickerScore}`}
-                                            {activeBreakGame === 'rhythm' && "Tap when rings align!"}
+                                        <p className="text-foreground/70 md:text-lg font-bold">
+                                            {activeBreakGame === 'memory' && say(`Pairs: ${matchedPairs.length / 2} / 4`, `أزواج: ${matchedPairs.length / 2} / 4`)}
+                                            {activeBreakGame === 'clicker' && say(`Score: ${clickerScore}`, `النقط: ${clickerScore}`)}
+                                            {activeBreakGame === 'rhythm' && say('Tap when the rings meet!', 'دوس لما الدواير تتقابل!')}
                                         </p>
                                     </div>
                                     <div className="flex items-center gap-4">
                                         <Button 
                                             onClick={nextBreakGame}
-                                            className="h-12 px-6 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 text-xs font-black uppercase tracking-widest gap-2"
+                                            className="h-12 px-6 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 text-xs font-extrabold gap-2"
                                         >
-                                            <RotateCcw className="w-4 h-4" /> Next Game
+                                            <RotateCcw className="w-4 h-4" /> {say('Next game', 'اللعبة اللي بعدها')}
                                         </Button>
-                                        <div className="text-4xl md:text-6xl font-black font-mono tracking-tighter text-white/50 drop-shadow-xl">
+                                        <div className="text-4xl md:text-6xl font-extrabold font-mono text-white/75 drop-shadow-xl">
                                             {formatTime(blockTimeLeft)}
                                         </div>
                                     </div>
@@ -1164,7 +1167,7 @@ export default function StudySessionPage() {
                                                     key={card.id}
                                                     onClick={() => handleCardClick(card.id)}
                                                     className={cn(
-                                                        "aspect-square rounded-3xl border-2 transition-all duration-500 flex items-center justify-center font-black text-sm uppercase tracking-tighter p-4 break-words",
+                                                        "aspect-square rounded-3xl border-2 transition-all duration-500 flex items-center justify-center font-extrabold text-sm p-4 break-words",
                                                         flippedCards.includes(card.id) || matchedPairs.includes(card.id)
                                                             ? "bg-indigo-500/20 border-indigo-500 text-indigo-300 [transform:rotateY(0deg)] shadow-[0_0_30px_rgba(99,102,241,0.3)]"
                                                             : "bg-white/5 border-white/10 text-transparent [transform:rotateY(180deg)] hover:border-white/30"
@@ -1200,7 +1203,7 @@ export default function StudySessionPage() {
                                             <div className="w-16 h-16 bg-indigo-500 rounded-full shadow-xl shadow-indigo-500/40 relative z-10 flex items-center justify-center">
                                                 <Button 
                                                     onClick={() => {
-                                                        toast.success("SYNC OK", { duration: 500 });
+                                                        toast.success(say('Good', 'تمام'), { duration: 500 });
                                                     }}
                                                     className="w-full h-full rounded-full bg-indigo-500 hover:bg-indigo-400 p-0"
                                                 >
@@ -1228,9 +1231,9 @@ export default function StudySessionPage() {
                                     <Button 
                                         onClick={() => setIsMinigameActive(false)} 
                                         variant="ghost" 
-                                        className="text-foreground/40 hover:text-white hover:bg-white/10 rounded-xl"
+                                        className="text-foreground/70 hover:text-white hover:bg-white/10 rounded-xl"
                                     >
-                                        Back to Resting
+                                        {say('Back to the break', 'ارجع للراحة')}
                                     </Button>
                                 </div>
                             </div>
@@ -1244,7 +1247,7 @@ export default function StudySessionPage() {
                             initial={{ opacity: 0, y: 100, x: Math.random() * 400 - 200 }}
                             animate={{ opacity: [0, 1, 0], y: -200, scale: [0.5, 1.5, 1] }}
                             transition={{ duration: 4, repeat: Infinity, delay: i * 0.8 }}
-                            className="absolute text-5xl font-black text-purple-500/20 z-0 select-none pointer-events-none"
+                            className="absolute text-5xl font-extrabold text-purple-500/20 z-0 select-none pointer-events-none"
                             style={{ left: '50%', bottom: '30%' }}
                         >
                             z
@@ -1270,27 +1273,27 @@ export default function StudySessionPage() {
                         <div className="w-24 h-24 bg-gradient-to-br from-green-400 to-emerald-600 rounded-3xl mx-auto mb-8 flex items-center justify-center text-white shadow-xl shadow-green-500/20">
                             <CheckCircle className="w-12 h-12" />
                         </div>
-                        <h2 className="text-3xl sm:text-4xl font-black mb-2 tracking-tight uppercase">Session Locked</h2>
-                        <p className="text-foreground/40 mb-10 font-medium">Neural pathways reinforced successfully.</p>
+                        <h2 className="text-3xl sm:text-4xl font-extrabold mb-2 ">{say('Session done!', 'الجلسة خلصت!')}</h2>
+                        <p className="text-foreground/70 mb-10 font-medium">{say('Good work. You finished your study time.', 'شغل حلو. خلصت وقت مذاكرتك.')}</p>
                         
                         <div className="grid grid-cols-2 gap-4 mb-8">
                             <div className="p-4 sm:p-6 bg-white/5 rounded-2xl border border-border/50">
-                                <div className="text-3xl font-black text-purple-400">
+                                <div className="text-3xl font-extrabold text-purple-400">
                                     +{Math.max(0, (Math.round(totalSessionTime / 60) * 10) - (distractions * 15))}
                                 </div>
-                                <div className="text-[10px] uppercase tracking-widest font-black text-foreground/20">XP Gained</div>
+                                <div className="text-xs font-extrabold text-foreground/60">{say('XP you got', 'كسبت XP')}</div>
                             </div>
                             <div className="p-4 sm:p-6 bg-white/5 rounded-2xl border border-border/50">
-                                <div className={cn("text-3xl font-black", distractions > 0 ? "text-red-400" : "text-emerald-400")}>
+                                <div className={cn("text-3xl font-extrabold", distractions > 0 ? "text-red-400" : "text-emerald-400")}>
                                     {distractions}
                                 </div>
-                                <div className="text-[10px] uppercase tracking-widest font-black text-foreground/20">Distractions</div>
+                                <div className="text-xs font-extrabold text-foreground/60">{say('Times you left', 'خرجت كام مرة')}</div>
                             </div>
                         </div>
 
                         {distractions > 0 && (
                             <div className="mb-8 p-4 bg-red-500/10 border border-red-500/20 rounded-2xl">
-                                <p className="text-xs text-red-400 font-bold">Neural instability detected. XP penalized for focus violations.</p>
+                                <p className="text-xs text-red-400 font-bold">{say('You get less XP when you leave the session.', 'بتاخد XP أقل لما بتخرج من الجلسة.')}</p>
                             </div>
                         )}
 
@@ -1298,7 +1301,7 @@ export default function StudySessionPage() {
                             onClick={() => window.location.href = '/dashboard'}
                             className="w-full h-16 rounded-2xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-lg shadow-xl shadow-purple-500/20"
                         >
-                            Return to Command
+                            {say('Back to my schedule', 'ارجع للجدول')}
                         </Button>
                     </motion.div>
                 </motion.div>
@@ -1351,19 +1354,19 @@ export default function StudySessionPage() {
                                 initial={{ opacity: 0, y: 10 }}
                                 animate={{ opacity: 1, y: 0 }}
                                 transition={{ delay: 1.2 }}
-                                className="text-purple-400 font-black tracking-[0.25em] sm:tracking-[0.5em] uppercase text-xs"
+                                className="text-purple-400 font-extrabold text-xs"
                              >
-                                Neural Link Synchronized
+                                {say('Ready', 'جاهز')}
                             </motion.p>
                             <motion.h2 
                                 initial={{ opacity: 0 }}
                                 animate={{ opacity: 1 }}
                                 transition={{ delay: 1.8 }}
-                                className="text-4xl sm:text-5xl px-4 font-black tracking-tighter max-w-lg leading-[0.9]"
+                                className="text-4xl sm:text-5xl px-4 font-extrabold max-w-lg leading-tight"
                             >
-                                Focus Kicks In... <br/>
-                                <span className="text-indigo-400">the Moment You're</span> <br/>
-                                <span className="bg-gradient-to-r from-purple-400 to-indigo-400 bg-clip-text text-transparent">LOCKEDIN</span>
+                                {say('Focus kicks in', 'تركيزك بيبدأ')} <br/>
+                                <span className="text-indigo-400">{say('the moment you are', 'أول ما تبقى')}</span> <br/>
+                                <span className="bg-gradient-to-r from-purple-400 to-indigo-400 bg-clip-text text-transparent">{say('LockedIn', 'LockedIn')}</span>
                             </motion.h2>
                         </div>
                     </div>
@@ -1373,7 +1376,7 @@ export default function StudySessionPage() {
                         initial={{ top: "-10%" }}
                         animate={{ top: "110%" }}
                         transition={{ duration: 2.0, ease: "easeInOut", repeat: 2 }}
-                        className="absolute left-0 w-full h-2 bg-gradient-to-r from-transparent via-purple-500 to-transparent shadow-[0_0_30px_rgba(168,85,247,0.8)] z-20"
+                        className="absolute start-0 w-full h-2 bg-gradient-to-r from-transparent via-purple-500 to-transparent shadow-[0_0_30px_rgba(168,85,247,0.8)] z-20"
                     />
 
                     {/* Glitch Overlay */}
@@ -1405,22 +1408,22 @@ export default function StudySessionPage() {
                                 <div className="p-2 bg-amber-500/10 rounded-xl">
                                     <AlertCircle className="w-5 h-5 text-amber-500" />
                                 </div>
-                                <h3 className="text-xl font-bold">Emergency Access</h3>
+                                <h3 className="text-xl font-bold">{say('Ask for 7 minutes', 'اطلب 7 دقايق')}</h3>
                             </div>
                             <Button variant="ghost" className="rounded-full w-8 h-8 p-0" onClick={() => setIsExceptionAsking(false)}>
                                 <X className="w-4 h-4" />
                             </Button>
                         </div>
                         
-                        <p className="text-sm text-foreground/40 leading-relaxed">
-                            Requesting temporary access will freeze your study timers and unlock the browser for <strong className="text-amber-500">7 minutes</strong>. ZED AI will evaluate your reason. In a real emergency, close this and use Emergency exit, which needs no approval.
+                        <p className="text-sm text-foreground/70 leading-relaxed">
+                            {say('The timers will stop, and the lock will open for', 'الوقت هيقف والقفل هيتفتح لمدة')} <strong className="text-amber-500">{say('7 minutes', '7 دقايق')}</strong>{say('. ZED reads your reason first. In a real emergency, close this and use Emergency exit. It always works.', '. زِد هيقرا سببك الأول. لو طوارئ بجد، اقفل دي ودوس على خروج طوارئ، ده شغال دايمًا.')}
                         </p>
 
                         <div className="space-y-4">
                             <textarea 
                                 id="exception-reason"
                                 className="w-full h-32 bg-white/5 border border-border rounded-2xl p-4 text-xs focus:outline-none focus:border-amber-500/50 transition-all"
-                                placeholder="Why do you need to break focus?"
+                                placeholder={say('Why do you need to stop?', 'محتاج توقف ليه؟')}
                             />
                             <Button 
                                 disabled={chatMutation.isPending}
@@ -1430,7 +1433,7 @@ export default function StudySessionPage() {
                                     handleExceptionSubmit(val);
                                 }}
                             >
-                                {chatMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Submit Request"}
+                                {chatMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : say('Send', 'ابعت')}
                             </Button>
                         </div>
                     </motion.div>
@@ -1471,6 +1474,7 @@ function TouchArrows({ keys, onPress }: { keys: ArrowKey[]; onPress: (key: Arrow
 type ArrowKey = "ArrowLeft" | "ArrowUp" | "ArrowDown" | "ArrowRight";
 
 function SnakeGame({ onScore }: { onScore: (s: number) => void }) {
+  const { say } = useLanguage();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const steer = useRef<(key: string) => void>(() => {});
   const [gameOver, setGameOver] = useState(false);
@@ -1559,16 +1563,17 @@ function SnakeGame({ onScore }: { onScore: (s: number) => void }) {
       <TouchArrows keys={["ArrowLeft", "ArrowUp", "ArrowDown", "ArrowRight"]} onPress={(key) => steer.current(key)} />
       {gameOver && (
         <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/80 rounded-3xl">
-          <h2 className="text-3xl font-black text-red-500 mb-4">CRASHED</h2>
-          <Button onClick={() => setGameOver(false)} className="bg-purple-600">Restart</Button>
+          <h2 className="text-3xl font-extrabold text-red-500 mb-4">{say('Game over', 'خسرت')}</h2>
+          <Button onClick={() => setGameOver(false)} className="bg-purple-600">{say('Play again', 'العب تاني')}</Button>
         </div>
       )}
-      <div className="text-xl font-black text-purple-400">SCORE: {score}</div>
+      <div className="text-xl font-extrabold text-purple-400">{say('Score:', 'النتيجة:')} {score}</div>
     </div>
   );
 }
 
 function Dodge3DGame({ onScore }: { onScore: (s: number) => void }) {
+  const { say } = useLanguage();
   const [playerPos, setPlayerPos] = useState(0); // -1, 0, 1
   const [obstacles, setObstacles] = useState<{id: number, z: number, lane: number}[]>([]);
   const [score, setScore] = useState(0);
@@ -1609,7 +1614,7 @@ function Dodge3DGame({ onScore }: { onScore: (s: number) => void }) {
   }, []);
 
   return (
-    <div className="w-full h-full relative overflow-hidden flex items-center justify-center bg-[#050505]">
+    <div className="dark text-foreground w-full h-full relative overflow-hidden flex items-center justify-center bg-[#050505]">
       {/* 3D Road */}
       <div className="absolute inset-0 [transform:rotateX(60deg)] origin-bottom">
         <div className="absolute inset-0 bg-gradient-to-t from-purple-900/20 to-transparent" />
@@ -1637,8 +1642,8 @@ function Dodge3DGame({ onScore }: { onScore: (s: number) => void }) {
       </motion.div>
 
       {/* HUD */}
-      <div className="absolute top-5 left-5 sm:top-8 sm:left-8 text-lg sm:text-2xl font-black text-white/50 tracking-tighter">
-        NEURAL SPEED: {score}m
+      <div className="absolute top-5 start-5 sm:top-8 sm:start-8 text-lg sm:text-2xl font-extrabold text-white/75 ">
+        {say('Speed:', 'السرعة:')} {score}{say('m', ' د')}
       </div>
 
       <div className="absolute bottom-4 z-[60]">
@@ -1647,16 +1652,16 @@ function Dodge3DGame({ onScore }: { onScore: (s: number) => void }) {
 
       {gameOver && (
         <div className="absolute inset-0 z-[100] flex flex-col items-center justify-center bg-black/90 backdrop-blur-sm">
-          <h2 className="text-3xl sm:text-6xl font-black text-red-500 mb-8 italic tracking-tighter">CONNECTION LOST</h2>
+          <h2 className="text-3xl sm:text-6xl font-extrabold text-red-500 mb-8 ">{say('Game over', 'خسرت')}</h2>
           <Button 
             onClick={() => {
               setGameOver(false);
               setObstacles([]);
               setScore(0);
             }} 
-            className="h-14 sm:h-16 px-6 sm:px-12 rounded-2xl bg-purple-600 hover:bg-purple-700 text-white font-black sm:text-xl"
+            className="h-14 sm:h-16 px-6 sm:px-12 rounded-2xl bg-purple-600 hover:bg-purple-700 text-white font-extrabold sm:text-xl"
           >
-            RE-ESTABLISH LINK
+            {say('Play again', 'العب تاني')}
           </Button>
         </div>
       )}

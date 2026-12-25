@@ -1,6 +1,7 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Button } from './ui/button';
+import { useLanguage } from "@/contexts/LanguageContext";
 
 interface OctopusCelebrationProps {
     show: boolean;
@@ -13,10 +14,12 @@ interface OctopusCelebrationProps {
 export function OctopusCelebration({ 
     show, 
     onClose, 
-    title = "LEVEL COMPLETE!", 
-    subtitle = "Your neural network is evolving. The Octopus is pleased with your progress.",
-    buttonText = "CONTINUE ASCENSION"
+    title: givenTitle,
+    subtitle,
+    buttonText
 }: OctopusCelebrationProps) {
+    const { say } = useLanguage();
+  const title = givenTitle ?? say('Level done!', 'المستوى خلص!');
     return (
         <AnimatePresence>
             {show && (
@@ -34,7 +37,7 @@ export function OctopusCelebration({
                     >
                         <img 
                             src="/images/octopus/octopus_main.png" 
-                            alt="Octopus Celebration" 
+                            alt={say('A happy octopus', 'أخطبوط فرحان')} 
                             className="w-full drop-shadow-[0_0_50px_rgba(168,85,247,0.5)]"
                             onError={(e) => {
                                 (e.target as any).src = "https://placehold.co/600x400/1a1a1a/purple?text=Octopus+Party!";
@@ -69,7 +72,7 @@ export function OctopusCelebration({
                         initial={{ y: 20, opacity: 0 }} 
                         animate={{ y: 0, opacity: 1 }} 
                         transition={{ delay: 0.3 }}
-                        className="text-5xl font-black mb-4 tracking-tighter uppercase italic text-white"
+                        className="text-5xl font-extrabold mb-4 text-white"
                     >
                         {title.includes("!") ? (
                             <>
@@ -85,9 +88,9 @@ export function OctopusCelebration({
                         initial={{ y: 20, opacity: 0 }} 
                         animate={{ y: 0, opacity: 1 }} 
                         transition={{ delay: 0.5 }}
-                        className="text-foreground/60 text-xl mb-8 max-w-md mx-auto"
+                        className="text-foreground/75 text-xl mb-8 max-w-md mx-auto"
                     >
-                        {subtitle}
+                        {subtitle ?? say('You are getting better. The octopus is proud of you!', 'إنت بتتحسن. الأخطبوط فخور بيك!')}
                     </motion.p>
 
                     {onClose && (
@@ -98,9 +101,9 @@ export function OctopusCelebration({
                         >
                             <Button 
                                 onClick={onClose}
-                                className="px-12 py-8 text-xl font-black bg-gradient-to-r from-cyan-500 to-purple-600 rounded-2xl shadow-[0_0_30px_rgba(168,85,247,0.4)]"
+                                className="px-12 py-8 text-xl font-extrabold bg-gradient-to-r from-cyan-500 to-purple-600 rounded-2xl shadow-[0_0_30px_rgba(168,85,247,0.4)]"
                             >
-                                {buttonText}
+                                {buttonText ?? say('Continue', 'كمّل')}
                             </Button>
                         </motion.div>
                     )}

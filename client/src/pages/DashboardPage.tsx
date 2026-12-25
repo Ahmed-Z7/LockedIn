@@ -11,7 +11,7 @@ import { replayTour } from "@/tour/Tour";
 export default function DashboardPage() {
   const { user, isAuthenticated, loading } = useAuth({ redirectOnUnauthenticated: true, redirectPath: "/auth" });
   const [, setLocation] = useLocation();
-  const { t } = useLanguage();
+  const { t, say } = useLanguage();
   const { data: profile } = trpc.userAccount.getProfile.useQuery(undefined, { enabled: isAuthenticated });
   const { data: sessions } = trpc.study.getSchedule.useQuery(undefined, { enabled: isAuthenticated });
 
@@ -40,13 +40,13 @@ export default function DashboardPage() {
           className="mb-12 flex flex-col md:flex-row md:items-end justify-between gap-6"
         >
           <div>
-            <h1 className="text-4xl md:text-5xl font-black tracking-tight mb-2">
-              {t('dash.hello')}, <span className="bg-gradient-to-r from-purple-400 via-indigo-400 to-blue-400 bg-clip-text text-transparent">{user?.name || "Alex"}</span> 👋
+            <h1 className="text-4xl md:text-5xl font-extrabold mb-2">
+              {t('dash.hello')}{say(',', '،')} <span className="bg-gradient-to-r from-purple-400 via-indigo-400 to-blue-400 bg-clip-text text-transparent">{user?.name || say('student', 'يا بطل')}</span> 👋
             </h1>
-            <p className="text-foreground/40 font-medium text-lg">{t('dash.subtitle')}</p>
+            <p className="text-foreground/70 font-medium text-lg">{t('dash.subtitle')}</p>
           </div>
           <Button onClick={replayTour} variant="outline" className="self-start md:self-auto border-border bg-white/5 hover:bg-white/10 rounded-2xl h-11 px-5 font-bold">
-            <Compass className="w-4 h-4 mr-2" />
+            <Compass className="w-4 h-4 me-2" />
             {t('tour.replay')}
           </Button>
         </motion.header>
@@ -60,10 +60,10 @@ export default function DashboardPage() {
           <div className="absolute inset-0 bg-gradient-to-br from-purple-500/10 via-transparent to-blue-500/10 opacity-50 group-hover:opacity-100 transition-opacity" />
           
           <div className="relative z-10 text-center max-w-2xl mx-auto">
-            <h2 className="text-4xl md:text-6xl font-black tracking-tighter leading-none mb-6">
+            <h2 className="text-4xl md:text-6xl font-extrabold leading-tight mb-6">
               {t('dash.hero.title')}
             </h2>
-            <p className="text-foreground/60 text-lg font-medium mb-10 leading-relaxed">
+            <p className="text-foreground/75 text-lg font-medium mb-10 leading-relaxed">
               {t('dash.hero.subtitle')}
             </p>
             
@@ -74,7 +74,7 @@ export default function DashboardPage() {
                 size="lg"
                 className="bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white rounded-2xl px-8 py-7 text-lg font-bold shadow-xl shadow-purple-500/20 group hover:scale-105 transition-all"
               >
-                <Zap className="w-5 h-5 mr-2 fill-white" />
+                <Zap className="w-5 h-5 me-2 fill-white" />
                 {t('dash.start')}
               </Button>
               <Button 
@@ -83,23 +83,23 @@ export default function DashboardPage() {
                 size="lg"
                 className="border-border bg-white/5 hover:bg-white/10 rounded-2xl px-8 py-7 text-lg font-bold backdrop-blur-xl group hover:scale-105 transition-all"
               >
-                <Clock className="w-5 h-5 mr-2" />
+                <Clock className="w-5 h-5 me-2" />
                 {t('dash.schedule')}
               </Button>
             </div>
 
             <div className="mt-12 flex justify-center gap-4 sm:gap-12 border-t border-border/50 pt-12">
                <div className="text-center">
-                 <div className="text-2xl font-black text-purple-400">50K+</div>
-                 <div className="text-[10px] sm:text-xs uppercase tracking-wide sm:tracking-widest text-foreground/30 font-bold">{t('dash.stats.users')}</div>
+                 <div className="text-2xl font-extrabold text-purple-400" dir="ltr">50K+</div>
+                 <div className="text-xs sm:text-xs text-foreground/65 font-bold">{t('dash.stats.users')}</div>
                </div>
                <div className="text-center border-x border-border/50 px-4 sm:px-12">
-                 <div className="text-2xl font-black text-emerald-400">95%</div>
-                 <div className="text-[10px] sm:text-xs uppercase tracking-wide sm:tracking-widest text-foreground/30 font-bold">{t('dash.stats.success')}</div>
+                 <div className="text-2xl font-extrabold text-emerald-400">95%</div>
+                 <div className="text-xs sm:text-xs text-foreground/65 font-bold">{t('dash.stats.success')}</div>
                </div>
                <div className="text-center">
-                 <div className="text-2xl font-black text-blue-400">24/7</div>
-                 <div className="text-[10px] sm:text-xs uppercase tracking-wide sm:tracking-widest text-foreground/30 font-bold">{t('dash.stats.ai')}</div>
+                 <div className="text-2xl font-extrabold text-blue-400">24/7</div>
+                 <div className="text-xs sm:text-xs text-foreground/65 font-bold">{t('dash.stats.ai')}</div>
                </div>
             </div>
           </div>
@@ -111,7 +111,7 @@ export default function DashboardPage() {
               { label: t('dash.streak'), value: profile?.streak || 0, icon: Flame, color: 'text-orange-400', bg: 'bg-orange-500/10' },
               { label: t('dash.sessions'), value: sessions?.filter(s => s.completed === 1)?.length || 0, icon: CheckCircle2, color: 'text-emerald-400', bg: 'bg-emerald-500/10' },
               { label: t('dash.xp'), value: profile?.xp || 0, icon: Zap, color: 'text-yellow-400', bg: 'bg-yellow-500/10' },
-              { label: t('dash.challenges'), value: t('gen.back').replace('ارجع','View All').replace('Back','View All'), icon: Award, color: 'text-purple-400', bg: 'bg-purple-500/10', path: '/challenges' },
+              { label: t('dash.challenges'), value: t('dash.view_all'), icon: Award, color: 'text-purple-400', bg: 'bg-purple-500/10', path: '/challenges' },
             ].map((stat, i) => (
               <motion.div
                 key={stat.label}
@@ -128,10 +128,10 @@ export default function DashboardPage() {
                 <div className={cn("w-12 h-12 rounded-2xl flex items-center justify-center mb-4 transition-transform group-hover:scale-110", stat.bg)}>
                   <stat.icon className={cn("w-6 h-6", stat.color)} />
                 </div>
-                <div className="text-2xl sm:text-3xl font-black mb-1">{stat.value}</div>
-                <div className="text-xs sm:text-sm font-bold text-foreground/40 uppercase tracking-wide sm:tracking-widest flex items-center gap-2">
+                <div className="text-2xl sm:text-3xl font-extrabold mb-1">{stat.value}</div>
+                <div className="text-xs sm:text-sm font-bold text-foreground/70 flex items-center gap-2">
                   {stat.label}
-                  {stat.path && <ArrowUpRight className="w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity" />}
+                  {stat.path && <ArrowUpRight className="rtl:-scale-x-100 w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity" />}
                 </div>
               </motion.div>
             ))}
@@ -146,11 +146,11 @@ export default function DashboardPage() {
           <div className="flex justify-between items-end mb-6">
             <div>
                <h3 className="text-xl font-bold mb-1">{t('dash.weekly')}</h3>
-               <p className="text-foreground/40 text-sm font-medium">
+               <p className="text-foreground/70 text-sm font-medium">
                  {sessions?.length ? `${sessions?.filter(s => s.completed === 1).length} ${t('dash.sessions_of')} ${sessions.length} ${t('dash.sessions_done')}` : t('dash.no_goals')}
                </p>
             </div>
-            <div className="text-2xl font-black text-purple-400">
+            <div className="text-2xl font-extrabold text-purple-400">
                {sessions?.length ? Math.round((sessions?.filter(s => s.completed === 1).length / sessions.length) * 100) : 0}%
             </div>
           </div>
@@ -166,8 +166,8 @@ export default function DashboardPage() {
           </div>
           
           
-          <p className="mt-6 text-foreground/30 text-xs font-semibold uppercase tracking-[0.2em] text-center">
-            Neural Synchronicity at {sessions?.length ? Math.round((sessions?.filter(s => s.completed === 1).length / sessions.length) * 100) : 0}% Optimization
+          <p className="mt-6 text-foreground/65 text-xs font-semibold text-center">
+            {sessions?.length ? Math.round((sessions?.filter(s => s.completed === 1).length / sessions.length) * 100) : 0}% {t('dash.plan_done')}
           </p>
         </motion.div>
 
@@ -180,14 +180,14 @@ export default function DashboardPage() {
            className="mt-6 bg-gradient-to-r from-purple-900/40 via-indigo-900/40 to-blue-900/40 border border-purple-500/20 p-5 sm:p-8 rounded-[2rem] shadow-2xl flex items-center justify-between cursor-pointer group hover:bg-white/[0.02] transition-colors"
         >
             <div>
-                <h3 className="text-2xl font-black mb-2 flex items-center gap-3 text-white">
+                <h3 className="text-2xl font-extrabold mb-2 flex items-center gap-3 text-white">
                    <Award className="w-6 h-6 text-yellow-400 group-hover:scale-110 transition-transform" /> 
                    {t('dash.rankings')}
                 </h3>
-                <p className="text-foreground/60 font-medium">{t('dash.rankings_sub')}</p>
+                <p className="text-foreground/75 font-medium">{t('dash.rankings_sub')}</p>
             </div>
             <div className="w-12 h-12 shrink-0 rounded-full bg-white/5 flex items-center justify-center group-hover:bg-purple-600 transition-colors shadow-lg">
-                <ArrowUpRight className="w-6 h-6 text-white" />
+                <ArrowUpRight className="rtl:-scale-x-100 w-6 h-6 text-white" />
             </div>
         </motion.div>
       </main>

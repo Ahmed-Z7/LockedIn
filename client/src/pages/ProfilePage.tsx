@@ -1,3 +1,4 @@
+import { serverText } from "@/lib/serverText";
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Trophy, Flame, Clock, Zap, Target, 
@@ -18,30 +19,30 @@ import { AvatarWithFrame, StatusBadge, AVATAR_FRAMES, STATUS_PRESETS } from '@/c
 import { OctopusCelebration } from '@/components/OctopusCelebration';
 import { cn } from '@/lib/utils';
 import { UserPlus, UserCheck, Heart, Share2, MoreHorizontal, Users, Languages } from 'lucide-react';
-import { useLanguage } from '@/contexts/LanguageContext';
+import { say, useLanguage } from '@/contexts/LanguageContext';
 
-const BADGE_MAP: Record<string, { icon: any, color: string, desc: string }> = {
-  "Study Monk": { icon: Shield, color: "text-blue-400", desc: "Completed 5 focus-locked sessions." },
-  "Consistency King": { icon: Award, color: "text-orange-400", desc: "Maintained a 7-day streak." },
-  "Deck Master": { icon: Zap, color: "text-purple-400", desc: "Created 10 flashcard decks." },
-  "Focus Legend": { icon: Target, color: "text-red-400", desc: "Completed a session with 0 distractions." },
-  "AI Collaborator": { icon: Zap, color: "text-indigo-400", desc: "Interacted with AI coach 20 times." },
-  "Social Learner": { icon: Award, color: "text-pink-400", desc: "Participated in 5 group study sessions." },
-  "Night Owl": { icon: Shield, color: "text-yellow-400", desc: "Studied for 3 hours after midnight." },
-  "Neural Link": { icon: Zap, color: "text-green-400", desc: "Reached Level 10." },
+const BADGE_MAP: Record<string, { icon: any, color: string }> = {
+  "Study Monk": { icon: Shield, color: "text-blue-400" },
+  "Consistency King": { icon: Award, color: "text-orange-400" },
+  "Deck Master": { icon: Zap, color: "text-purple-400" },
+  "Focus Legend": { icon: Target, color: "text-red-400" },
+  "AI Collaborator": { icon: Zap, color: "text-indigo-400" },
+  "Social Learner": { icon: Award, color: "text-pink-400" },
+  "Night Owl": { icon: Shield, color: "text-yellow-400" },
+  "Neural Link": { icon: Zap, color: "text-green-400" },
 };
 
 const getLevelTitle = (level: number): string => {
-  if (level >= 20) return "Deep Work Master";
-  if (level >= 10) return "Discipline Builder";
-  if (level >= 5) return "Focused Beginner";
-  return "Fresh Initiate";
+  if (level >= 20) return say('Focus master', 'أستاذ التركيز');
+  if (level >= 10) return say('Hard worker', 'مجتهد');
+  if (level >= 5) return say('Good beginner', 'بداية قوية');
+  return say('Beginner', 'مبتدئ');
 };
 
 export default function ProfilePage() {
   const { user } = useAuth();
   const params = useParams();
-  const { language, setLanguage, t } = useLanguage();
+  const { language, setLanguage, t, say, locale } = useLanguage();
   const [, setLocation] = useLocation();
   const targetUserId = params.id ? Number(params.id) : user?.id;
   const isOwnProfile = !params.id || Number(params.id) === user?.id;
@@ -87,21 +88,21 @@ export default function ProfilePage() {
   const progressPercent = Math.min(100, (xpThisLevel / xpNeededForNext) * 100);
 
   const stats = useMemo(() => [
-    { label: 'Longest Streak', value: `${profile?.streak || 0}d`, icon: Flame, color: 'text-orange-400' },
-    { label: 'Study Sessions', value: progression?.activities?.filter((a: any) => a?.type === 'xp_gain')?.length || 0, icon: Target, color: 'text-purple-400' },
-    { label: 'Total XP', value: (currentXP || 0).toLocaleString(), icon: Zap, color: 'text-yellow-400' },
-    { label: 'Badges', value: progression?.badges?.length || 0, icon: Award, color: 'text-blue-400' },
-  ], [profile, progression, currentXP]);
+    { label: say('Daily streak', 'سلسلة الأيام'), value: say(profile?.streak === 1 ? '1 day' : `${profile?.streak || 0} days`, (n => n === 1 ? 'يوم واحد' : n === 2 ? 'يومين' : n > 2 && n < 11 ? `${n} أيام` : `${n} يوم`)(profile?.streak || 0)), icon: Flame, color: 'text-orange-400' },
+    { label: say('Study sessions', 'جلسات المذاكرة'), value: progression?.activities?.filter((a: any) => a?.type === 'xp_gain')?.length || 0, icon: Target, color: 'text-purple-400' },
+    { label: say('Total XP', 'مجموع الـXP'), value: (currentXP || 0).toLocaleString(), icon: Zap, color: 'text-yellow-400' },
+    { label: say('Badges', 'الشارات'), value: progression?.badges?.length || 0, icon: Award, color: 'text-blue-400' },
+  ], [profile, progression, currentXP, say]);
 
   const handleUpdateProfile = async () => {
     try {
       if (tempName) await updateNameMutation.mutateAsync({ name: tempName });
       if (tempBio) await updateBioMutation.mutateAsync({ bio: tempBio });
       setIsEditing(false);
-      toast.success("Neural profile synchronized!");
+      toast.success(say('Your profile is saved!', 'بروفايلك اتحفظ!'));
       utils.userAccount.getProfile.invalidate();
     } catch (err) {
-      toast.error("Failed to synchronize profile.");
+      toast.error(say("We couldn't save your profile. Try again.", 'البروفايل ماتحفظش. جرب تاني.'));
     }
   };
 
@@ -114,10 +115,10 @@ export default function ProfilePage() {
       const base64 = reader.result as string;
       try {
         await updatePhotoMutation.mutateAsync({ photo: base64 });
-        toast.success("Neural avatar updated!");
+        toast.success(say('Your new photo is ready!', 'صورتك الجديدة جاهزة!'));
         utils.userAccount.getProfile.invalidate();
       } catch (err) {
-        toast.error("Failed to update avatar.");
+        toast.error(say("We couldn't change your photo. Try again.", 'الصورة ماتغيرتش. جرب تاني.'));
       }
     };
     reader.readAsDataURL(file);
@@ -131,14 +132,14 @@ export default function ProfilePage() {
 
   const handleUpdateStatus = async (status: string) => {
     await updateStatusMutation.mutateAsync({ status });
-    toast.success("Status updated!");
+    toast.success(say('Status saved!', 'الحالة اتحفظت!'));
     utils.userAccount.getProfile.invalidate();
     utils.social.getPublicProfile.invalidate(targetUserId);
   };
 
   const handleUpdateFrame = async (frameId: string) => {
     await updateFrameMutation.mutateAsync({ avatarFrame: frameId });
-    toast.success("Frame synchronized!");
+    toast.success(say('Frame saved!', 'الإطار اتحفظ!'));
     utils.userAccount.getProfile.invalidate();
     utils.social.getPublicProfile.invalidate(targetUserId);
   };
@@ -203,7 +204,7 @@ export default function ProfilePage() {
                         {isOwnProfile && (
                           <button 
                             onClick={() => fileInputRef.current?.click()}
-                            className="absolute bottom-2 right-2 p-3 bg-purple-600 rounded-full shadow-lg hover:scale-110 transition-all border-2 border-background"
+                            className="absolute bottom-2 end-2 p-3 bg-purple-600 rounded-full shadow-lg hover:scale-110 transition-all border-2 border-background"
                           >
                             <Camera className="w-5 h-5 text-white" />
                           </button>
@@ -211,10 +212,10 @@ export default function ProfilePage() {
                         <input type="file" ref={fileInputRef} className="hidden" onChange={handlePhotoUpload} />
                       </div>
 
-                      <div className="text-center md:text-left flex-1 max-md:w-full min-w-0">
+                      <div className="text-center md:text-start flex-1 max-md:w-full min-w-0 md:min-w-[15rem]">
                         <div className="flex flex-col items-center md:items-start gap-3 mb-4">
                             <div className="flex flex-col md:flex-row md:flex-wrap items-center gap-4">
-                                <h1 className="text-4xl md:text-5xl wrap-anywhere font-black tracking-tighter bg-gradient-to-r from-purple-400 via-indigo-400 to-blue-400 bg-clip-text text-transparent">
+                                <h1 className="text-4xl wrap-anywhere font-extrabold bg-gradient-to-r from-purple-400 via-indigo-400 to-blue-400 bg-clip-text text-transparent">
                                     {profile?.name}
                                 </h1>
                                 {!isOwnProfile && (
@@ -228,11 +229,11 @@ export default function ProfilePage() {
                                             disabled={socialMutation.isPending}
                                             onClick={async () => {
                                                 await socialMutation.mutateAsync(targetUserId!);
-                                                toast.success("Connection request broadcasted!");
+                                                toast.success(say('Friend request sent!', 'طلب الصداقة اتبعت!'));
                                                 utils.social.getFriendRequests.invalidate();
                                             }}
                                         >
-                                            <UserPlus className="w-4 h-4 mr-2" /> {socialMutation.isPending ? "Syncing..." : "Add Friend"}
+                                            <UserPlus className="w-4 h-4 me-2" /> {socialMutation.isPending ? say('Please wait...', 'ثواني...') : say('Add friend', 'ضيف صاحب')}
                                         </Button>
                                         <Button 
                                             size="sm" 
@@ -240,16 +241,16 @@ export default function ProfilePage() {
                                             className="rounded-full border-border bg-white/5 h-9 px-4 transition-all"
                                             onClick={() => setLocation(`/messages?user=${targetUserId}`)}
                                         >
-                                            <MessageSquare className="w-4 h-4 mr-2" /> Message
+                                            <MessageSquare className="w-4 h-4 me-2" /> {say('Message', 'رسالة')}
                                         </Button>
                                     </div>
                                 )}
                             </div>
                             
                             <div className="flex flex-wrap items-center justify-center md:justify-start gap-3">
-                                <span className="text-foreground/40 font-bold tracking-tight">@{profile?.username}</span>
+                                <span className="text-foreground/70 font-bold ">@{profile?.username}</span>
                                 <StatusBadge status={(profile as any)?.status || 'Ana LOCKEDIN'} />
-                                <span className="px-3 py-1 rounded-full bg-purple-500/10 border border-purple-500/20 text-purple-400 text-[10px] uppercase font-black tracking-widest">
+                                <span className="px-3 py-1 rounded-full bg-purple-500/10 border border-purple-500/20 text-purple-400 text-xs font-extrabold ">
                                     {getLevelTitle(profile?.level || 1)}
                                 </span>
                             </div>
@@ -264,7 +265,7 @@ export default function ProfilePage() {
                                         className="rounded-xl border-border/50 bg-white/5 text-xs font-bold h-9"
                                         onClick={() => setIsCustomizing(true)}
                                     >
-                                        <Sparkles className="w-3.5 h-3.5 mr-2 text-cyan-400" /> Customize
+                                        <Sparkles className="w-3.5 h-3.5 me-2 text-cyan-400" /> {say('Change style', 'غيّر الشكل')}
                                     </Button>
                                     <Button 
                                         variant="outline" 
@@ -272,25 +273,25 @@ export default function ProfilePage() {
                                         className="rounded-xl border-border/50 bg-white/5 text-xs font-bold h-10 px-5"
                                         onClick={() => { setTempName(profile?.name || ''); setTempBio(profile?.bio || ''); setIsEditing(true); }}
                                     >
-                                        <Edit3 className="w-3.5 h-3.5 mr-2 text-purple-400" /> Edit Profile
+                                        <Edit3 className="w-3.5 h-3.5 me-2 text-purple-400" /> {say('Edit profile', 'عدّل البروفايل')}
                                     </Button>
                                     <Button 
                                         variant="outline" 
                                         size="sm" 
-                                        className="rounded-xl border-cyan-500/30 bg-cyan-500/10 text-cyan-400 text-xs font-black uppercase tracking-widest h-10 px-5 hover:bg-cyan-500/20 shadow-[0_0_15px_rgba(6,182,212,0.1)]"
+                                        className="rounded-xl border-cyan-500/30 bg-cyan-500/10 text-cyan-400 text-xs font-extrabold h-10 px-5 hover:bg-cyan-500/20 shadow-[0_0_15px_rgba(6,182,212,0.1)]"
                                         onClick={() => setActiveTab('friends')}
                                     >
-                                        <Users className="w-3.5 h-3.5 mr-2" /> Friend List
+                                        <Users className="w-3.5 h-3.5 me-2" /> {say('Friends', 'أصحابي')}
                                     </Button>
                                 </div>
                                 {level > 5 && (
                                     <Button 
                                         variant="ghost" 
                                         size="sm" 
-                                        className="text-[10px] text-cyan-400/20 hover:text-cyan-400 font-black uppercase tracking-widest p-0 h-auto"
+                                        className="text-xs text-cyan-400/20 hover:text-cyan-400 font-extrabold p-0 h-auto"
                                         onClick={handleManualLevelUp}
                                     >
-                                        Evolution
+                                        {say('Show my level', 'وريني مستوايا')}
                                     </Button>
                                 )}
                             </div>
@@ -301,23 +302,23 @@ export default function ProfilePage() {
                                 <input 
                                     value={tempName}
                                     onChange={(e) => setTempName(e.target.value)}
-                                    placeholder="Neural Designation (Nickname)"
+                                    placeholder={say('Your nickname', 'اسم الشهرة')}
                                     className="bg-white/5 border border-border rounded-2xl p-4 text-sm focus:outline-none focus:border-purple-500/50 transition-all text-foreground"
                                 />
                                 <textarea 
                                     value={tempBio}
                                     onChange={(e) => setTempBio(e.target.value)}
-                                    placeholder="Input neural bio description..."
+                                    placeholder={say('Write a little about you...', 'اكتب حاجة عن نفسك...')}
                                     className="bg-white/5 border border-border rounded-2xl p-4 text-sm focus:outline-none focus:border-purple-500/50 transition-all resize-none h-20 text-foreground"
                                 />
                                 <div className="flex gap-2">
-                                    <Button onClick={handleUpdateProfile} className="bg-purple-600 hover:bg-purple-700 rounded-xl px-6 font-bold h-9 text-xs">Save Update</Button>
-                                    <Button variant="ghost" onClick={() => setIsEditing(false)} className="rounded-xl px-6 text-foreground/40 h-9 text-xs">Cancel</Button>
+                                    <Button onClick={handleUpdateProfile} className="bg-purple-600 hover:bg-purple-700 rounded-xl px-6 font-bold h-9 text-xs">{say('Save', 'احفظ')}</Button>
+                                    <Button variant="ghost" onClick={() => setIsEditing(false)} className="rounded-xl px-6 text-foreground/70 h-9 text-xs">{say('Cancel', 'إلغاء')}</Button>
                                 </div>
                             </div>
                         ) : (
-                            <p className="text-foreground/60 leading-relaxed max-w-xl text-sm italic">
-                                "{profile?.bio || "No biometric summary detected."}"
+                            <p className="text-foreground/75 leading-relaxed max-w-xl text-sm ">
+                                "{profile?.bio || say('Nothing written here yet.', 'مفيش حاجة مكتوبة هنا لسه.')}"
                             </p>
                         )}
                       </div>
@@ -325,9 +326,9 @@ export default function ProfilePage() {
                       <div className="hidden lg:block w-px h-32 bg-white/5" />
 
                       <div className="flex flex-col items-center md:items-start gap-6 px-8">
-                        <div className="text-center md:text-left">
-                          <p className="text-[10px] text-foreground/30 font-black uppercase tracking-[0.2em] mb-2">Neural Tier</p>
-                          <p className="text-5xl font-black text-foreground leading-none bg-gradient-to-br from-foreground to-foreground/40 bg-clip-text text-transparent">LV.{level}</p>
+                        <div className="text-center md:text-start">
+                          <p className="text-xs text-foreground/65 font-extrabold mb-2">{say('Level', 'المستوى')}</p>
+                          <p className="text-5xl font-extrabold text-foreground leading-tight bg-gradient-to-br from-foreground to-foreground/40 bg-clip-text text-transparent">{level}</p>
                         </div>
                       </div>
                     </div>
@@ -336,9 +337,9 @@ export default function ProfilePage() {
                       <div className="flex items-center justify-between gap-2 mb-4">
                           <div className="flex items-center gap-2 sm:gap-3">
                           <Zap className="shrink-0 w-5 h-5 text-cyan-400 fill-cyan-400/20" />
-                          <span className="text-[11px] sm:text-xs font-black uppercase tracking-wide sm:tracking-widest text-foreground/60">Neural XP Status</span>
+                          <span className="text-xs sm:text-xs font-extrabold text-foreground/75">{say('XP to the next level', 'الـXP للمستوى الجاي')}</span>
                           </div>
-                          <span className="whitespace-nowrap text-[11px] sm:text-xs font-black text-cyan-400 drop-shadow-[0_0_8px_rgba(34,211,238,0.4)]">Mastery: {progressPercent.toFixed(0)}%</span>
+                          <span className="whitespace-nowrap text-xs sm:text-xs font-extrabold text-cyan-400 drop-shadow-[0_0_8px_rgba(34,211,238,0.4)]">{say('Done:', 'وصلت:')} {progressPercent.toFixed(0)}%</span>
                       </div>
                       
                       <div className="h-4 bg-white/5 rounded-full overflow-hidden p-[2px] border border-border shadow-inner relative">
@@ -356,10 +357,10 @@ export default function ProfilePage() {
                           </motion.div>
                       </div>
                       
-                      <div className="flex justify-between gap-2 mt-4 text-[10px] font-black uppercase tracking-normal sm:tracking-[0.2em] text-foreground/20">
-                          <span>Level {level}</span>
-                          <span className="text-foreground/40">{xpNeededForNext - xpThisLevel} XP TO ASCEND</span>
-                          <span>Level {level + 1}</span>
+                      <div className="flex justify-between gap-2 mt-4 text-xs font-extrabold text-foreground/60">
+                          <span>{say('Level', 'مستوى')} {level}</span>
+                          <span className="text-foreground/70">{xpNeededForNext - xpThisLevel} {say('XP left', 'XP فاضلين')}</span>
+                          <span>{say('Level', 'مستوى')} {level + 1}</span>
                       </div>
                     </div>
                   </motion.div>
@@ -371,22 +372,22 @@ export default function ProfilePage() {
                           <div className={cn("p-4 rounded-2xl bg-white/5 mb-4 group-hover:scale-110 transition-transform", stat.color)}>
                               <stat.icon className="w-8 h-8" />
                           </div>
-                          <p className="text-[10px] font-black text-foreground/30 uppercase tracking-[0.2em] mb-1">{stat.label}</p>
-                          <p className="text-3xl font-black tracking-tighter text-foreground">{stat.value}</p>
+                          <p className="text-xs font-extrabold text-foreground/65 mb-1">{stat.label}</p>
+                          <p className="text-3xl font-extrabold text-foreground">{stat.value}</p>
                       </motion.div>
                       ))}
                   </div>
 
                   <div className="w-full">
                       <TabsList className="bg-card/20 backdrop-blur-xl border border-border/50 p-1 rounded-2xl mb-8 max-sm:w-full">
-                      <TabsTrigger value="badges" className="rounded-xl px-1.5 sm:px-10 max-sm:text-[11px] font-bold data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-600 data-[state=active]:to-indigo-600 data-[state=active]:text-white transition-all">
-                          Neural Awards
+                      <TabsTrigger value="badges" className="rounded-xl px-1.5 sm:px-10 max-sm:text-xs font-bold data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-600 data-[state=active]:to-indigo-600 data-[state=active]:text-white transition-all">
+                          {say('Badges', 'الشارات')}
                       </TabsTrigger>
-                      <TabsTrigger value="activity" className="rounded-xl px-1.5 sm:px-10 max-sm:text-[11px] font-bold data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-600 data-[state=active]:to-indigo-600 data-[state=active]:text-white transition-all">
-                          Activity Log
+                      <TabsTrigger value="activity" className="rounded-xl px-1.5 sm:px-10 max-sm:text-xs font-bold data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-600 data-[state=active]:to-indigo-600 data-[state=active]:text-white transition-all">
+                          {say('Activity', 'النشاط')}
                       </TabsTrigger>
-                      <TabsTrigger value="friends" className="rounded-xl px-1.5 sm:px-10 max-sm:text-[11px] font-bold data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-600 data-[state=active]:to-indigo-600 data-[state=active]:text-white transition-all">
-                          Neural Network
+                      <TabsTrigger value="friends" className="rounded-xl px-1.5 sm:px-10 max-sm:text-xs font-bold data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-600 data-[state=active]:to-indigo-600 data-[state=active]:text-white transition-all">
+                          {say('Friends', 'الأصحاب')}
                       </TabsTrigger>
                       </TabsList>
 
@@ -398,11 +399,11 @@ export default function ProfilePage() {
                               return (
                                   <motion.div key={name} initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: idx * 0.05 }}
                                       className={cn("relative p-4 sm:p-6 rounded-[2rem] border flex flex-col items-center text-center transition-all group backdrop-blur-xl", isEarned ? "bg-purple-900/10 border-purple-500/20 shadow-lg shadow-purple-500/5 hover:shadow-purple-500/10" : "bg-white/[0.01] border-border/50 grayscale opacity-30")}>
-                                      <div className={cn("p-4 rounded-xl mb-4 group-hover:scale-110 transition-transform", isEarned ? meta.color + " bg-white/5 shadow-inner" : "text-foreground/20")}>
+                                      <div className={cn("p-4 rounded-xl mb-4 group-hover:scale-110 transition-transform", isEarned ? meta.color + " bg-white/5 shadow-inner" : "text-foreground/60")}>
                                           <Icon className="w-8 h-8" />
                                       </div>
-                                      <h4 className="text-sm font-bold mb-1 tracking-tight text-foreground">{name}</h4>
-                                      <p className="text-[9px] text-foreground/30 leading-tight uppercase font-black">{isEarned ? "Validated" : "Access Locked"}</p>
+                                      <h4 className="text-sm font-bold mb-1 text-foreground">{serverText(name)}</h4>
+                                      <p className="text-xs text-foreground/65 leading-tight font-extrabold">{isEarned ? say('You have it', 'معاك') : say('Not yet', 'لسه')}</p>
                                   </motion.div>
                               );
                               })}
@@ -412,8 +413,8 @@ export default function ProfilePage() {
                       <TabsContent value="activity">
                           <div className="space-y-4">
                               {progression?.activities?.length === 0 ? (
-                                  <div className="py-20 text-center text-foreground/20 font-bold uppercase tracking-widest bg-white/[0.01] rounded-3xl border border-dashed border-border/50">
-                                      No neural activity detected in current cycle.
+                                  <div className="py-20 text-center text-foreground/60 font-bold bg-white/[0.01] rounded-3xl border border-dashed border-border/50">
+                                      {say('Nothing here yet. Finish a session to start.', 'مفيش حاجة لسه. خلّص جلسة وابدأ.')}
                                   </div>
                               ) : (
                                   progression?.activities?.map((activity, i) => (
@@ -424,12 +425,12 @@ export default function ProfilePage() {
                                                   {activity.type === 'level_up' ? <Trophy className="w-5 h-5" /> : activity.type === 'badge_earned' ? <Award className="w-5 h-5" /> : <Activity className="w-5 h-5" />}
                                               </div>
                                               <div>
-                                                  <p className="font-bold text-sm tracking-tight text-foreground/80 group-hover:text-foreground transition-colors">{activity.description}</p>
-                                                  <p className="text-[9px] text-foreground/20 uppercase font-black tracking-widest mt-1">{new Date(activity.createdAt).toLocaleDateString()}</p>
+                                                  <p className="font-bold text-sm text-foreground/80 group-hover:text-foreground transition-colors">{serverText(activity.description ?? "")}</p>
+                                                  <p className="text-xs text-foreground/60 font-extrabold mt-1">{new Date(activity.createdAt).toLocaleDateString(locale)}</p>
                                               </div>
                                           </div>
                                           <div className="flex flex-col items-end">
-                                              <p className={`font-black tracking-tighter shadow-sm ${(activity.xpGain ?? 0) > 0 ? 'text-emerald-400' : 'text-foreground/10'}`}>
+                                              <p className={`font-extrabold shadow-sm ${(activity.xpGain ?? 0) > 0 ? 'text-emerald-400' : 'text-foreground/10'}`}>
                                                   {(activity.xpGain ?? 0) > 0 ? `+${activity.xpGain} XP` : '--'}
                                               </p>
                                           </div>
@@ -472,12 +473,12 @@ export default function ProfilePage() {
             <motion.div initial={{ scale: 0.9, opacity: 0, y: 20 }} animate={{ scale: 1, opacity: 1, y: 0 }} exit={{ scale: 0.9, opacity: 0, y: 20 }}
               className="relative w-full max-w-2xl bg-card/90 backdrop-blur-3xl border border-border rounded-[2rem] sm:rounded-[3rem] max-h-full overflow-x-hidden overflow-y-auto shadow-2xl p-5 sm:p-10">
               
-              <h2 className="text-3xl font-black mb-8 bg-gradient-to-r from-cyan-400 to-purple-400 bg-clip-text text-transparent">Neural Customization</h2>
+              <h2 className="text-3xl font-extrabold mb-8 bg-gradient-to-r from-cyan-400 to-purple-400 bg-clip-text text-transparent">{say('Change your style', 'غيّر شكلك')}</h2>
               
               <div className="space-y-10">
                 <div>
-                  <h3 className="text-xs font-black uppercase tracking-widest text-foreground/40 mb-6 flex items-center gap-2">
-                    <Sparkles className="w-4 h-4 text-cyan-400" /> Avatar Frames
+                  <h3 className="text-xs font-extrabold text-foreground/70 mb-6 flex items-center gap-2">
+                    <Sparkles className="w-4 h-4 text-cyan-400" /> {say('Photo frames', 'إطار الصورة')}
                   </h3>
                   <div className="grid grid-cols-3 sm:grid-cols-5 gap-2 sm:gap-4">
                     {AVATAR_FRAMES.map((f) => (
@@ -485,20 +486,20 @@ export default function ProfilePage() {
                         className={cn("flex flex-col items-center gap-3 p-4 rounded-2xl border transition-all hover:scale-105", 
                         (profile as any)?.avatarFrame === f.id ? "bg-purple-500/10 border-purple-500" : "bg-white/5 border-border/50 hover:border-white/20")}>
                         <div className={cn("w-12 h-12 rounded-full border-2", f.color, f.glow)} />
-                        <span className="text-[10px] font-bold text-foreground/60">{f.name}</span>
+                        <span className="text-xs font-bold text-foreground/75">{f.name()}</span>
                       </button>
                     ))}
                   </div>
                 </div>
 
                   <div>
-                  <h3 className="text-xs font-black uppercase tracking-widest text-foreground/40 mb-6 flex items-center gap-2">
-                    <Zap className="w-4 h-4 text-purple-400" /> Presets & Humorous Status
+                  <h3 className="text-xs font-extrabold text-foreground/70 mb-6 flex items-center gap-2">
+                    <Zap className="w-4 h-4 text-purple-400" /> {say('Your status', 'الحالة بتاعتك')}
                   </h3>
                   <div className="space-y-3">
                     {STATUS_PRESETS.map((s) => (
                       <button key={s.id} onClick={() => handleUpdateStatus(s.text)}
-                        className={cn("w-full text-left p-4 rounded-2xl border transition-all hover:translate-x-2 flex items-center justify-between group",
+                        className={cn("w-full text-start p-4 rounded-2xl border transition-all hover:translate-x-2 flex items-center justify-between group",
                         (profile as any)?.status === s.text ? "bg-cyan-500/10 border-cyan-500 shadow-[0_0_20px_rgba(34,211,238,0.2)]" : "bg-white/5 border-border/50 hover:border-purple-500/30")}>
                         <div className="flex items-center gap-3">
                             <div className={cn("w-2 h-2 rounded-full", (profile as any)?.status === s.text ? "bg-cyan-400 animate-pulse" : "bg-white/10")} />
@@ -511,7 +512,7 @@ export default function ProfilePage() {
                 </div>
 
                 <div>
-                  <h3 className="text-xs font-black uppercase tracking-widest text-foreground/40 mb-6 flex items-center gap-2">
+                  <h3 className="text-xs font-extrabold text-foreground/70 mb-6 flex items-center gap-2">
                     <Languages className="w-4 h-4 text-emerald-400" /> {t('profile.settings.language')}
                   </h3>
                   <div className="grid grid-cols-2 gap-4">
@@ -523,7 +524,7 @@ export default function ProfilePage() {
                       )}
                     >
                       <span className="text-2xl">🇺🇸</span>
-                      <span className="text-[10px] font-black uppercase tracking-widest">{t('profile.settings.lang_en')}</span>
+                      <span className="text-xs font-extrabold ">{t('profile.settings.lang_en')}</span>
                     </button>
                     <button 
                       onClick={() => setLanguage('ar-eg')}
@@ -533,14 +534,14 @@ export default function ProfilePage() {
                       )}
                     >
                       <span className="text-2xl">🇪🇬</span>
-                      <span className="text-[10px] font-black uppercase tracking-widest">{t('profile.settings.lang_ar')}</span>
+                      <span className="text-xs font-extrabold ">{t('profile.settings.lang_ar')}</span>
                     </button>
                   </div>
                 </div>
               </div>
 
-              <Button onClick={() => setIsCustomizing(false)} className="w-full mt-10 bg-gradient-to-r from-purple-600 to-indigo-600 py-6 rounded-2xl font-black text-xs uppercase tracking-widest">
-                SYNC NEURAL SIGNATURE
+              <Button onClick={() => setIsCustomizing(false)} className="w-full mt-10 bg-gradient-to-r from-purple-600 to-indigo-600 py-6 rounded-2xl font-extrabold text-xs ">
+                {say('Done', 'تمام')}
               </Button>
             </motion.div>
           </div>
@@ -550,12 +551,12 @@ export default function ProfilePage() {
       <OctopusCelebration 
         show={showOctopus} 
         onClose={() => setShowOctopus(false)} 
-        title={`NEURAL TIER ${level} REACHED!`}
-        subtitle="Your focus frequency has stabilized. The Deep Work Council acknowledges your discipline."
+        title={say(`You are at level ${level}!`, `وصلت لمستوى ${level}!`)}
+        subtitle={say('You worked hard for this. Keep going!', 'تعبت لحد ما وصلت. كمّل!')}
       />
       
       {/* Activity Monitor for Auto-Celebration */}
-      <ActivityMonitor level={level} activities={progression?.activities as any[]} onLevelUp={handleManualLevelUp} />
+      {profile && <ActivityMonitor level={level} activities={progression?.activities as any[]} onLevelUp={handleManualLevelUp} />}
     </div>
   );
 }
@@ -574,6 +575,7 @@ const ActivityMonitor = ({ level, activities, onLevelUp }: { level: number, acti
 };
 
 const FriendsList = ({ isOwnProfile, targetUserId }: { isOwnProfile: boolean, targetUserId?: number }) => {
+    const { say } = useLanguage();
     const friendsQuery = trpc.social.getFriends.useQuery(undefined, { enabled: isOwnProfile });
     const requestsQuery = trpc.social.getFriendRequests.useQuery(undefined, { enabled: isOwnProfile });
     const acceptMutation = trpc.social.acceptFriend.useMutation();
@@ -597,22 +599,22 @@ const FriendsList = ({ isOwnProfile, targetUserId }: { isOwnProfile: boolean, ta
                 case 'dm': setLocation(`/messages?user=${friendId}`); break;
                 case 'fav':
                     await favoriteMutation.mutateAsync({ friendId, favorite: true });
-                    toast.success("Added to favorites");
+                    toast.success(say('Added to favorites', 'اتضاف للمفضلين'));
                     break;
                 case 'unfav':
                     await favoriteMutation.mutateAsync({ friendId, favorite: false });
-                    toast.success("Removed from favorites");
+                    toast.success(say('Removed from favorites', 'اتشال من المفضلين'));
                     break;
                 case 'delete':
-                    if (confirm("Disconnect this neural link?")) {
+                    if (confirm(say('Remove this friend?', 'تشيل الصاحب ده؟'))) {
                         await removeMutation.mutateAsync(friendId);
-                        toast.success("Link terminated.");
+                        toast.success(say('Friend removed.', 'اتشال من أصحابك.'));
                     }
                     break;
             }
             utils.social.getFriends.invalidate();
         } catch (err) {
-            toast.error("Process interrupted.");
+            toast.error(say('Something went wrong. Try again.', 'حصلت مشكلة. جرب تاني.'));
         }
     };
 
@@ -620,7 +622,7 @@ const FriendsList = ({ isOwnProfile, targetUserId }: { isOwnProfile: boolean, ta
         return (
             <div className="py-20 text-center flex flex-col items-center gap-4 bg-white/[0.02] border border-dashed border-border rounded-[3rem]">
                  <Shield className="w-8 h-8 text-foreground/10" />
-                 <p className="text-xs font-black text-foreground/20 uppercase tracking-[0.2em]">Neural Network data is private.</p>
+                 <p className="text-xs font-extrabold text-foreground/60 ">{say('This friend list is private.', 'قايمة الأصحاب دي خاصة.')}</p>
             </div>
         );
     }
@@ -628,7 +630,7 @@ const FriendsList = ({ isOwnProfile, targetUserId }: { isOwnProfile: boolean, ta
     if (friendsQuery.isLoading) return (
         <div className="h-64 flex flex-col items-center justify-center gap-4">
             <div className="w-12 h-12 border-4 border-purple-500/20 border-t-purple-500 rounded-full animate-spin" />
-            <div className="font-black text-foreground/20 uppercase tracking-[0.3em] text-xs">Scanning Neural Network...</div>
+            <div className="font-extrabold text-foreground/60 text-xs">{say('Loading friends...', 'بنجيب أصحابك...')}</div>
         </div>
     );
 
@@ -636,8 +638,8 @@ const FriendsList = ({ isOwnProfile, targetUserId }: { isOwnProfile: boolean, ta
         <div className="space-y-12">
             {requests.length > 0 && (
                 <div className="space-y-6">
-                    <h3 className="text-[10px] font-black uppercase tracking-widest text-cyan-400 flex items-center gap-2">
-                        <UserPlus className="w-4 h-4" /> Inbound Links ({requests.length})
+                    <h3 className="text-xs font-extrabold text-cyan-400 flex items-center gap-2">
+                        <UserPlus className="w-4 h-4" /> {say('Friend requests (', 'طلبات الصداقة (')}{requests.length})
                     </h3>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         {requests.map(req => (
@@ -645,12 +647,12 @@ const FriendsList = ({ isOwnProfile, targetUserId }: { isOwnProfile: boolean, ta
                                 <div className="flex items-center gap-4">
                                     <AvatarWithFrame src={req.avatar} username={req.username || ''} size="sm" />
                                     <div>
-                                        <p className="font-bold text-sm tracking-tight text-foreground">{req.name}</p>
-                                        <p className="text-[10px] text-foreground/40 font-mono">@{req.username}</p>
+                                        <p className="font-bold text-sm text-foreground">{req.name}</p>
+                                        <p className="text-xs text-foreground/70 font-mono">@{req.username}</p>
                                     </div>
                                 </div>
-                                <Button size="sm" onClick={() => { acceptMutation.mutate(req.id); utils.social.getFriends.invalidate(); utils.social.getFriendRequests.invalidate(); toast.success("Neural link established!"); }} 
-                                    className="bg-cyan-600 hover:bg-cyan-500 text-white h-9 px-6 font-black text-[10px] uppercase tracking-widest rounded-xl shadow-lg shadow-cyan-500/20">Accept</Button>
+                                <Button size="sm" onClick={() => { acceptMutation.mutate(req.id); utils.social.getFriends.invalidate(); utils.social.getFriendRequests.invalidate(); toast.success(say('You are now friends!', 'بقيتوا أصحاب!')); }} 
+                                    className="bg-cyan-600 hover:bg-cyan-500 text-white h-9 px-6 font-extrabold text-xs rounded-xl shadow-lg shadow-cyan-500/20">{say('Accept', 'اقبل')}</Button>
                             </motion.div>
                         ))}
                     </div>
@@ -659,8 +661,8 @@ const FriendsList = ({ isOwnProfile, targetUserId }: { isOwnProfile: boolean, ta
 
             {favorites.length > 0 && (
                 <div className="space-y-6">
-                    <h3 className="text-[10px] font-black uppercase tracking-widest text-pink-400 flex items-center gap-2">
-                        <Heart className="w-4 h-4 fill-pink-400" /> Favorite Nodes ({favorites.length})
+                    <h3 className="text-xs font-extrabold text-pink-400 flex items-center gap-2">
+                        <Heart className="w-4 h-4 fill-pink-400" /> {say('Favorites (', 'المفضلين (')}{favorites.length})
                     </h3>
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                         {favorites.map(friend => (
@@ -671,13 +673,13 @@ const FriendsList = ({ isOwnProfile, targetUserId }: { isOwnProfile: boolean, ta
             )}
 
             <div className="space-y-6">
-                <h3 className="text-[10px] font-black uppercase tracking-widest text-foreground/40 flex items-center gap-2">
-                    <Zap className="w-4 h-4" /> All Connections ({regularFriends.length})
+                <h3 className="text-xs font-extrabold text-foreground/70 flex items-center gap-2">
+                    <Zap className="w-4 h-4" /> {say('All friends (', 'كل الأصحاب (')}{regularFriends.length})
                 </h3>
                 {friends.length === 0 ? (
                     <div className="py-20 text-center flex flex-col items-center gap-4 bg-white/[0.02] border border-dashed border-border rounded-[3rem]">
                          <div className="p-4 bg-white/5 rounded-full"><UserPlus className="w-8 h-8 text-foreground/10" /></div>
-                         <p className="text-xs font-black text-foreground/20 uppercase tracking-[0.2em]">No neural connections detected.</p>
+                         <p className="text-xs font-extrabold text-foreground/60 ">{say('No friends yet. Find people in the community.', 'مفيش أصحاب لسه. دوّر على ناس في المجتمع.')}</p>
                     </div>
                 ) : (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -691,14 +693,16 @@ const FriendsList = ({ isOwnProfile, targetUserId }: { isOwnProfile: boolean, ta
     );
 };
 
-const FriendCard = ({ friend, isFavorite = false, onAction }: { friend: any, isFavorite?: boolean, onAction: any }) => (
+const FriendCard = ({ friend, isFavorite = false, onAction }: { friend: any, isFavorite?: boolean, onAction: any }) => {
+  const { say } = useLanguage();
+  return (
     <motion.div layout initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }}
         className="p-6 rounded-[2.5rem] bg-card/20 border border-border/50 backdrop-blur-xl group hover:border-purple-500/30 transition-all shadow-xl hover:shadow-purple-500/5">
         <div className="flex items-center gap-4 mb-6">
             <AvatarWithFrame src={friend.avatar} username={friend.username || ''} size="md" />
             <div className="flex-1 overflow-hidden">
                 <p className="font-bold text-sm truncate text-foreground">{friend.name}</p>
-                <p className="text-[10px] text-foreground/40 truncate font-mono">@{friend.username}</p>
+                <p className="text-xs text-foreground/70 truncate font-mono">@{friend.username}</p>
             </div>
             <div className="flex flex-col gap-1">
                 {isFavorite && <motion.div animate={{ scale: [1, 1.2, 1] }} transition={{ repeat: Infinity, duration: 2 }}><Heart className="w-4 h-4 text-pink-500 fill-pink-500" /></motion.div>}
@@ -710,54 +714,61 @@ const FriendCard = ({ friend, isFavorite = false, onAction }: { friend: any, isF
         </div>
 
         <div className="grid grid-cols-4 gap-2">
-            <Button variant="outline" size="sm" onClick={() => onAction(friend.id, 'view')} className="bg-white/5 border-none hover:bg-purple-500/30 h-10 w-full p-0 rounded-xl transition-all hover:scale-105 active:scale-95" title="View Profile">
-                <ArrowRight className="w-4 h-4" />
+            <Button variant="outline" size="sm" onClick={() => onAction(friend.id, 'view')} className="bg-white/5 border-none hover:bg-purple-500/30 h-10 w-full p-0 rounded-xl transition-all hover:scale-105 active:scale-95" title={say('See profile', 'شوف البروفايل')}>
+                <ArrowRight className="rtl:-scale-x-100 w-4 h-4" />
             </Button>
-            <Button variant="outline" size="sm" onClick={() => onAction(friend.id, 'dm')} className="bg-white/5 border-none hover:bg-cyan-500/30 h-10 w-full p-0 rounded-xl transition-all hover:scale-105 active:scale-95" title="Send DM">
+            <Button variant="outline" size="sm" onClick={() => onAction(friend.id, 'dm')} className="bg-white/5 border-none hover:bg-cyan-500/30 h-10 w-full p-0 rounded-xl transition-all hover:scale-105 active:scale-95" title={say('Send a message', 'ابعت رسالة')}>
                 <MessageSquare className="w-4 h-4" />
             </Button>
-            <Button variant="outline" size="sm" onClick={() => onAction(friend.id, isFavorite ? 'unfav' : 'fav')} className="bg-white/5 border-none hover:bg-pink-500/30 h-10 w-full p-0 rounded-xl transition-all hover:scale-105 active:scale-95 text-pink-400" title={isFavorite ? 'Unfavorite' : 'Favorite'}>
+            <Button variant="outline" size="sm" onClick={() => onAction(friend.id, isFavorite ? 'unfav' : 'fav')} className="bg-white/5 border-none hover:bg-pink-500/30 h-10 w-full p-0 rounded-xl transition-all hover:scale-105 active:scale-95 text-pink-400" title={isFavorite ? say('Remove from favorites', 'شيله من المفضلين') : say('Add to favorites', 'ضيفه للمفضلين')}>
                 {isFavorite ? <Heart className="w-4 h-4 fill-pink-400" /> : <Heart className="w-4 h-4" />}
             </Button>
-            <Button variant="outline" size="sm" onClick={() => onAction(friend.id, 'delete')} className="bg-white/5 border-none hover:bg-red-500/30 h-10 w-full p-0 rounded-xl transition-all hover:scale-105 active:scale-95 text-red-500/60 hover:text-red-500" title="Remove Friend">
+            <Button variant="outline" size="sm" onClick={() => onAction(friend.id, 'delete')} className="bg-white/5 border-none hover:bg-red-500/30 h-10 w-full p-0 rounded-xl transition-all hover:scale-105 active:scale-95 text-red-500/60 hover:text-red-500" title={say('Remove friend', 'شيل الصاحب')}>
                 <LogOut className="w-4 h-4" />
             </Button>
         </div>
     </motion.div>
 );
+};
 
-const StreakCalendar = ({ profile }: { profile: any }) => (
+const StreakCalendar = ({ profile }: { profile: any }) => {
+  const { say } = useLanguage();
+  return (
     <div className="p-5 sm:p-8 rounded-[2.5rem] bg-card/40 backdrop-blur-3xl border border-border relative overflow-hidden shadow-2xl shadow-cyan-500/5 group">
         <div className="absolute inset-0 bg-gradient-to-br from-cyan-500/5 to-purple-500/5 opacity-0 group-hover:opacity-100 transition-opacity" />
         <div className="flex items-center justify-between mb-8 relative z-10">
-            <h3 className="font-black text-[10px] uppercase tracking-widest text-foreground/40 flex items-center gap-2">
-                <Flame className="w-4 h-4 text-cyan-400" /> Neural Streak
+            <h3 className="font-extrabold text-xs text-foreground/70 flex items-center gap-2">
+                <Flame className="w-4 h-4 text-cyan-400" /> {say('Daily streak', 'سلسلة الأيام')}
             </h3>
-            <div className="text-4xl font-black text-cyan-400 drop-shadow-[0_0_15px_rgba(34,211,238,0.5)]">{profile?.streak || 0}d</div>
+            <div className="text-4xl font-extrabold text-cyan-400 drop-shadow-[0_0_15px_rgba(34,211,238,0.5)]">{profile?.streak || 0}</div>
         </div>
         <div className="grid grid-cols-7 gap-2 mb-8 relative z-10">
-            {['M','T','W','T','F','S','S'].map((d, i) => (
+            {[1, 2, 3, 4, 5, 6, 7].map((d, i) => (
                 <div key={i} className="flex flex-col items-center gap-2">
-                    <span className="text-[8px] font-black text-foreground/20 tracking-tighter">{d}</span>
+                    <span className="text-xs font-extrabold text-foreground/60 ">{d}</span>
                     <div className={cn("w-8 h-8 rounded-lg flex items-center justify-center transition-all", i < (profile?.streak || 0) ? "bg-gradient-to-br from-cyan-500 to-blue-600 text-white shadow-lg shadow-cyan-500/30 scale-110" : "bg-white/5 text-foreground/10")}>
                         {i < (profile?.streak || 0) && <CheckCircle2 className="w-3.5 h-3.5" />}
                     </div>
                 </div>
             ))}
         </div>
-        <p className="text-[10px] text-foreground/40 leading-relaxed font-bold relative z-10">SYSTEM ACCURACY: OPTIMAL. FLOW SYNC DETECTED.</p>
+        <p className="text-xs text-foreground/70 leading-relaxed font-bold relative z-10">{say('Come back every day to keep your streak.', 'ادخل كل يوم عشان سلسلتك تفضل.')}</p>
     </div>
 );
+};
 
-const ZedCorePreview = ({ setLocation }: { setLocation: any }) => (
+const ZedCorePreview = ({ setLocation }: { setLocation: any }) => {
+  const { say } = useLanguage();
+  return (
     <div className="p-5 sm:p-8 rounded-[2.5rem] bg-card/40 backdrop-blur-3xl border border-border relative overflow-hidden shadow-2xl shadow-purple-500/5">
         <h3 className="text-xl font-bold mb-6 flex items-center gap-3 text-foreground">
            <div className="p-2 bg-gradient-to-br from-purple-500 to-indigo-500 rounded-xl"><Bot className="w-5 h-5 text-white" /></div>
-           ZED CORE
+           {say('ZED', 'زِد')}
         </h3>
-        <p className="text-xs text-foreground/40 mb-6 font-medium leading-relaxed">ZED is optimizing focus cycles based on your biometrics.</p>
-        <Button onClick={() => setLocation('/ai-coach')} className="w-full bg-white/5 hover:bg-white/10 border border-border py-6 rounded-2xl font-black text-[10px] uppercase tracking-widest gap-2 text-foreground">
-            <Settings className="w-4 h-4" /> Neural Training Center
+        <p className="text-xs text-foreground/70 mb-6 font-medium leading-relaxed">{say('ZED is your AI coach. Ask it anything about your study.', 'زِد مدربك الذكي. اسأله أي حاجة في مذاكرتك.')}</p>
+        <Button onClick={() => setLocation('/ai-coach')} className="w-full bg-white/5 hover:bg-white/10 border border-border py-6 rounded-2xl font-extrabold text-xs gap-2 text-foreground">
+            <Settings className="w-4 h-4" /> {say('Talk to ZED', 'كلّم زِد')}
         </Button>
     </div>
 );
+};

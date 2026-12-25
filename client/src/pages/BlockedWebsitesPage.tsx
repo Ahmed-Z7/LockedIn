@@ -5,8 +5,10 @@ import { Lock, Plus, Loader2, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
 import { useLocation } from "wouter";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 export default function BlockedWebsitesPage() {
+  const { say, locale } = useLanguage();
   const { isAuthenticated } = useAuth();
   const [, setLocation] = useLocation();
   const [showAddWebsite, setShowAddWebsite] = useState(false);
@@ -27,10 +29,10 @@ export default function BlockedWebsitesPage() {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="text-center">
-          <h1 className="text-4xl font-bold text-foreground mb-4">Focus Mode - Block Websites</h1>
-          <p className="text-foreground/60 mb-8">Please log in to manage blocked websites</p>
+          <h1 className="text-4xl font-bold text-foreground mb-4">{say('Focus mode', 'وضع التركيز')}</h1>
+          <p className="text-foreground/75 mb-8">{say('Sign in to see your list of websites', 'ادخل بحسابك عشان تشوف قايمة مواقعك')}</p>
           <Button onClick={() => setLocation("/")} className="bg-indigo-600 hover:bg-indigo-700">
-            Go Home
+            {say('Go to the home page', 'ارجع للرئيسية')}
           </Button>
         </div>
       </div>
@@ -59,18 +61,18 @@ export default function BlockedWebsitesPage() {
             <div className="flex items-center gap-3">
               <Lock className="w-8 h-8 text-indigo-400" />
               <h1 className="text-3xl sm:text-4xl font-bold bg-gradient-to-r from-indigo-400 to-cyan-400 bg-clip-text text-transparent">
-                Focus Mode
+                {say('Focus mode', 'وضع التركيز')}
               </h1>
             </div>
             <Button
               onClick={() => setShowAddWebsite(!showAddWebsite)}
               className="bg-gradient-to-r from-indigo-600 to-cyan-600 hover:from-indigo-700 hover:to-cyan-700 text-foreground"
             >
-              <Plus className="w-5 h-5 mr-2" />
-              Block Website
+              <Plus className="w-5 h-5 me-2" />
+              {say('Add website', 'ضيف موقع')}
             </Button>
           </div>
-          <p className="text-foreground/60">Block distracting websites during your study sessions</p>
+          <p className="text-foreground/75">{say('Make a list of websites that waste your time', 'اعمل قايمة بالمواقع اللي بتضيع وقتك')}</p>
         </motion.div>
 
         {/* Info Card */}
@@ -80,9 +82,9 @@ export default function BlockedWebsitesPage() {
           transition={{ delay: 0.1 }}
           className="bg-gradient-to-r from-indigo-600/20 to-cyan-600/20 border border-indigo-500/30 rounded-2xl p-6 mb-8 backdrop-blur-sm"
         >
-          <h2 className="text-xl font-bold mb-2">🎯 Stay Focused</h2>
+          <h2 className="text-xl font-bold mb-2">{say('🎯 Stay focused', '🎯 خليك مركز')}</h2>
           <p className="text-foreground/80">
-            Block social media and other distracting websites while studying. You can unblock them anytime when you're done!
+            {say('Add social media and other websites you want to stay away from while you study. You can remove them at any time.', 'ضيف السوشيال وأي موقع عايز تبعد عنه وإنت بتذاكر. تقدر تشيله في أي وقت.')}
           </p>
         </motion.div>
 
@@ -93,13 +95,13 @@ export default function BlockedWebsitesPage() {
             animate={{ opacity: 1, y: 0 }}
             className="bg-background border border-indigo-500/20 rounded-2xl p-6 mb-8 backdrop-blur-sm"
           >
-            <h2 className="text-2xl font-bold mb-4">Block a Website</h2>
+            <h2 className="text-2xl font-bold mb-4">{say('Add a website', 'ضيف موقع')}</h2>
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-foreground/60 mb-2">Website Domain</label>
+                <label className="block text-sm font-medium text-foreground/75 mb-2">{say('Website address', 'عنوان الموقع')}</label>
                 <input
                   type="text"
-                  placeholder="e.g., facebook.com, twitter.com, instagram.com"
+                  placeholder={say('For example: facebook.com', 'مثلًا: facebook.com')}
                   value={domain}
                   onChange={(e) => setDomain(e.target.value)}
                   className="w-full bg-background border border-indigo-500/30 rounded-lg px-4 py-3 text-foreground placeholder-foreground/40 focus:outline-none focus:border-indigo-500/60 transition-all duration-300"
@@ -107,10 +109,10 @@ export default function BlockedWebsitesPage() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-foreground/60 mb-2">Reason (Optional)</label>
+                <label className="block text-sm font-medium text-foreground/75 mb-2">{say('Reason (optional)', 'السبب (لو حابب)')}</label>
                 <input
                   type="text"
-                  placeholder="Why are you blocking this? e.g., Too distracting"
+                  placeholder={say('For example: it takes too much of my time', 'مثلًا: بياخد وقت كتير مني')}
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
                   className="w-full bg-background border border-indigo-500/30 rounded-lg px-4 py-3 text-foreground placeholder-foreground/40 focus:outline-none focus:border-indigo-500/60 transition-all duration-300"
@@ -123,13 +125,13 @@ export default function BlockedWebsitesPage() {
                   disabled={addMutation.isPending}
                   className="bg-indigo-600 hover:bg-indigo-700 text-foreground"
                 >
-                  {addMutation.isPending ? <Loader2 className="w-5 h-5 animate-spin" /> : "Block Website"}
+                  {addMutation.isPending ? <Loader2 className="w-5 h-5 animate-spin" /> : say('Add website', 'ضيف موقع')}
                 </Button>
                 <Button
                   onClick={() => setShowAddWebsite(false)}
                   className="bg-background border border-foreground/20 hover:border-foreground/40 text-foreground"
                 >
-                  Cancel
+                  {say('Cancel', 'إلغاء')}
                 </Button>
               </div>
             </div>
@@ -143,7 +145,7 @@ export default function BlockedWebsitesPage() {
           transition={{ delay: 0.2 }}
           className="space-y-4"
         >
-          <h2 className="text-2xl font-bold mb-4">Blocked Websites ({websites?.length || 0})</h2>
+          <h2 className="text-2xl font-bold mb-4">{say('Your list (', 'قايمتك (')}{websites?.length || 0})</h2>
 
           {isLoading ? (
             <div className="flex justify-center">
@@ -161,10 +163,10 @@ export default function BlockedWebsitesPage() {
                 <div>
                   <h3 className="text-lg sm:text-xl font-bold text-foreground mb-1 wrap-anywhere">{website.domain}</h3>
                   {website.reason && (
-                    <p className="text-foreground/60 text-sm">{website.reason}</p>
+                    <p className="text-foreground/75 text-sm">{website.reason}</p>
                   )}
-                  <p className="text-foreground/40 text-xs mt-2">
-                    Blocked on {new Date(website.createdAt).toLocaleDateString()}
+                  <p className="text-foreground/70 text-xs mt-2">
+                    {say('Added on', 'اتضاف يوم')} {new Date(website.createdAt).toLocaleDateString(locale)}
                   </p>
                 </div>
                 <Button
@@ -183,7 +185,7 @@ export default function BlockedWebsitesPage() {
           ) : (
             <div className="text-center py-12 bg-background border border-indigo-500/20 rounded-2xl">
               <Lock className="w-16 h-16 text-indigo-400/30 mx-auto mb-4" />
-              <p className="text-foreground/60">No blocked websites yet. Add one to stay focused!</p>
+              <p className="text-foreground/75">{say('Your list is empty. Add a website to start.', 'قايمتك فاضية. ضيف موقع وابدأ.')}</p>
             </div>
           )}
         </motion.div>
@@ -195,7 +197,7 @@ export default function BlockedWebsitesPage() {
           transition={{ delay: 0.3 }}
           className="mt-12 bg-background border border-indigo-500/20 rounded-2xl p-6 backdrop-blur-sm"
         >
-          <h2 className="text-2xl font-bold mb-4">Popular Websites to Block</h2>
+          <h2 className="text-2xl font-bold mb-4">{say('Websites students often add', 'مواقع الطلبة بيضيفوها كتير')}</h2>
           <div className="grid grid-cols-1 min-[420px]:grid-cols-2 md:grid-cols-3 gap-3">
             {[
               "facebook.com",
@@ -216,7 +218,7 @@ export default function BlockedWebsitesPage() {
                 }}
                 className="bg-indigo-600/20 hover:bg-indigo-600/40 text-indigo-300 border border-indigo-500/30"
               >
-                Block {site}
+                {say('Add', 'ضيف')} {site}
               </Button>
             ))}
           </div>

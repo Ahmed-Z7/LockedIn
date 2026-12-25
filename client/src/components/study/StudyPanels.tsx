@@ -7,32 +7,36 @@ import { QuizValidation } from "@/components/QuizValidation";
 import { trpc } from "@/lib/trpc";
 import { FlashCardStudy } from "./FlashCardStudy";
 import { MindmapView } from "./MindmapView";
+import { serverText } from "@/lib/serverText";
+import { useLanguage, say } from "@/contexts/LanguageContext";
 
 /** A session in the student's schedule, or id 0 with the text they are reading in a group session. */
 type Props = { sessionId: number; subject: string; content?: string };
 
 const errorText = (error: { message: string } | null) =>
-  error && (/JSON|fetch/i.test(error.message) ? "Couldn't reach the server. Check your internet and try again." : error.message);
+  error && (/JSON|fetch/i.test(error.message) ? say("We can't connect. Check your internet and try again.", 'مش عارفين نوصل. اتأكد من النت وجرب تاني.') : serverText(error.message));
 
 const useSaved = (sessionId: number) =>
   trpc.studyTools.getSaved.useQuery({ sessionId }, { staleTime: Infinity });
 
 function Waiting({ text }: { text: string }) {
+  const { say } = useLanguage();
   return (
     <div className="py-20 flex flex-col items-center gap-4 text-center" role="status">
       <Loader2 className="w-10 h-10 animate-spin text-purple-500" />
       <p className="font-bold text-foreground/70">{text}</p>
-      <p className="text-sm text-foreground/50">This usually takes a few seconds.</p>
+      <p className="text-sm text-foreground/70">{say('This usually takes a few seconds.', 'بتاخد كام ثانية بس.')}</p>
     </div>
   );
 }
 
 function Failed({ message, onRetry }: { message: string; onRetry: () => void }) {
+  const { say } = useLanguage();
   return (
     <div className="py-16 flex flex-col items-center gap-5 text-center" role="alert">
       <p className="max-w-sm text-foreground/70">{message}</p>
       <Button onClick={onRetry} className="h-12 px-6 rounded-xl bg-purple-600 hover:bg-purple-700 text-white">
-        <RefreshCw className="w-4 h-4" /> Try again
+        <RefreshCw className="w-4 h-4" /> {say('Try again', 'جرب تاني')}
       </Button>
     </div>
   );
@@ -42,7 +46,7 @@ function Panel({ title, action, children }: { title: string; action?: ReactNode;
   return (
     <section className="w-full max-w-6xl mx-auto space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-2xl font-black">{title}</h2>
+        <h2 className="text-2xl font-extrabold">{title}</h2>
         {action}
       </div>
       {children}
@@ -50,9 +54,12 @@ function Panel({ title, action, children }: { title: string; action?: ReactNode;
   );
 }
 
-const Again = ({ onClick }: { onClick: () => void }) => (
-  <Button variant="outline" onClick={onClick} className="rounded-xl"><RefreshCw className="w-4 h-4" /> Make new ones</Button>
+const Again = ({ onClick }: { onClick: () => void }) => {
+  const { say } = useLanguage();
+  return (
+  <Button variant="outline" onClick={onClick} className="rounded-xl"><RefreshCw className="w-4 h-4" /> {say('Make new ones', 'اعمل غيرهم')}</Button>
 );
+};
 
 /** Starts making something the first time its panel opens, unless it is saved or already on its way. */
 function useMakeOnce(isMissing: boolean, isMaking: boolean, make: () => void) {
@@ -65,6 +72,7 @@ function useMakeOnce(isMissing: boolean, isMaking: boolean, make: () => void) {
 }
 
 export function CardsPanel({ sessionId, content }: Props) {
+  const { say } = useLanguage();
   const utils = trpc.useUtils();
   const saved = useSaved(sessionId);
   const make = trpc.studyTools.makeCards.useMutation({
@@ -80,17 +88,18 @@ export function CardsPanel({ sessionId, content }: Props) {
 
   const failure = errorText(make.error ?? saved.error);
   return (
-    <Panel title="Flash cards" action={deck && !isMaking && <Again onClick={start} />}>
-      {isMaking ? <Waiting text="Making your flash cards..." />
+    <Panel title={say('Flash cards', 'كروت المراجعة')} action={deck && !isMaking && <Again onClick={start} />}>
+      {isMaking ? <Waiting text={say('Making your flash cards...', 'بنعمل الكروت...')} />
         : failure && !deck ? <Failed message={failure} onRetry={saved.error ? () => saved.refetch() : start} />
         : deck ? <FlashCardStudy cards={deck.cards} />
-        : <Waiting text="Opening your flash cards..." />}
+        : <Waiting text={say('Opening your flash cards...', 'بنفتح الكروت...')} />}
       {failure && deck && !isMaking && <p role="alert" className="text-center text-sm text-rose-500">{failure}</p>}
     </Panel>
   );
 }
 
 export function MindmapPanel({ sessionId, subject, content }: Props) {
+  const { say } = useLanguage();
   const utils = trpc.useUtils();
   const saved = useSaved(sessionId);
   const make = trpc.studyTools.makeMindmap.useMutation({
@@ -103,13 +112,13 @@ export function MindmapPanel({ sessionId, subject, content }: Props) {
 
   const failure = errorText(make.error ?? saved.error);
   return (
-    <Panel title="Mind map" action={map && !isMaking && (
-      <Button variant="outline" onClick={start} className="rounded-xl"><RefreshCw className="w-4 h-4" /> Make a new one</Button>
+    <Panel title={say('Mind map', 'خريطة ذهنية')} action={map && !isMaking && (
+      <Button variant="outline" onClick={start} className="rounded-xl"><RefreshCw className="w-4 h-4" /> {say('Make a new one', 'اعمل واحدة جديدة')}</Button>
     )}>
-      {isMaking ? <Waiting text="Drawing your mind map..." />
+      {isMaking ? <Waiting text={say('Drawing your mind map...', 'بنرسم الخريطة...')} />
         : failure && !map ? <Failed message={failure} onRetry={saved.error ? () => saved.refetch() : start} />
         : map ? <MindmapView map={map} title={map.title || subject} />
-        : <Waiting text="Opening your mind map..." />}
+        : <Waiting text={say('Opening your mind map...', 'بنفتح الخريطة...')} />}
       {failure && map && !isMaking && <p role="alert" className="text-center text-sm text-rose-500">{failure}</p>}
     </Panel>
   );
@@ -117,18 +126,19 @@ export function MindmapPanel({ sessionId, subject, content }: Props) {
 
 /** Practice only: it gives no XP and does not finish the session. */
 export function QuizPanel({ sessionId, subject, content }: Props) {
+  const { say } = useLanguage();
   const [round, setRound] = useState(0);
   const make = trpc.studyTools.makeQuiz.useMutation({ onSuccess: () => setRound(n => n + 1) });
   const start = () => make.mutate({ sessionId, content, count: 5 });
   return (
-    <Panel title="Practice quiz">
-      {make.isPending ? <Waiting text="Writing your questions..." />
+    <Panel title={say('Practice quiz', 'اختبار تدريب')}>
+      {make.isPending ? <Waiting text={say('Writing your questions...', 'بنكتب الأسئلة...')} />
         : make.error ? <Failed message={errorText(make.error)!} onRetry={start} />
         : make.data ? <QuizValidation key={round} practice quiz={make.data.quiz} subject={subject} onComplete={() => make.reset()} onRetry={start} />
         : (
           <div className="py-12 text-center space-y-6">
-            <p className="max-w-md mx-auto text-foreground/70">Try 5 questions about this part. It's only practice, so you can repeat it as often as you like.</p>
-            <Button onClick={start} className="h-14 px-8 rounded-2xl bg-purple-600 hover:bg-purple-700 text-white font-bold">Start the quiz</Button>
+            <p className="max-w-md mx-auto text-foreground/70">{say('Try 5 questions about this part. It is only practice, so you can do it many times.', 'جرب 5 أسئلة على الجزء ده. ده تدريب بس، فعيده زي ما تحب.')}</p>
+            <Button onClick={start} className="h-14 px-8 rounded-2xl bg-purple-600 hover:bg-purple-700 text-white font-bold">{say('Start the quiz', 'ابدأ الاختبار')}</Button>
           </div>
         )}
     </Panel>
@@ -137,6 +147,7 @@ export function QuizPanel({ sessionId, subject, content }: Props) {
 
 /** What to learn in this part. The text of the file itself stays one press away. */
 export function SummaryPanel({ sessionId, original }: { sessionId: number; original: string }) {
+  const { say } = useLanguage();
   const utils = trpc.useUtils();
   const [isOriginal, setIsOriginal] = useState(false);
   const saved = useSaved(sessionId);
@@ -159,22 +170,22 @@ export function SummaryPanel({ sessionId, original }: { sessionId: number; origi
               type="button"
               aria-pressed={isOriginal === value}
               onClick={() => setIsOriginal(value)}
-              className={`min-h-10 px-4 rounded-lg text-sm font-bold ${isOriginal === value ? "bg-purple-600 text-white" : "text-foreground/60 hover:text-foreground"}`}
+              className={`min-h-10 px-4 rounded-lg text-sm font-bold ${isOriginal === value ? "bg-purple-600 text-white" : "text-foreground/75 hover:text-foreground"}`}
             >
-              {value ? "Text from your file" : "Summary"}
+              {value ? say('Text from your file', 'الكلام اللي في ملفك') : say('Summary', 'الملخص')}
             </button>
           ))}
         </div>
         {!isOriginal && summary && !isMaking && (
-          <Button variant="outline" onClick={start} className="rounded-xl"><RefreshCw className="w-4 h-4" /> Write it again</Button>
+          <Button variant="outline" onClick={start} className="rounded-xl"><RefreshCw className="w-4 h-4" /> {say('Write it again', 'اكتبه تاني')}</Button>
         )}
       </div>
 
       {isOriginal ? (
         <p dir="auto" className="text-base xl:text-lg leading-relaxed text-foreground/70 whitespace-pre-wrap wrap-anywhere">{original}</p>
-      ) : isMaking ? <Waiting text="Writing your summary..." />
+      ) : isMaking ? <Waiting text={say('Writing your summary...', 'بنكتب الملخص...')} />
         : failure && !summary ? <Failed message={failure} onRetry={saved.error ? () => saved.refetch() : start} />
-        : !summary ? <Waiting text="Opening your summary..." />
+        : !summary ? <Waiting text={say('Opening your summary...', 'بنفتح الملخص...')} />
         : (
           <div dir="auto" className="space-y-8 text-base xl:text-lg leading-relaxed">
             <p dir="auto" className="text-foreground/80">{summary.overview}</p>
@@ -209,22 +220,23 @@ export function SummaryPanel({ sessionId, original }: { sessionId: number; origi
 type TextState = { text: string; setText: (text: string) => void };
 
 export function ExplainPanel({ sessionId, content, text, setText }: Props & TextState) {
+  const { say } = useLanguage();
   const check = trpc.studyTools.checkExplanation.useMutation();
   const result = check.data;
   return (
     <section className="max-w-3xl mx-auto space-y-6">
       <div className="text-center space-y-3">
         <Lightbulb className="w-12 h-12 mx-auto text-purple-500" />
-        <h2 className="text-2xl xl:text-3xl font-black">Explain it in simple words</h2>
-        <p className="text-foreground/60">Write what you learned as if you were teaching a child. The AI tells you what is clear and what is missing.</p>
+        <h2 className="text-2xl xl:text-3xl font-extrabold">{say('Explain it in simple words', 'اشرحها بكلام بسيط')}</h2>
+        <p className="text-foreground/75">{say('Write what you learned, like you are teaching a child. The AI tells you what is clear and what is missing.', 'اكتب اللي اتعلمته كأنك بتشرح لطفل. الـAI هيقولك إيه الواضح وإيه الناقص.')}</p>
       </div>
       <textarea
         dir="auto"
         value={text}
         onChange={e => setText(e.target.value)}
         maxLength={8000}
-        aria-label="Your explanation"
-        placeholder="This topic is about..."
+        aria-label={say('Your explanation', 'شرحك')}
+        placeholder={say('This topic is about...', 'الموضوع ده بيتكلم عن...')}
         className="w-full h-56 bg-foreground/5 border border-border rounded-2xl p-5 text-lg focus:outline-none focus:border-purple-500/60"
       />
       <Button
@@ -232,20 +244,20 @@ export function ExplainPanel({ sessionId, content, text, setText }: Props & Text
         disabled={check.isPending || text.trim().length < 20}
         className="w-full h-14 rounded-2xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-lg"
       >
-        {check.isPending ? <><Loader2 className="w-5 h-5 animate-spin" /> Checking...</> : "Check my explanation"}
+        {check.isPending ? <><Loader2 className="w-5 h-5 animate-spin" /> {say('Checking...', 'بنراجع...')}</> : say('Check my explanation', 'راجع شرحي')}
       </Button>
       {check.error && <p role="alert" className="text-center text-rose-500">{errorText(check.error)}</p>}
       {result && !check.isPending && (
         <div dir="auto" className="p-6 rounded-2xl border border-border bg-card/40 space-y-4" aria-live="polite">
-          <p className="text-3xl font-black text-purple-600 dark:text-purple-400">{result.score}<span className="text-lg text-foreground/50"> / 100</span></p>
-          {result.good && <p><strong>What is right: </strong>{result.good}</p>}
+          <p className="text-3xl font-extrabold text-purple-600 dark:text-purple-400">{result.score}<span className="text-lg text-foreground/70"> / 100</span></p>
+          {result.good && <p><strong>{say('What is good:', 'الصح:')} </strong>{result.good}</p>}
           {result.missing.length > 0 && (
             <div>
-              <strong>What to add or fix:</strong>
+              <strong>{say('What to add or fix:', 'اللي محتاج تزوده أو تصلحه:')}</strong>
               <ul className="list-disc ps-6 mt-1 space-y-1">{result.missing.map((point, i) => <li key={i}>{point}</li>)}</ul>
             </div>
           )}
-          {result.simpler && <p className="pt-4 border-t border-border"><strong>A simple way to say it: </strong>{result.simpler}</p>}
+          {result.simpler && <p className="pt-4 border-t border-border"><strong>{say('A simple way to say it:', 'طريقة أبسط تقولها بيها:')} </strong>{result.simpler}</p>}
         </div>
       )}
     </section>
@@ -255,11 +267,12 @@ export function ExplainPanel({ sessionId, content, text, setText }: Props & Text
 const SAVE_AFTER_MS = 1200;
 
 export function NotesPanel({ sessionId, subject }: Props) {
+  const { say } = useLanguage();
   const utils = trpc.useUtils();
   const saved = useSaved(sessionId);
   const [draft, setDraft] = useState<string | null>(null);
   const saveNotes = trpc.studyTools.saveNotes.useMutation({
-    onError: () => toast.error("Your notes weren't saved. Check your internet and keep this page open."),
+    onError: () => toast.error(say("We couldn't save your notes. Check your internet and keep this page open.", 'ملاحظاتك ماتحفظتش. اتأكد من النت وسيب الصفحة مفتوحة.')),
   });
   const notes = draft ?? saved.data?.notes ?? "";
 
@@ -287,27 +300,27 @@ export function NotesPanel({ sessionId, subject }: Props) {
     URL.revokeObjectURL(link.href);
   };
 
-  const status = !sessionId ? "Not saved in group sessions. Download them before you leave."
-    : saveNotes.error ? "Not saved"
-    : saveNotes.isPending || waiting.current ? "Saving..."
-    : notes ? "Saved" : "Saved as you write";
-  if (saved.isLoading) return <Waiting text="Opening your notes..." />;
+  const status = !sessionId ? say('Notes are not saved in group sessions. Download them before you leave.', 'الملاحظات مش بتتحفظ في الجلسات الجماعية. نزّلها قبل ما تخرج.')
+    : saveNotes.error ? say('Not saved', 'ماتحفظتش')
+    : saveNotes.isPending || waiting.current ? say('Saving...', 'بنحفظ...')
+    : notes ? say('Saved', 'اتحفظت') : say('We save while you write', 'بنحفظ وإنت بتكتب');
+  if (saved.isLoading) return <Waiting text={say('Opening your notes...', 'بنفتح ملاحظاتك...')} />;
   return (
     <section className="max-w-4xl mx-auto space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-2xl font-black">Your notes</h2>
-          <p className="text-sm text-foreground/50" aria-live="polite">{status}</p>
+          <h2 className="text-2xl font-extrabold">{say('Your notes', 'ملاحظاتك')}</h2>
+          <p className="text-sm text-foreground/70" aria-live="polite">{status}</p>
         </div>
-        <Button variant="outline" onClick={download} disabled={!notes.trim()} className="rounded-xl"><Download className="w-4 h-4" /> Download</Button>
+        <Button variant="outline" onClick={download} disabled={!notes.trim()} className="rounded-xl"><Download className="w-4 h-4" /> {say('Download', 'نزّل')}</Button>
       </div>
       <textarea
         dir="auto"
         value={notes}
         onChange={e => change(e.target.value)}
         maxLength={100_000}
-        aria-label="Your notes"
-        placeholder="Write your notes here..."
+        aria-label={say('Your notes', 'ملاحظاتك')}
+        placeholder={say('Write your notes here...', 'اكتب ملاحظاتك هنا...')}
         className="w-full h-[55dvh] p-5 rounded-2xl bg-foreground/5 border border-border text-lg leading-relaxed resize-none focus:outline-none focus:border-purple-500/60"
       />
     </section>

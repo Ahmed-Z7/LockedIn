@@ -8,11 +8,14 @@ import {
 import { trpc } from '@/lib/trpc';
 import { useAuth } from '@/_core/hooks/useAuth';
 import { formatDistanceToNow } from 'date-fns';
+import { arEG, enUS } from 'date-fns/locale';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
+import { useLanguage } from "@/contexts/LanguageContext";
 
 export default function NotificationsPage() {
+  const { say, isAr } = useLanguage();
   const { isAuthenticated } = useAuth();
   const utils = trpc.useUtils();
   const [limit, setLimit] = useState(5);
@@ -32,14 +35,14 @@ export default function NotificationsPage() {
   const deleteMutation = trpc.notifications.delete.useMutation({
     onSuccess: () => {
         utils.notifications.list.invalidate();
-        toast.success("Notification deleted");
+        toast.success(say('Notification deleted', 'الإشعار اتمسح'));
     }
   });
 
   const updateSettingsMutation = trpc.notifications.updateSettings.useMutation({
     onSuccess: () => {
         utils.notifications.getSettings.invalidate();
-        toast.success("Settings updated");
+        toast.success(say('Settings saved', 'الإعدادات اتحفظت'));
     }
   });
 
@@ -89,7 +92,7 @@ export default function NotificationsPage() {
         utils.social.getFriends.invalidate();
         utils.social.getFriendRequests.invalidate();
         utils.notifications.list.invalidate();
-        toast.success("Neural link established!");
+        toast.success(say('You are now friends!', 'بقيتوا أصحاب!'));
     }
   });
 
@@ -97,7 +100,7 @@ export default function NotificationsPage() {
     onSuccess: () => {
         utils.social.getFriendRequests.invalidate();
         utils.notifications.list.invalidate();
-        toast.success("Neural link declined.");
+        toast.success(say('Request refused.', 'الطلب اترفض.'));
     }
   });
 
@@ -116,12 +119,12 @@ export default function NotificationsPage() {
           className="flex items-center justify-between mb-12"
         >
           <div>
-            <h1 className="text-4xl md:text-5xl font-extrabold tracking-tight mb-2">
+            <h1 className="text-4xl md:text-5xl font-extrabold mb-2">
                 <span className="bg-gradient-to-r from-purple-400 via-indigo-400 to-blue-400 bg-clip-text text-transparent">
-                    Signal Feed
+                    {say('Notifications', 'الإشعارات')}
                 </span>
             </h1>
-            <p className="text-foreground/40 font-medium">Real-time pulses from your network.</p>
+            <p className="text-foreground/70 font-medium">{say('What is new with your friends and groups.', 'الجديد عند صحابك ومجموعاتك.')}</p>
           </div>
           <Button 
             onClick={() => markAsReadMutation.mutate({ notificationId: -1 })}
@@ -129,7 +132,7 @@ export default function NotificationsPage() {
             className="text-purple-400 hover:text-purple-300 hover:bg-purple-500/10 gap-2 border border-purple-500/20 rounded-xl"
           >
             <Check className="w-4 h-4" />
-            Clear All
+            {say('Mark all as read', 'اعتبر الكل مقروء')}
           </Button>
         </motion.div>
 
@@ -169,7 +172,7 @@ export default function NotificationsPage() {
                           </div>
                           {!notif.read && (
                             <motion.div 
-                                className="absolute -top-1 -right-1 w-3 h-3 bg-red-500 rounded-full border-2 border-background shadow-[0_0_10px_rgba(239,68,68,0.5)]"
+                                className="absolute -top-1 -end-1 w-3 h-3 bg-red-500 rounded-full border-2 border-background shadow-[0_0_10px_rgba(239,68,68,0.5)]"
                                 animate={{ scale: [1, 1.3, 1] }}
                                 transition={{ duration: 2, repeat: Infinity }}
                             />
@@ -179,32 +182,32 @@ export default function NotificationsPage() {
                       <div className="flex-1 min-w-0 max-sm:basis-[60%]">
                         <p className={cn(
                             "text-sm font-medium leading-relaxed",
-                            notif.read ? "text-foreground/40" : "text-foreground"
+                            notif.read ? "text-foreground/70" : "text-foreground"
                         )}>
-                           <span className="font-bold text-purple-400 mr-1">{notif.fromUserName || "Someone"}</span>
+                           <span className="font-bold text-purple-400 me-1">{notif.fromUserName || say('Someone', 'حد')}</span>
                            {
-                             notif.type === 'like' ? 'vibrated your vibe' : 
-                             notif.type === 'comment' ? 'coded a thought' : 
-                             notif.type === 'friend_request' ? 'sent you a neural link request (طلب صداقة)' :
-                             notif.type === 'friend_accept' ? 'bridged the neural gap (قبل طلب الصداقة)' :
-                             notif.type === 'friend_reject' ? 'declined the neural link (رفض طلب الصداقة)' :
-                             (notif.type as string) === 'group_join_request' ? `wants to join ${notif.groupName || 'your group'} (طلب انضمام للمجموعة)` :
-                             (notif.type as string) === 'group_join_accept' ? `accepted your join request for ${notif.groupName || 'the group'} (تم قبول انضمامك للمجموعة)` :
-                             (notif.type as string) === 'group_join_reject' ? `declined your join request for ${notif.groupName || 'the group'} (تم رفض انضمامك للمجموعة)` :
-                             'pinged you'
+                             notif.type === 'like' ? say('liked your post', 'عمل لايك على البوست بتاعك') : 
+                             notif.type === 'comment' ? say('commented on your post', 'كتب كومنت على البوست بتاعك') : 
+                             notif.type === 'friend_request' ? say('sent you a friend request', 'بعتلك طلب صداقة') :
+                             notif.type === 'friend_accept' ? say('accepted your friend request', 'قبل طلب الصداقة') :
+                             notif.type === 'friend_reject' ? say('refused your friend request', 'رفض طلب الصداقة') :
+                             (notif.type as string) === 'group_join_request' ? say(`wants to join ${notif.groupName || 'your group'}`, `عايز ينضم لـ ${notif.groupName || 'مجموعتك'}`) :
+                             (notif.type as string) === 'group_join_accept' ? say(`accepted you in ${notif.groupName || 'the group'}`, `قبلك في ${notif.groupName || 'المجموعة'}`) :
+                             (notif.type as string) === 'group_join_reject' ? say(`didn't accept you in ${notif.groupName || 'the group'}`, `رفض انضمامك لـ ${notif.groupName || 'المجموعة'}`) :
+                             say('sent you something', 'بعتلك حاجة')
                            }
                         </p>
-                        <p className="text-[10px] uppercase tracking-widest text-foreground/30 mt-1">
-                          {formatDistanceToNow(new Date(notif.createdAt))} ago
+                        <p className="text-xs text-foreground/65 mt-1">
+                          {formatDistanceToNow(new Date(notif.createdAt), { addSuffix: true, locale: isAr ? arEG : enUS })}
                         </p>
                       </div>
 
                       <div className="flex items-center gap-2 max-sm:w-full max-sm:justify-end opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity">
                         {(notif.type === 'friend_request' || (notif.type as string) === 'group_join_request') && (
-                            <div className="flex gap-2 mr-2">
+                            <div className="flex gap-2 me-2">
                                 <Button 
                                     size="sm" 
-                                    className="bg-purple-600 hover:bg-purple-500 text-white h-8 px-4 text-[10px] uppercase font-black tracking-widest rounded-xl shadow-lg shadow-purple-500/20"
+                                    className="bg-purple-600 hover:bg-purple-500 text-white h-8 px-4 text-xs font-extrabold rounded-xl shadow-lg shadow-purple-500/20"
                                     onClick={() => {
                                         if (notif.type === 'friend_request') {
                                           acceptMutation.mutate(notif.fromUserId);
@@ -212,12 +215,12 @@ export default function NotificationsPage() {
                                         markAsReadMutation.mutate({ notificationId: notif.id });
                                     }}
                                 >
-                                    Accept
+                                    {say('Accept', 'اقبل')}
                                 </Button>
                                 <Button 
                                     size="sm" 
                                     variant="outline"
-                                    className="bg-white/5 hover:bg-red-500/20 text-red-400 border-border h-8 px-4 text-[10px] uppercase font-black tracking-widest rounded-xl"
+                                    className="bg-white/5 hover:bg-red-500/20 text-red-400 border-border h-8 px-4 text-xs font-extrabold rounded-xl"
                                     onClick={() => {
                                         if (notif.type === 'friend_request') {
                                           rejectMutation.mutate(notif.fromUserId);
@@ -225,7 +228,7 @@ export default function NotificationsPage() {
                                         markAsReadMutation.mutate({ notificationId: notif.id });
                                     }}
                                 >
-                                    Decline
+                                    {say('Refuse', 'ارفض')}
                                 </Button>
                             </div>
                         )}
@@ -254,7 +257,7 @@ export default function NotificationsPage() {
           ) : (
             <div className="py-20 text-center bg-card/10 rounded-3xl border border-dashed border-border/50">
                 <Bell className="w-12 h-12 text-foreground/10 mx-auto mb-4" />
-                <p className="text-foreground/30 font-medium italic">The void is silent...</p>
+                <p className="text-foreground/65 font-medium ">{say('Nothing new yet.', 'مفيش جديد لسه.')}</p>
             </div>
           )}
         </div>
@@ -268,9 +271,9 @@ export default function NotificationsPage() {
                 <Button 
                     onClick={() => setLimit(prev => prev + 5)}
                     variant="outline" 
-                    className="border-border hover:border-purple-500/30 bg-white/5 text-foreground/60 rounded-xl gap-2 h-12 px-8"
+                    className="border-border hover:border-purple-500/30 bg-white/5 text-foreground/75 rounded-xl gap-2 h-12 px-8"
                 >
-                    Expand Signals
+                    {say('Show more', 'وريني أكتر')}
                     <ChevronDown className="w-4 h-4" />
                 </Button>
             </motion.div>
@@ -286,15 +289,15 @@ export default function NotificationsPage() {
             <div className="w-8 h-8 bg-purple-500/10 rounded-lg flex items-center justify-center text-purple-400">
                 <Settings className="w-4 h-4" />
             </div>
-            <h2 className="text-xl font-bold tracking-tight">System Preferences</h2>
+            <h2 className="text-xl font-bold ">{say('Notification settings', 'إعدادات الإشعارات')}</h2>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {[
-              { id: 'achievementNotifications', label: 'Trophy Pings', icon: Award },
-              { id: 'socialNotifications', label: 'Social Sync', icon: Heart },
-              { id: 'messageNotifications', label: 'Direct Uplink', icon: MessageCircle },
-              { id: 'weeklyDigest', label: 'Summary Stream', icon: Sparkles },
+              { id: 'achievementNotifications', label: say('Prizes and badges', 'الجوايز والشارات'), icon: Award },
+              { id: 'socialNotifications', label: say('Likes and comments', 'اللايكات والكومنتات'), icon: Heart },
+              { id: 'messageNotifications', label: say('Messages', 'الرسايل'), icon: MessageCircle },
+              { id: 'weeklyDigest', label: say('Weekly summary', 'ملخص الأسبوع'), icon: Sparkles },
             ].map((setting) => (
               <motion.div
                 key={setting.id}
@@ -302,8 +305,8 @@ export default function NotificationsPage() {
                 className="p-4 bg-card/30 border border-border/50 rounded-2xl flex items-center justify-between group"
               >
                 <div className="flex items-center gap-3">
-                    <setting.icon className="w-4 h-4 text-foreground/30 group-hover:text-purple-400 transition-colors" />
-                    <span className="text-sm font-medium text-foreground/60">{setting.label}</span>
+                    <setting.icon className="w-4 h-4 text-foreground/65 group-hover:text-purple-400 transition-colors" />
+                    <span className="text-sm font-medium text-foreground/75">{setting.label}</span>
                 </div>
                 <button
                   onClick={() => handleToggleSetting(setting.id, (settings as any)?.[setting.id] ?? 1)}

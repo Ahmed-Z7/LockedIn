@@ -1,3 +1,4 @@
+import { serverText } from "@/lib/serverText";
 import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
@@ -35,7 +36,7 @@ export default function AuthPage() {
   const [, setLocation] = useLocation();
   const { user, refresh } = useAuth();
   const utils = trpc.useUtils();
-  const { isAr } = useLanguage();
+  const { isAr, say } = useLanguage();
   const text = isAr ? TEXT.ar : TEXT.en;
   const [isLogin, setIsLogin] = useState(() => !new URLSearchParams(window.location.search).has("signup"));
   const [showPassword, setShowPassword] = useState(false);
@@ -67,7 +68,7 @@ export default function AuthPage() {
       // Clean up the URL
       window.history.replaceState({}, document.title, window.location.pathname);
       
-      toast.success("Successfully logged in with Google!");
+      toast.success(say('You are signed in with Google!', 'دخلت بحساب جوجل!'));
       // The server replaces a guest's cookie, which the line above can't touch.
       keepSession({ token }).catch(() => {}).then(enter);
     }
@@ -82,51 +83,51 @@ export default function AuthPage() {
 
   const guestMutation = trpc.auth.guest.useMutation({
     onSuccess: enter,
-    onError: (error) => toast.error(error.message || "Failed to start as a guest")
+    onError: (error) => toast.error(error.message ? serverText(error.message) : say("We couldn't start a guest account. Try again.", 'ماقدرناش ندخلك كضيف. جرب تاني.'))
   });
 
   const loginMutation = trpc.auth.login.useMutation({
     onSuccess: async () => {
-      toast.success("Successfully logged in!");
+      toast.success(say('You are signed in!', 'دخلت!'));
       await enter();
     },
-    onError: (error) => toast.error(error.message || "Failed to log in")
+    onError: (error) => toast.error(error.message ? serverText(error.message) : say("We couldn't sign you in. Try again.", 'ماقدرناش ندخلك. جرب تاني.'))
   });
 
   const sendCodeMutation = trpc.auth.sendVerificationCode.useMutation({
     onSuccess: () => {
-      toast.success("Verification PIN sent to your email!");
+      toast.success(say('We sent a code to your email.', 'بعتنالك كود على الإيميل.'));
       setVerificationStep(true);
     },
-    onError: (error) => toast.error(error.message || "Failed to send code")
+    onError: (error) => toast.error(error.message ? serverText(error.message) : say("We couldn't send the code. Try again.", 'الكود ماتبعتش. جرب تاني.'))
   });
 
   const registerMutation = trpc.auth.registerWithCode.useMutation({
     onSuccess: async () => {
-      toast.success("Account created successfully!");
+      toast.success(say('Your account is ready!', 'حسابك جاهز!'));
       await enter();
     },
-    onError: (error) => toast.error(error.message || "Invalid verification code")
+    onError: (error) => toast.error(error.message ? serverText(error.message) : say('This code is wrong.', 'الكود ده غلط.'))
   });
 
   const requestResetMutation = trpc.auth.requestPasswordReset.useMutation({
     onSuccess: () => {
-      toast.success("Password reset code sent to your email!");
+      toast.success(say('We sent a code to your email.', 'بعتنالك كود على الإيميل.'));
       setResetVerificationStep(true);
     },
-    onError: (error) => toast.error(error.message || "Failed to request reset")
+    onError: (error) => toast.error(error.message ? serverText(error.message) : say("We couldn't send the code. Try again.", 'الكود ماتبعتش. جرب تاني.'))
   });
 
   const resetPasswordMutation = trpc.auth.resetPassword.useMutation({
     onSuccess: () => {
-      toast.success("Password reset successfully! Please log in.");
+      toast.success(say('Your new password is ready. Please sign in.', 'الباسورد الجديد جاهز. ادخل بيه.'));
       setForgotPasswordStep(false);
       setResetVerificationStep(false);
       setIsLogin(true);
       setVerificationCode("");
       setFormData({ ...formData, password: "", confirmPassword: "" });
     },
-    onError: (error) => toast.error(error.message || "Invalid code")
+    onError: (error) => toast.error(error.message ? serverText(error.message) : say('This code is wrong.', 'الكود ده غلط.'))
   });
 
   const handleGoogleAuth = () => {
@@ -151,11 +152,11 @@ export default function AuthPage() {
         requestResetMutation.mutate({ email: formData.email });
       } else {
         if (formData.password !== formData.confirmPassword) {
-          toast.error("Passwords do not match");
+          toast.error(say('The two passwords are not the same.', 'الباسوردين مش زي بعض.'));
           return;
         }
         if (formData.password.length < 6) {
-          toast.error("Password must be at least 6 characters");
+          toast.error(say('The password needs 6 letters or numbers, or more.', 'الباسورد لازم يبقى 6 حروف أو أرقام على الأقل.'));
           return;
         }
         resetPasswordMutation.mutate({
@@ -172,7 +173,7 @@ export default function AuthPage() {
     } else {
       if (!verificationStep) {
         if (formData.password !== formData.confirmPassword) {
-          toast.error("Passwords do not match");
+          toast.error(say('The two passwords are not the same.', 'الباسوردين مش زي بعض.'));
           return;
         }
         sendCodeMutation.mutate({ 
@@ -194,7 +195,7 @@ export default function AuthPage() {
   const isHereAsGuest = isGuest(user);
 
   return (
-    <div className="min-h-screen bg-[#030014] relative flex items-center justify-center overflow-hidden w-full px-4 py-8">
+    <div className="dark text-foreground min-h-screen bg-[#030014] relative flex items-center justify-center overflow-hidden w-full px-4 py-8">
       {/* Dynamic Background Effects */}
       <div className="absolute inset-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-20 mix-blend-overlay pointer-events-none" />
       <div className="absolute top-1/4 left-1/4 w-[500px] h-[500px] bg-purple-600/20 rounded-full blur-[120px] pointer-events-none animate-pulse duration-10000" />
@@ -238,12 +239,12 @@ export default function AuthPage() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
               transition={{ duration: 0.3 }}
-              className="text-3xl font-bold text-white tracking-tight"
+              className="text-3xl font-bold text-white "
             >
-              {forgotPasswordStep ? (resetVerificationStep ? "Reset Password" : "Forgot Password") : (isLogin ? "Welcome Back" : (verificationStep ? "Verify Email" : "Join LockedIn"))}
+              {forgotPasswordStep ? (resetVerificationStep ? say('New password', 'باسورد جديد') : say('Forgot your password?', 'نسيت الباسورد؟')) : (isLogin ? say('Welcome back', 'أهلًا بيك تاني') : (verificationStep ? say('Check your email', 'بص على إيميلك') : say('Join LockedIn', 'انضم لـ LockedIn')))}
             </motion.h1>
             <p className="text-gray-400 mt-2 text-sm text-balance">
-              {forgotPasswordStep ? (resetVerificationStep ? "Enter the 6-digit code sent to your email and your new password" : "Enter your email to receive a password reset code") : (isLogin ? "Enter your credentials to access your dashboard" : (verificationStep ? "Enter the 6-digit code sent to your email" : "Create an account to unlock your full potential"))}
+              {forgotPasswordStep ? (resetVerificationStep ? say('Write the 6 numbers we sent to your email, and a new password', 'اكتب الـ6 أرقام اللي بعتناهم على إيميلك، وباسورد جديد') : say('Write your email, and we will send you a code', 'اكتب إيميلك وهنبعتلك كود')) : (isLogin ? say('Sign in to go back to studying', 'ادخل وكمّل مذاكرتك') : (verificationStep ? say('Write the 6 numbers we sent to your email', 'اكتب الـ6 أرقام اللي بعتناهم على إيميلك') : say('Make an account and start studying', 'اعمل حساب وابدأ مذاكرة')))}
             </p>
           </div>
 
@@ -270,14 +271,14 @@ export default function AuthPage() {
                   className="space-y-4"
                 >
                   <div className="space-y-2">
-                    <Label htmlFor="email" className="text-gray-300">Email Address</Label>
+                    <Label htmlFor="email" className="text-gray-300">{say('Email', 'الإيميل')}</Label>
                     <div className="relative group">
-                      <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 group-focus-within:text-purple-400 transition-colors w-5 h-5" />
+                      <Mail className="absolute start-3 top-1/2 -translate-y-1/2 text-gray-500 group-focus-within:text-purple-400 transition-colors w-5 h-5" />
                       <Input
                         id="email"
                         type="email"
                         placeholder="you@example.com"
-                        className="pl-11 bg-white/5 border-border text-white focus:border-purple-500 focus:ring-purple-500/20 transition-all h-12"
+                        className="ps-11 bg-white/5 border-border text-white focus:border-purple-500 focus:ring-purple-500/20 transition-all h-12"
                         value={formData.email}
                         onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                         required
@@ -289,13 +290,13 @@ export default function AuthPage() {
                   {resetVerificationStep && (
                     <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} className="space-y-5 pt-2">
                       <div className="space-y-2">
-                        <Label htmlFor="reset-code" className="text-gray-300">6-Digit Reset Code</Label>
+                        <Label htmlFor="reset-code" className="text-gray-300">{say('Code (6 numbers)', 'الكود (6 أرقام)')}</Label>
                         <div className="relative">
-                          <CheckCircle2 className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 w-5 h-5" />
+                          <CheckCircle2 className="absolute start-3 top-1/2 -translate-y-1/2 text-gray-500 w-5 h-5" />
                           <Input
                             id="reset-code"
                             placeholder="• • • • • •"
-                            className="pl-11 bg-white/5 border-border text-white focus:border-pink-500 focus:ring-pink-500/20 transition-all h-14 text-2xl tracking-[0.5em] text-center font-bold font-mono"
+                            className="ps-11 bg-white/5 border-border text-white focus:border-pink-500 focus:ring-pink-500/20 transition-all h-14 text-2xl text-center font-bold font-mono"
                             value={verificationCode}
                             onChange={(e) => setVerificationCode(e.target.value.replace(/[^0-9]/g, ''))}
                             required
@@ -305,14 +306,14 @@ export default function AuthPage() {
                       </div>
                       
                       <div className="space-y-2">
-                        <Label htmlFor="new-password" className="text-gray-300">New Password</Label>
+                        <Label htmlFor="new-password" className="text-gray-300">{say('New password', 'الباسورد الجديد')}</Label>
                         <div className="relative group">
-                          <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 group-focus-within:text-purple-400 transition-colors w-5 h-5" />
+                          <Lock className="absolute start-3 top-1/2 -translate-y-1/2 text-gray-500 group-focus-within:text-purple-400 transition-colors w-5 h-5" />
                           <Input
                             id="new-password"
                             type={showPassword ? "text" : "password"}
                             placeholder="••••••••"
-                            className="pl-11 pr-11 bg-white/5 border-border text-white focus:border-purple-500 focus:ring-purple-500/20 transition-all h-12"
+                            className="ps-11 pe-11 bg-white/5 border-border text-white focus:border-purple-500 focus:ring-purple-500/20 transition-all h-12"
                             value={formData.password}
                             onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                             required
@@ -322,7 +323,7 @@ export default function AuthPage() {
                             onPointerDown={() => setShowPassword(true)}
                             onPointerUp={() => setShowPassword(false)}
                             onPointerLeave={() => setShowPassword(false)}
-                            className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white transition-colors"
+                            className="absolute end-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white transition-colors"
                           >
                             {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                           </button>
@@ -330,14 +331,14 @@ export default function AuthPage() {
                       </div>
 
                       <div className="space-y-2">
-                        <Label htmlFor="confirm-new-password" className="text-gray-300">Confirm New Password</Label>
+                        <Label htmlFor="confirm-new-password" className="text-gray-300">{say('New password again', 'الباسورد الجديد تاني')}</Label>
                         <div className="relative group">
-                          <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 group-focus-within:text-purple-400 transition-colors w-5 h-5" />
+                          <Lock className="absolute start-3 top-1/2 -translate-y-1/2 text-gray-500 group-focus-within:text-purple-400 transition-colors w-5 h-5" />
                           <Input
                             id="confirm-new-password"
                             type={showConfirmPassword ? "text" : "password"}
                             placeholder="••••••••"
-                            className="pl-11 pr-11 bg-white/5 border-border text-white focus:border-purple-500 focus:ring-purple-500/20 transition-all h-12"
+                            className="ps-11 pe-11 bg-white/5 border-border text-white focus:border-purple-500 focus:ring-purple-500/20 transition-all h-12"
                             value={formData.confirmPassword}
                             onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
                             required
@@ -355,12 +356,12 @@ export default function AuthPage() {
                   className="space-y-6"
                 >
                   <div className="space-y-3">
-                    <Label htmlFor="code" className="text-gray-300 text-center block">Enter 6-Digit PIN</Label>
+                    <Label htmlFor="code" className="text-gray-300 text-center block">{say('Code (6 numbers)', 'الكود (6 أرقام)')}</Label>
                     <div className="relative flex justify-center">
                       <Input
                         id="code"
                         placeholder="• • • • • •"
-                        className="bg-white/5 border-white/20 text-white focus:border-purple-400 focus:ring-purple-400/30 transition-all h-16 w-full max-w-[280px] text-3xl tracking-[0.5em] text-center shadow-inner rounded-xl font-bold font-mono"
+                        className="bg-white/5 border-white/20 text-white focus:border-purple-400 focus:ring-purple-400/30 transition-all h-16 w-full max-w-[280px] text-3xl text-center shadow-inner rounded-xl font-bold font-mono"
                         value={verificationCode}
                         onChange={(e) => setVerificationCode(e.target.value.replace(/[^0-9]/g, ''))}
                         required
@@ -375,7 +376,7 @@ export default function AuthPage() {
                       className="text-xs text-purple-400 hover:text-purple-300 transition-colors"
                       disabled={sendCodeMutation.isPending}
                     >
-                      Didn't receive a code? Resend
+                      {say('No code? Send it again', 'الكود ماوصلش؟ ابعته تاني')}
                     </button>
                   </div>
                 </motion.div>
@@ -388,13 +389,13 @@ export default function AuthPage() {
                 >
                   {!isLogin && (
                     <div className="space-y-2">
-                      <Label htmlFor="name" className="text-gray-300">Nickname</Label>
+                      <Label htmlFor="name" className="text-gray-300">{say('Nickname', 'اسم الشهرة')}</Label>
                       <div className="relative group">
-                        <User className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 group-focus-within:text-purple-400 transition-colors w-5 h-5" />
+                        <User className="absolute start-3 top-1/2 -translate-y-1/2 text-gray-500 group-focus-within:text-purple-400 transition-colors w-5 h-5" />
                         <Input
                           id="name"
                           placeholder="CoolOctopus99"
-                          className="pl-11 bg-white/5 border-border text-white focus:border-purple-500 focus:ring-purple-500/20 transition-all h-12"
+                          className="ps-11 bg-white/5 border-border text-white focus:border-purple-500 focus:ring-purple-500/20 transition-all h-12"
                           value={formData.name}
                           onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                           required={!isLogin}
@@ -404,14 +405,14 @@ export default function AuthPage() {
                   )}
 
                   <div className="space-y-2">
-                    <Label htmlFor="email" className="text-gray-300">Email Address</Label>
+                    <Label htmlFor="email" className="text-gray-300">{say('Email', 'الإيميل')}</Label>
                     <div className="relative group">
-                      <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 group-focus-within:text-purple-400 transition-colors w-5 h-5" />
+                      <Mail className="absolute start-3 top-1/2 -translate-y-1/2 text-gray-500 group-focus-within:text-purple-400 transition-colors w-5 h-5" />
                       <Input
                         id="email"
                         type="email"
                         placeholder="you@example.com"
-                        className="pl-11 bg-white/5 border-border text-white focus:border-purple-500 focus:ring-purple-500/20 transition-all h-12"
+                        className="ps-11 bg-white/5 border-border text-white focus:border-purple-500 focus:ring-purple-500/20 transition-all h-12"
                         value={formData.email}
                         onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                         required
@@ -421,16 +422,16 @@ export default function AuthPage() {
 
                   <div className="space-y-2">
                     <div className="flex justify-between items-center">
-                      <Label htmlFor="password" className="text-gray-300">Password</Label>
-                      {isLogin && <button type="button" onClick={handleForgotPassword} className="text-xs text-purple-400 hover:text-purple-300 transition-colors">Forgot password?</button>}
+                      <Label htmlFor="password" className="text-gray-300">{say('Password', 'الباسورد')}</Label>
+                      {isLogin && <button type="button" onClick={handleForgotPassword} className="text-xs text-purple-400 hover:text-purple-300 transition-colors">{say('Forgot password?', 'نسيت الباسورد؟')}</button>}
                     </div>
                     <div className="relative group">
-                      <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 group-focus-within:text-purple-400 transition-colors w-5 h-5" />
+                      <Lock className="absolute start-3 top-1/2 -translate-y-1/2 text-gray-500 group-focus-within:text-purple-400 transition-colors w-5 h-5" />
                       <Input
                         id="password"
                         type={showPassword ? "text" : "password"}
                         placeholder="••••••••"
-                        className="pl-11 pr-11 bg-white/5 border-border text-white focus:border-purple-500 focus:ring-purple-500/20 transition-all h-12"
+                        className="ps-11 pe-11 bg-white/5 border-border text-white focus:border-purple-500 focus:ring-purple-500/20 transition-all h-12"
                         value={formData.password}
                         onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                         required
@@ -440,7 +441,7 @@ export default function AuthPage() {
                         onPointerDown={() => setShowPassword(true)}
                         onPointerUp={() => setShowPassword(false)}
                         onPointerLeave={() => setShowPassword(false)}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white transition-colors"
+                        className="absolute end-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white transition-colors"
                       >
                         {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                       </button>
@@ -449,14 +450,14 @@ export default function AuthPage() {
 
                   {!isLogin && (
                     <div className="space-y-2">
-                      <Label htmlFor="confirmPassword" className="text-gray-300">Confirm Password</Label>
+                      <Label htmlFor="confirmPassword" className="text-gray-300">{say('Password again', 'الباسورد تاني')}</Label>
                       <div className="relative group">
-                        <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 group-focus-within:text-purple-400 transition-colors w-5 h-5" />
+                        <Lock className="absolute start-3 top-1/2 -translate-y-1/2 text-gray-500 group-focus-within:text-purple-400 transition-colors w-5 h-5" />
                         <Input
                           id="confirmPassword"
                           type={showConfirmPassword ? "text" : "password"}
                           placeholder="••••••••"
-                          className="pl-11 pr-11 bg-white/5 border-border text-white focus:border-purple-500 focus:ring-purple-500/20 transition-all h-12"
+                          className="ps-11 pe-11 bg-white/5 border-border text-white focus:border-purple-500 focus:ring-purple-500/20 transition-all h-12"
                           value={formData.confirmPassword}
                           onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
                           required={!isLogin}
@@ -466,7 +467,7 @@ export default function AuthPage() {
                           onPointerDown={() => setShowConfirmPassword(true)}
                           onPointerUp={() => setShowConfirmPassword(false)}
                           onPointerLeave={() => setShowConfirmPassword(false)}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white transition-colors"
+                          className="absolute end-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white transition-colors"
                         >
                           {showConfirmPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                         </button>
@@ -482,14 +483,14 @@ export default function AuthPage() {
               className="w-full h-12 bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-500 hover:to-blue-500 text-white font-medium rounded-xl shadow-lg shadow-purple-600/25 transition-all mt-6 text-base"
               disabled={isPending}
             >
-              {isPending ? <Loader2 className="w-5 h-5 animate-spin" /> : (forgotPasswordStep ? (resetVerificationStep ? "Apply New Password" : "Send Reset Code") : (verificationStep ? "Verify & Join" : (isLogin ? "Sign In" : "Sign Up")))}
+              {isPending ? <Loader2 className="w-5 h-5 animate-spin" /> : (forgotPasswordStep ? (resetVerificationStep ? say('Save new password', 'احفظ الباسورد الجديد') : say('Send the code', 'ابعت الكود')) : (verificationStep ? say('Check and join', 'أكّد وادخل') : (isLogin ? say('Sign in', 'دخول') : say('Sign up', 'حساب جديد'))))}
             </Button>
           </form>
 
           {(!verificationStep && !forgotPasswordStep) && (
             <>
               <div className="mt-8 flex items-center gap-4 before:flex-1 before:h-px before:bg-white/10 after:flex-1 after:h-px after:bg-white/10">
-                <span className="text-xs text-gray-500 uppercase tracking-widest font-semibold">Or</span>
+                <span className="text-xs text-gray-500 font-semibold">{say('or', 'أو')}</span>
               </div>
 
               <div className="mt-6">
@@ -505,7 +506,7 @@ export default function AuthPage() {
                 <path fillRule="evenodd" clipRule="evenodd" d="M5.27 14.26a7.22 7.22 0 0 1-.37-2.26c0-.79.14-1.55.37-2.26V6.64H1.29a11.99 11.99 0 0 0 0 10.72l3.98-3.1Z" fill="#FBBC05"/>
                 <path fillRule="evenodd" clipRule="evenodd" d="M12 4.78c1.76 0 3.34.6 4.58 1.8l3.43-3.43C17.96 1.19 15.24 0 12 0 7.39 0 3.39 2.65 1.29 6.64l3.98 3.1c.95-2.85 3.6-4.96 6.73-4.96Z" fill="#EA4335"/>
               </svg>
-              <span>Continue with Google</span>
+              <span>{say('Continue with Google', 'كمّل بجوجل')}</span>
               </Button>
               <Button
                 type="button"
@@ -525,7 +526,7 @@ export default function AuthPage() {
 
           <div className="mt-8 text-center">
             <p className="text-sm text-gray-400">
-              {forgotPasswordStep ? "Remembered your password?" : (isLogin ? "Don't have an account?" : "Already have an account?")}
+              {forgotPasswordStep ? say('Do you know your password now?', 'افتكرت الباسورد؟') : (isLogin ? say('No account yet?', 'ماعندكش حساب؟') : say('Do you have an account?', 'عندك حساب؟'))}
               <button
                 type="button"
                 onClick={() => {
@@ -540,9 +541,9 @@ export default function AuthPage() {
                   setFormData({ name: "", email: "", password: "", confirmPassword: "" });
                   setVerificationCode("");
                 }}
-                className="ml-2 text-purple-400 font-medium hover:text-purple-300 transition-colors underline-offset-4 hover:underline focus:outline-none"
+                className="ms-2 text-purple-400 font-medium hover:text-purple-300 transition-colors underline-offset-4 hover:underline focus:outline-none"
               >
-                {forgotPasswordStep ? "Back to sign in" : (isLogin ? "Create one" : "Sign in instead")}
+                {forgotPasswordStep ? say('Back to sign in', 'ارجع للدخول') : (isLogin ? say('Make one', 'اعمل واحد') : say('Sign in', 'ادخل'))}
               </button>
             </p>
             {!isCodeSent && (

@@ -1,20 +1,31 @@
-@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap');
+@import '@fontsource-variable/alexandria';
 @import "tailwindcss";
 @import "tw-animate-css";
 
 @custom-variant dark (&:is(.dark *));
 
-html {
-  font-family: 'Inter', 'Poppins', sans-serif;
-}
-
 h1, h2, h3, h4, h5, h6 {
-  font-family: 'Poppins', sans-serif;
   font-weight: 700;
   text-wrap: balance;
 }
 
+/* Arabic letters join and have parts above and below the line, so they need more height and no spacing */
+:lang(ar) {
+  letter-spacing: 0 !important;
+}
+
+:lang(ar) :is(h1, h2, h3, h4) {
+  line-height: 1.4;
+}
+
 @theme inline {
+  /* One typeface for English, Arabic and numbers, the same as on the landing page */
+  --font-sans: 'Alexandria Variable', 'Segoe UI', Tahoma, sans-serif;
+  --font-mono: 'Alexandria Variable', 'Segoe UI', Tahoma, sans-serif;
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.5;
+  --text-sm--line-height: 1.6;
+  --text-base--line-height: 1.65;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -191,6 +202,15 @@ html {
   }
 }
 
+@layer base {
+  body {
+    line-height: 1.6;
+  }
+  .font-mono {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
 @layer components {
   /**
    * Custom container utility that centers content and adds responsive padding.
@@ -300,4 +320,8 @@ html {
       box-shadow: 0 0 40px rgba(153, 69, 206, 0.6);
     }
   }
+}
+/* Pop-up messages use the same font as the rest of the site. */
+[data-sonner-toaster] {
+  font-family: var(--font-sans);
 }

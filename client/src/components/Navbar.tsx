@@ -78,7 +78,7 @@ export default function Navbar() {
             alt=""
             className="w-11 sm:w-[52px] h-auto dark:brightness-125 drop-shadow-[0_0_10px_rgba(147,51,234,0.55)]"
           />
-          <span className="max-[349px]:sr-only text-lg font-extrabold tracking-tight bg-gradient-to-r from-purple-600 to-indigo-600 dark:from-purple-300 dark:to-indigo-300 bg-clip-text text-transparent">
+          <span className="max-[349px]:sr-only text-lg font-extrabold bg-gradient-to-r from-purple-600 to-indigo-600 dark:from-purple-300 dark:to-indigo-300 bg-clip-text text-transparent">
             LOCKEDIN
           </span>
         </button>
@@ -139,7 +139,7 @@ export default function Navbar() {
               >
                 <Bell className="w-5 h-5" />
                 {!!unreadCount && (
-                  <span className="absolute top-2 right-2 w-2 h-2 bg-pink-500 rounded-full shadow-[0_0_10px_rgba(236,72,153,0.8)]" />
+                  <span className="absolute top-2 end-2 w-2 h-2 bg-pink-500 rounded-full shadow-[0_0_10px_rgba(236,72,153,0.8)]" />
                 )}
               </button>
               <button

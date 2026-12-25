@@ -2,13 +2,14 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import { Lock, Sparkles, Zap, Shield, Flame } from 'lucide-react';
+import { say } from "@/contexts/LanguageContext";
 
 export const AVATAR_FRAMES = [
-  { id: 'none', name: 'Original', color: 'border-transparent' },
-  { id: 'octopus', name: 'ZED Octopus', color: 'border-purple-500', glow: 'shadow-[0_0_20px_rgba(168,85,247,0.5)]', icon: '🐙' },
-  { id: 'lockedin', name: 'LOCKEDIN Elite', color: 'border-cyan-400', glow: 'shadow-[0_0_20px_rgba(34,211,238,0.5)]', icon: '🔒' },
-  { id: 'golden', name: 'Golden Mind', color: 'border-amber-400', glow: 'shadow-[0_0_20px_rgba(251,191,36,0.5)]', icon: '✨' },
-  { id: 'neon', name: 'Neon Focus', color: 'border-pink-500', glow: 'shadow-[0_0_20px_rgba(236,72,153,0.5)]', icon: '🔥' },
+  { id: 'none', name: () => say('No frame', 'من غير إطار'), color: 'border-transparent' },
+  { id: 'octopus', name: () => say('Octopus', 'الأخطبوط'), color: 'border-purple-500', glow: 'shadow-[0_0_20px_rgba(168,85,247,0.5)]', icon: '🐙' },
+  { id: 'lockedin', name: () => say('LockedIn', 'LockedIn'), color: 'border-cyan-400', glow: 'shadow-[0_0_20px_rgba(34,211,238,0.5)]', icon: '🔒' },
+  { id: 'golden', name: () => say('Gold', 'دهبي'), color: 'border-amber-400', glow: 'shadow-[0_0_20px_rgba(251,191,36,0.5)]', icon: '✨' },
+  { id: 'neon', name: () => say('Neon', 'نيون'), color: 'border-pink-500', glow: 'shadow-[0_0_20px_rgba(236,72,153,0.5)]', icon: '🔥' },
 ];
 
 export const STATUS_PRESETS = [
@@ -51,7 +52,7 @@ export const AvatarWithFrame: React.FC<AvatarWithFrameProps> = ({ src, username,
         frame.glow
       )}>
           {frame.icon && (
-              <div className="absolute -top-2 -right-2 bg-background border border-border rounded-full w-8 h-8 flex items-center justify-center text-sm shadow-xl">
+              <div className="absolute -top-2 -end-2 bg-background border border-border rounded-full w-8 h-8 flex items-center justify-center text-sm shadow-xl">
                   {frame.icon}
               </div>
           )}
@@ -62,7 +63,7 @@ export const AvatarWithFrame: React.FC<AvatarWithFrameProps> = ({ src, username,
         {src ? (
           <img src={src} alt={username} className="w-full h-full object-cover" />
         ) : (
-          <div className="w-full h-full flex items-center justify-center text-foreground/20 font-black uppercase text-2xl">
+          <div className="w-full h-full flex items-center justify-center text-foreground/60 font-extrabold text-2xl">
             {username?.[0] || '?'}
           </div>
         )}
@@ -75,7 +76,7 @@ export const StatusBadge: React.FC<{ status: string }> = ({ status }) => {
     return (
         <div className="px-4 py-2 rounded-2xl bg-white/5 border border-border backdrop-blur-md flex items-center gap-3 group hover:border-purple-500/50 transition-all cursor-default">
             <div className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_8px_rgba(52,211,153,0.5)]" />
-            <span className="text-xs font-bold text-foreground/60 group-hover:text-white transition-colors">{status}</span>
+            <span className="text-xs font-bold text-foreground/75 group-hover:text-white transition-colors">{status}</span>
         </div>
     );
 };

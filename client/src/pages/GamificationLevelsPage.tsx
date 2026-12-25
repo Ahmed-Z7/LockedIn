@@ -5,18 +5,19 @@ import { trpc } from '@/lib/trpc';
 import { Button } from '@/components/ui/button';
 import { Trophy, Lock, Rocket, Target, Brain, Shield, Zap, Star, ChevronRight, CheckCircle2, Binary, Waves, Cpu, Database, Crown, Flame, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
+import { useLanguage, say } from "@/contexts/LanguageContext";
 
 const LEVEL_NAMES = [
-    "Deep Origin",
-    "Neural Spark",
-    "Logic Layer",
-    "Flow State",
-    "Core Processor",
-    "Data Architect",
-    "System Master",
-    "Peak Focus",
-    "Ultra Instinct",
-    "Transcendent Scholar"
+    () => say('First step', 'أول خطوة'),
+    () => say('New idea', 'فكرة جديدة'),
+    () => say('Think', 'فكّر'),
+    () => say('Full focus', 'تركيز كامل'),
+    () => say('Half way', 'نص الطريق'),
+    () => say('Builder', 'بنّاء'),
+    () => say('Strong', 'جامد'),
+    () => say('Top focus', 'أعلى تركيز'),
+    () => say('Almost there', 'قربت توصل'),
+    () => say('Champion', 'البطل')
 ];
 
 const LEVEL_ICONS = [
@@ -32,6 +33,7 @@ export interface GamificationProps {
 }
 
 export default function GamificationLevelsPage({ embedded, onClose }: GamificationProps = {}) {
+    const { say } = useLanguage();
     const [location, setLocation] = useLocation();
     const { data: sessions, isLoading, refetch } = trpc.study.getSchedule.useQuery();
     const savePlanMutation = trpc.study.savePlan.useMutation();
@@ -62,23 +64,23 @@ export default function GamificationLevelsPage({ embedded, onClose }: Gamificati
     const overallProgress = sessions? (sessions.filter(s => s.completed === 1).length / sessions.length) * 100 : 0;
 
     return (
-        <div className="min-h-screen pt-24 sm:pt-28 pb-12 px-4 bg-[#000d1a] text-white relative overflow-hidden">
+        <div className="dark min-h-screen pt-24 sm:pt-28 pb-12 px-4 bg-[#000d1a] text-foreground relative overflow-hidden">
             {/* Background Effects */}
-            <div className="absolute top-0 left-0 w-full h-full bg-[radial-gradient(circle_at_50%_50%,rgba(75,0,130,0.2),transparent_70%)] pointer-events-none" />
+            <div className="absolute top-0 start-0 w-full h-full bg-[radial-gradient(circle_at_50%_50%,rgba(75,0,130,0.2),transparent_70%)] pointer-events-none" />
             
             <div className="max-w-6xl mx-auto relative z-10">
                 <header className="text-center mb-12">
                     <motion.h1 
                         initial={{ opacity: 0, y: -20 }}
                         animate={{ opacity: 1, y: 0 }}
-                        className="text-4xl md:text-6xl font-black mb-4 bg-gradient-to-r from-cyan-400 via-purple-400 to-indigo-400 bg-clip-text text-transparent italic tracking-tighter"
+                        className="text-4xl md:text-6xl font-extrabold mb-4 bg-gradient-to-r from-cyan-400 via-purple-400 to-indigo-400 bg-clip-text text-transparent "
                     >
-                        NEURAL ASCENSION MAP
+                        {say('Your level map', 'خريطة المستويات')}
                     </motion.h1>
                     <div className="flex items-center justify-center gap-4 mb-8">
                         <div className="bg-white/5 backdrop-blur-md border border-border px-6 py-2 rounded-full flex items-center gap-3">
                             <Star className="text-yellow-400 w-5 h-5 fill-yellow-400" />
-                            <span className="font-bold">{Math.round(overallProgress)}% SYNCED</span>
+                            <span className="font-bold">{Math.round(overallProgress)}{say('% done', '% خلصت')}</span>
                         </div>
                     </div>
 
@@ -114,7 +116,7 @@ export default function GamificationLevelsPage({ embedded, onClose }: Gamificati
                                 `}>
                                     {/* Level Number Badge */}
                                     <div className={`
-                                        absolute -top-3 -right-3 w-10 h-10 rounded-full flex items-center justify-center font-black text-sm border-2
+                                        absolute -top-3 -end-3 w-10 h-10 rounded-full flex items-center justify-center font-extrabold text-sm border-2
                                         ${level.status === 'completed' ? 'bg-yellow-500 border-yellow-300 text-black' : 'bg-slate-800 border-white/20 text-white'}
                                     `}>
                                         {level.id}
@@ -127,23 +129,23 @@ export default function GamificationLevelsPage({ embedded, onClose }: Gamificati
                                         <Icon size={32} />
                                     </div>
 
-                                    <h3 className="text-xl font-black text-center tracking-tighter uppercase italic">{level.title}</h3>
+                                    <h3 className="text-xl font-extrabold text-center ">{level.title()}</h3>
                                     
                                     <div className="flex flex-col gap-2 w-full mt-auto">
                                         {level.status === 'locked' ? (
                                             <div className="flex items-center justify-center gap-2 text-slate-500 text-sm font-bold">
-                                                <Lock size={14} /> LOCKED
+                                                <Lock size={14} /> {say('Locked', 'مقفول')}
                                             </div>
                                         ) : level.status === 'completed' ? (
                                             <div className="flex items-center justify-center gap-2 text-yellow-400 text-sm font-bold">
-                                                <CheckCircle2 size={16} /> MASTERED
+                                                <CheckCircle2 size={16} /> {say('Done', 'خلص')}
                                             </div>
                                         ) : (
                                             <Button 
                                                 onClick={() => setLocation(`/schedule`)}
-                                                className="w-full bg-cyan-600 hover:bg-cyan-500 text-white font-black italic skew-x-[-10deg] transition-all"
+                                                className="w-full bg-cyan-600 hover:bg-cyan-500 text-white font-extrabold skew-x-[-10deg] transition-all"
                                             >
-                                                START QUEST
+                                                {say('Start', 'ابدأ')}
                                             </Button>
                                         )}
                                     </div>
@@ -161,7 +163,7 @@ export default function GamificationLevelsPage({ embedded, onClose }: Gamificati
                                 
                                 {/* Connector line for path (visual only) */}
                                 {idx < 9 && (
-                                    <div className="hidden lg:block absolute top-1/2 -right-4 w-4 h-0.5 bg-white/10" />
+                                    <div className="hidden lg:block absolute top-1/2 -end-4 w-4 h-0.5 bg-white/10" />
                                 )}
                             </motion.div>
                         );
@@ -173,9 +175,9 @@ export default function GamificationLevelsPage({ embedded, onClose }: Gamificati
                         <Button 
                             variant="outline" 
                             onClick={() => setLocation('/schedule')}
-                            className="bg-transparent border-border text-white/50 hover:text-white"
+                            className="bg-transparent border-border text-white/75 hover:text-white"
                         >
-                            Back to Schedule View
+                            {say('Back to the schedule', 'ارجع للجدول')}
                         </Button>
                     </div>
                 )}
@@ -198,7 +200,7 @@ export default function GamificationLevelsPage({ embedded, onClose }: Gamificati
                         >
                             <img 
                                 src="/images/octopus/octopus_main.png" 
-                                alt="Octopus Celebration" 
+                                alt={say('A happy octopus', 'أخطبوط فرحان')} 
                                 className="w-full drop-shadow-[0_0_50px_rgba(168,85,247,0.5)]"
                                 onError={(e) => {
                                     // Fallback if image copy failed
@@ -235,18 +237,18 @@ export default function GamificationLevelsPage({ embedded, onClose }: Gamificati
                             initial={{ y: 20, opacity: 0 }} 
                             animate={{ y: 0, opacity: 1 }} 
                             transition={{ delay: 0.3 }}
-                            className="text-5xl font-black mb-4 tracking-tighter uppercase italic"
+                            className="text-5xl font-extrabold mb-4 "
                         >
-                            <span className="text-cyan-400">LEVEL</span> <span className="text-purple-400">COMPLETE!</span>
+                            <span className="text-cyan-400">{say('Level', 'مستوى')}</span> <span className="text-purple-400">{say('done!', 'خلص!')}</span>
                         </motion.h2>
                         
                         <motion.p 
                             initial={{ y: 20, opacity: 0 }} 
                             animate={{ y: 0, opacity: 1 }} 
                             transition={{ delay: 0.5 }}
-                            className="text-foreground/60 text-xl mb-8 max-w-md mx-auto"
+                            className="text-foreground/75 text-xl mb-8 max-w-md mx-auto"
                         >
-                            Your neural network is evolving. The Octopus is pleased with your progress.
+                            {say('You are getting better. The octopus is proud of you!', 'إنت بتتحسن. الأخطبوط فخور بيك!')}
                         </motion.p>
 
                         <motion.div
@@ -256,9 +258,9 @@ export default function GamificationLevelsPage({ embedded, onClose }: Gamificati
                         >
                             <Button 
                                 onClick={() => setShowOctopus(false)}
-                                className="px-12 py-8 text-xl font-black bg-gradient-to-r from-cyan-500 to-purple-600 rounded-2xl shadow-[0_0_30px_rgba(168,85,247,0.4)]"
+                                className="px-12 py-8 text-xl font-extrabold bg-gradient-to-r from-cyan-500 to-purple-600 rounded-2xl shadow-[0_0_30px_rgba(168,85,247,0.4)]"
                             >
-                                CONTINUE ASCENSION
+                                {say('Continue', 'كمّل')}
                             </Button>
                         </motion.div>
                     </motion.div>

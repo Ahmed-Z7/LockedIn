@@ -71,6 +71,7 @@ function getZEDSystemPrompt(params: {
   - STYLE: Engaging, detailed, and extremely helpful. Do NOT use one-liners. Explain concepts deeply.
   - TONE: ${tone === 'strict' ? 'Firm, demanding, and highly disciplined.' : tone === 'scientific' ? 'Scientific terms, focus on neuro-efficiency.' : 'Supportive, funny, and energetic.'}
   - LANGUAGE: ${language === 'ar-eg' ? 'Egyptian Arabic (Ammiya). Use slang like "باشا", "يا وحش", "روقان".' : language === 'english' ? 'English only.' : 'Mix of Egyptian Arabic and English.'}
+  - EASY WORDS: Many students are not strong in English. Write English at level A2 to B1: short sentences and common words. Explain any hard study term in a few easy words.
   - CONTEXT: Today is ${new Date().toISOString()}.
   
   USER STATS: ${userStats || "No stats available."}
@@ -627,7 +628,7 @@ ${material}` },
             ],
           });
           const actions = result.actions || [];
-          const friendlyMessage = result.response || result.friendlyMessage || "Processed! 🔒";
+          const friendlyMessage = result.response || result.friendlyMessage || "Done.";
 
           for (const action of actions) {
             if (action.action === "update") {
@@ -652,7 +653,7 @@ ${material}` },
           return { response: friendlyMessage };
         } catch (error: any) {
           console.error("[AI Schedule Adjustment Error]:", error?.message);
-          return { response: "I had trouble adjusting your schedule. 😓" };
+          return { response: "I couldn't change your schedule. Please try again." };
         }
       }),
   }),
@@ -665,7 +666,7 @@ ${material}` },
     createConversation: protectedProcedure.mutation(async ({ ctx }) => {
       const [conversation] = await db.insert(aiConversations).values({ 
         userId: ctx.user.id, 
-        title: "New Neural Thread" 
+        title: "New chat" 
       }).returning();
       return conversation;
     }),
@@ -729,7 +730,7 @@ ${material}` },
           });
 
           const content = response.choices[0]?.message?.content || "";
-          let aiResponse = "Neural link stable. 🔒";
+          let aiResponse = "Done.";
           let actions: any[] = [];
           let newKnowledge: any[] = [];
 
@@ -778,14 +779,14 @@ ${material}` },
             if (latestConv) {
               conversationId = latestConv.id;
             } else {
-              const [newConv] = await db.insert(aiConversations).values({ userId: ctx.user.id, title: "Initial Link" }).returning();
+              const [newConv] = await db.insert(aiConversations).values({ userId: ctx.user.id, title: "New chat" }).returning();
               conversationId = newConv.id;
             }
           }
 
           // Generate Title if it's the first message or generic title
           const [conv] = await db.select().from(aiConversations).where(eq(aiConversations.id, conversationId!)).limit(1);
-          if (conv && (conv.title === "New Neural Thread" || conv.title === "Initial Link")) {
+          if (conv && ["New chat", "New Neural Thread", "Initial Link"].includes(conv.title)) {
             const newTitle = input.message.replace(/\s+/g, " ").trim().substring(0, 40) || "New chat";
             await db.update(aiConversations).set({ title: newTitle }).where(eq(aiConversations.id, conversationId!));
           }
@@ -836,7 +837,7 @@ ${material}` },
           };
         } catch (error: any) {
           console.error("AI CHAT ERROR:", error);
-          return { response: "Neural pulse erratic. Try again.", actionsCount: 0 };
+          return { response: "I couldn't answer. Please try again.", actionsCount: 0 };
         }
       }),
     getHistory: protectedProcedure.input(z.object({ conversationId: z.number().optional() })).query(async ({ ctx, input }) => {
