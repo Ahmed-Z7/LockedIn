@@ -1,0 +1,12 @@
+import { launch, watch } from './lib.mjs';
+const b=await launch(); const c0=await b.newContext({viewport:{width:1366,height:768}}), c1=await b.newContext({viewport:{width:390,height:844}});
+await Promise.all([[c0,'x'],[c1,'y']].map(async([c,t])=>{const p=await c.newPage(); watch(p,t); let n=0; const shot=()=>p.screenshot({path:`/tmp/li/${t}-${n++}.jpg`,type:'jpeg',quality:75});
+await p.goto('http://localhost:4173/study-session/13'); await p.getByText('Pomodoro Technique').click(); await p.waitForTimeout(11000); await shot();
+const tools=p.locator('header .rounded-2xl button'); await tools.nth(1).click(); await p.waitForTimeout(2500); await shot();
+await tools.nth(2).click(); await p.waitForTimeout(2500); await shot();
+await p.getByText('End Session').click(); await p.waitForTimeout(2200); await shot();
+for(const a of ['3 A','The current','3 Ω','Coulomb','Temperature']){await p.getByRole('button',{name:a}).last().click(); await p.waitForTimeout(1000);} await p.waitForTimeout(700); await shot();
+const btn=p.getByRole('button').last(); console.log(t,await btn.innerText()); await btn.click(); await p.waitForTimeout(2500); await shot(); 
+await p.goto('http://localhost:4173/profile'); await p.waitForTimeout(1200); console.log(t,await p.evaluate(()=>JSON.parse(sessionStorage['lockedin-demo']).profile.xp));
+await p.goto('http://localhost:4173/community'); await p.waitForTimeout(1500); await shot();}));
+await b.close();
