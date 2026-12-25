@@ -1,3 +1,5 @@
+import { storable } from "@shared/text";
+
 /** Reads the text of study files in the browser, so large uploads never have to leave the device. */
 
 const PICTURE_TYPES = [".jpg", ".jpeg", ".png", ".webp"];
@@ -16,7 +18,8 @@ const MAX_SCANNED_PAGES = 40;
 const PAGES_PER_REQUEST = 4;
 const REQUESTS_AT_ONCE = 3;
 /** Sharp enough to read small print, and a few hundred KB per page. */
-const SCAN_LONG_SIDE = 1600;
+const SCAN_LONG_SIDE = 1400;
+const TRIES = 3;
 
 export type ReadOptions = {
   maxChars?: number;
@@ -40,8 +43,19 @@ export function unsupportedReason(name: string): string | null {
   return `${name} can't be read. Upload a PDF, PPTX, DOCX, TXT or MD file, or a photo.`;
 }
 
+/**
+ * Some PDFs, often Arabic ones, show the right letters but store others, such as "ÇáÎáíÉ" or empty boxes.
+ * Their pages have to be read as pictures.
+ */
+function isGarbled(text: string): boolean {
+  const total = letterCount(text);
+  const boxes = text.match(/[\uE000-\uF8FF\uFFFD\u0001-\u0008\u000E-\u001F]/g)?.length ?? 0;
+  const accented = text.match(/[\u00A1-\u00FF]/g)?.length ?? 0;
+  return boxes > total * 0.1 || accented > total * 0.3;
+}
+
 function toJpeg(canvas: HTMLCanvasElement): string {
-  const url = canvas.toDataURL("image/jpeg", 0.72);
+  const url = canvas.toDataURL("image/jpeg", 0.6);
   return url.slice(url.indexOf(",") + 1);
 }
 
@@ -57,10 +71,14 @@ async function readScans(count: number, getPage: (index: number) => Promise<stri
       const turn = next++;
       const pages: string[] = [];
       for (let i = starts[turn]; i < Math.min(count, starts[turn] + PAGES_PER_REQUEST); i++) pages.push(await getPage(i));
-      try {
-        texts[turn] = await options.readPages(pages);
-      } catch (error) {
-        failure = error;
+      for (let attempt = 1; attempt <= TRIES; attempt++) {
+        try {
+          texts[turn] = await options.readPages(pages);
+          break;
+        } catch (error) {
+          failure = error;
+          if (attempt < TRIES) await new Promise(resolve => setTimeout(resolve, attempt * 2000));
+        }
       }
       done += pages.length;
       options.onProgress?.(`Reading scanned pages: ${done} of ${count}`);
@@ -94,7 +112,7 @@ async function readPdf(file: File, maxChars: number, options: ReadOptions): Prom
     }
 
     // A scan has no text, or only a stamp or page number on each page
-    if (letterCount(text) >= Math.max(40, read * 30)) return text;
+    if (letterCount(text) >= Math.max(40, read * 30) && !isGarbled(text)) return text;
     const scanned = await readScans(Math.min(pdf.numPages, MAX_SCANNED_PAGES), async index => {
       const page = await pdf.getPage(index + 1);
       const size = page.getViewport({ scale: 1 });
@@ -106,7 +124,7 @@ async function readPdf(file: File, maxChars: number, options: ReadOptions): Prom
       page.cleanup();
       return toJpeg(canvas);
     }, options);
-    return letterCount(scanned) > letterCount(text) ? scanned : text;
+    return isGarbled(text) || letterCount(scanned) > letterCount(text) ? scanned || text : text;
   } finally {
     await loading.destroy();
   }
@@ -170,10 +188,10 @@ export async function extractText(file: File, options: ReadOptions): Promise<str
     throw new UnreadableFileError(`${file.name} couldn't be opened. It may be damaged or locked with a password.`);
   }
 
-  // Postgres can't store null characters, which some PDFs contain
-  text = text.replace(/\u0000/g, "").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
+  // Older Arabic fonts store each shape of a letter apart, and "fi" can be one character
+  text = text.replace(/[\uFB00-\uFEFC]+/g, shapes => shapes.normalize("NFKC")).replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
   if (letterCount(text) < 40) {
     throw new UnreadableFileError(`${file.name} has almost no text to read. If it is a photo or a scan, try a clearer one.`);
   }
-  return text.slice(0, maxChars);
+  return storable(text.slice(0, maxChars));
 }

@@ -13,7 +13,7 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
-import { CardsPanel, ExplainPanel, MindmapPanel, NotesPanel, QuizPanel } from "@/components/study/StudyPanels";
+import { CardsPanel, ExplainPanel, MindmapPanel, NotesPanel, QuizPanel, SummaryPanel } from "@/components/study/StudyPanels";
 import { QuizValidation } from "@/components/QuizValidation";
 import { OctopusCelebration } from "@/components/OctopusCelebration";
 import { useDMChat } from "@/components/DMChat";
@@ -980,14 +980,8 @@ export default function StudySessionPage() {
 
                             <div className="space-y-12">
                                 <section className="space-y-6">
-                                    <h2 className="text-2xl font-bold flex items-center gap-3">
-                                        <div className="w-1.5 h-6 bg-purple-500 rounded-full" />
-                                        Fundamentals
-                                    </h2>
                                     {session?.material?.content ? (
-                                        <p className="text-base xl:text-lg leading-relaxed text-foreground/70 font-medium whitespace-pre-wrap wrap-anywhere">
-                                            {session.material.content}
-                                        </p>
+                                        <SummaryPanel sessionId={sessionId} original={session.material.content} />
                                     ) : topicExpandedContent ? (
                                         <p className="text-base xl:text-lg leading-relaxed text-foreground/70 font-medium whitespace-pre-wrap wrap-anywhere">
                                             {topicExpandedContent}

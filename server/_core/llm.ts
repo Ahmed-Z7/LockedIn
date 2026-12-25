@@ -41,8 +41,9 @@ class ModelError extends Error {
 
 const MINUTE_MS = 60_000;
 /** One model may take this long, and all of them together this long. Students are waiting. */
-const ATTEMPT_MS = 25_000;
-const TOTAL_MS = 50_000;
+const ATTEMPT_MS = 15_000;
+const PICTURES_ATTEMPT_MS = 30_000;
+const TOTAL_MS = 45_000;
 const DEFAULT_MAX_TOKENS = 4096;
 
 const listFrom = (value: string, fallback: string[]) => {
@@ -178,7 +179,7 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
 
       const askedAt = Date.now();
       try {
-        const content = await askModel(provider, model, params, Math.min(ATTEMPT_MS, left));
+        const content = await askModel(provider, model, params, Math.min(params.images ? PICTURES_ATTEMPT_MS : ATTEMPT_MS, left));
         console.log(`[AI] ${id} answered in ${Date.now() - askedAt}ms`);
         return { choices: [{ message: { role: "assistant", content } }] };
       } catch (error) {

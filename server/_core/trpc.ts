@@ -14,6 +14,11 @@ const t = initTRPC.context<TrpcContext>().create({
       const firstError = Object.values(fieldErrors)[0]?.[0];
       message = firstError || error.cause.issues[0]?.message || shape.message;
     }
+    // A failed query carries everything it tried to save, which belongs in the log and not in the browser
+    if (message.startsWith("Failed query")) {
+      console.error(`[API] ${shape.data.path}:`, error.cause?.cause ?? error.cause);
+      message = "The server couldn't save this. Please try again.";
+    }
     return {
       ...shape,
       message,

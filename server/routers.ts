@@ -21,6 +21,7 @@ import {
   aiConversations, aiChatHistory, friends,
   studyGroupPostLikes, studyGroupPostComments
 } from "../drizzle/schema";
+import { storable } from "@shared/text";
 import { GUEST_LIMIT_MESSAGES, GUEST_LOGIN_METHOD, GUEST_MAX_AI_MESSAGES, isGuest } from "@shared/guest";
 import { canCreateGuest, createGuest, GUEST_SESSION_MS, mergeGuest, removeExpiredGuests, upgradeGuest } from "./guest";
 import { sendVerificationEmail, sendPasswordResetEmail } from "./email";
@@ -86,6 +87,11 @@ function getZEDSystemPrompt(params: {
   
   DO NOT wrap JSON in markdown code blocks. Output raw JSON only.`;
 }
+
+const PLAN_LEVELS = 10;
+
+/** The subject column holds 100 characters. */
+const levelName = (title: string, index: number) => `${storable(title.slice(0, 85))} (Level ${index + 1})`;
 
 async function requireDeck(deckId: number, userId: number) {
   const [deck] = await db.select({ userId: flashCardDecks.userId }).from(flashCardDecks).where(eq(flashCardDecks.id, deckId));
@@ -384,16 +390,15 @@ export const appRouter = router({
 
   // Study Router
   study: router({
-    analyzeMaterial: protectedProcedure
+    /** Saves the upload and its 10 tasks at once, without waiting for the AI. */
+    createPlan: protectedProcedure
       .input(z.object({
-        content: z.string().max(500_000),
-        title: z.string().max(200).optional(),
-        days: z.number().optional(),
-        hoursPerDay: z.number().optional()
+        content: z.string().max(500_000).transform(storable).pipe(z.string().min(1)),
+        title: z.string().max(200).transform(storable),
       }))
       .mutation(async ({ ctx, input }) => {
         // A guest gets one plan, from one file. A plan always has 10 levels.
-        if (isGuest(ctx.user) && (await dbHelpers.getStudySchedule(ctx.user.id)).length >= 10) {
+        if (isGuest(ctx.user) && (await dbHelpers.getStudySchedule(ctx.user.id)).length >= PLAN_LEVELS) {
           throw new TRPCError({ code: "FORBIDDEN", message: GUEST_LIMIT_MESSAGES.upload });
         }
         // Saved so that each session can show its part and build quizzes and cards from it
@@ -403,19 +408,41 @@ export const appRouter = router({
           content: input.content,
           type: "text"
         });
-        const parts = splitMaterial(input.content, 10);
+        await dbHelpers.deleteStudySchedule(ctx.user.id);
+        await dbHelpers.createStudySchedule(splitMaterial(input.content, PLAN_LEVELS).map((part, i) => ({
+          userId: ctx.user.id,
+          materialId,
+          subject: levelName(titleFromText(part) ?? `Part ${i + 1}`, i),
+          scheduledTime: new Date(Date.now() + i * 12 * 3_600_000).toISOString(),
+          duration: 45,
+          priority: "high" as const,
+          difficulty: i < 3 ? "easy" as const : i < 7 ? "medium" as const : "hard" as const,
+          sessionType: "study" as const,
+          completed: 0,
+        })));
+        return { materialId: materialId! };
+      }),
 
+    /** Gives the tasks of a new plan proper names. The plan works without it, so a failure is not an error. */
+    nameTasks: protectedProcedure
+      .input(z.object({ materialId: z.number() }))
+      .mutation(async ({ ctx, input }) => {
+        const saved = await dbHelpers.getStudyMaterialById(input.materialId);
+        if (saved?.userId !== ctx.user.id) throw new TRPCError({ code: "FORBIDDEN" });
+        const plan = (await dbHelpers.getStudySchedule(ctx.user.id)).filter(s => s.materialId === saved.id);
+        const parts = splitMaterial(saved.content || "", PLAN_LEVELS);
+        const isSplit = parts[0] !== parts[1];
+        const material = isSplit
+          ? parts.map((part, i) => `--- PART ${i + 1} ---\n${part.substring(0, 1200)}`).join("\n\n")
+          : parts[0];
         try {
-          const isSplit = parts[0] !== parts[1];
-          const material = isSplit
-            ? parts.map((part, i) => `--- PART ${i + 1} ---\n${part.substring(0, 1200)}`).join("\n\n")
-            : parts[0];
           const data = await invokeJson({
             maxTokens: 2000,
             messages: [
               { role: "system", content: "You plan study sessions for students." },
-              { role: "user", content: `Divide this study material into exactly 10 study tasks that build on each other.
-${isSplit ? "The material is already cut into 10 consecutive parts. Task N covers PART N, and its title names what that part teaches." : "Each title names something different that the material teaches."}
+              { role: "user", content: `Divide this study material into exactly ${PLAN_LEVELS} study tasks that build on each other.
+${isSplit ? `The material is already cut into ${PLAN_LEVELS} consecutive parts. Task N covers PART N, and its title names what that part teaches.` : "Each title names something different that the material teaches."}
+The text was taken from a file, so words may be broken or out of order. Work out what was meant.
 Write the titles in the language of the material, each under 70 characters, without numbers in front. "duration" is minutes, from 20 to 60.
 Answer with this JSON only: {"tasks": [{"title": "...", "difficulty": "easy" | "medium" | "hard", "duration": 45}]}
 
@@ -424,31 +451,20 @@ ${material}` },
           });
           const tasks: any[] = Array.isArray(data.tasks) ? data.tasks : [];
           if (tasks.length === 0) throw new Error("No tasks in the answer");
-
-          return {
-            materialId,
-            namedByAI: true,
-            topics: parts.map((part, i) => {
-              const { title, difficulty, duration } = tasks[i] ?? {};
-              return {
-                title: String(title || titleFromText(part) || `Part ${i + 1}`).substring(0, 85),
-                difficulty: ["easy", "medium", "hard"].includes(difficulty) ? difficulty : "medium",
-                duration: Number.isInteger(duration) && duration > 0 && duration <= 240 ? duration : 45,
-              };
-            }),
-          };
-        } catch (error: any) {
+          await Promise.all(plan.slice(0, PLAN_LEVELS).map(async (session, i) => {
+            const { title, difficulty, duration } = tasks[i] ?? {};
+            if (typeof title !== "string" || !title.trim()) return;
+            // The student may have renamed or finished it in the meantime
+            await db.update(studySchedules).set({
+              subject: levelName(title.trim(), i),
+              ...(["easy", "medium", "hard"].includes(difficulty) && { difficulty }),
+              ...(Number.isInteger(duration) && duration >= 5 && duration <= 240 && { duration }),
+            }).where(and(eq(studySchedules.id, session.id), eq(studySchedules.subject, session.subject)));
+          }));
+          return { named: true };
+        } catch (error) {
           console.error("Naming the study tasks failed:", error);
-          // Without the AI the plan still follows the material, named by how each part starts
-          return {
-            materialId,
-            namedByAI: false,
-            topics: parts.map((part, i) => ({
-              title: titleFromText(part) ?? `Part ${i + 1}`,
-              difficulty: i < 3 ? 'easy' : i < 7 ? 'medium' : 'hard',
-              duration: 45
-            }))
-          };
+          return { named: false };
         }
       }),
 
@@ -476,7 +492,7 @@ ${material}` },
       .input(z.object({
         materialId: z.number().optional(),
         sessions: z.array(z.object({
-          subject: z.string(),
+          subject: z.string().transform(text => storable(text.slice(0, 100))),
           scheduledTime: z.string(),
           duration: z.number(),
           priority: z.enum(['low', 'medium', 'high']),

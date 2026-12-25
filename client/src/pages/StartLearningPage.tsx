@@ -3,11 +3,12 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Upload, File, FileText, CheckCircle2, Loader2, X, FileMinus, HardDrive } from 'lucide-react';
 import { trpc } from '@/lib/trpc';
 import { Button } from '@/components/ui/button';
+import { TRPCClientError } from '@trpc/client';
 import { toast } from 'sonner';
 import { useLocation } from 'wouter';
 import { useAuth } from '@/_core/hooks/useAuth';
 import { showGuestLimit } from '@/components/GuestGate';
-import { GUEST_MAX_FILES, isGuest } from '@shared/guest';
+import { GUEST_LIMIT_MESSAGES, GUEST_MAX_FILES, isGuest } from '@shared/guest';
 import { extractText, unsupportedReason, UnreadableFileError, READABLE_TYPES, MAX_MATERIAL_CHARS } from '@/lib/extractText';
 
 export default function StartLearningPage() {
@@ -21,18 +22,16 @@ export default function StartLearningPage() {
 
     const utils = trpc.useUtils();
     const readPagesMutation = trpc.study.readPages.useMutation();
-    const analyzeMutation = trpc.study.analyzeMaterial.useMutation();
-    const savePlanMutation = trpc.study.savePlan.useMutation({
-        onSuccess: () => {
-            utils.study.getSchedule.invalidate();
-            setLocation('/schedule');
-        }
+    const createPlanMutation = trpc.study.createPlan.useMutation();
+    // Also refreshes the schedule when the names arrive after this page has closed
+    const nameTasksMutation = trpc.study.nameTasks.useMutation({
+        onSuccess: () => utils.study.getSchedule.invalidate(),
     });
 
     const analyzeSteps = [
         'Reading your files',
         'Splitting them into 10 tasks',
-        'Saving your schedule',
+        'Naming your tasks',
     ];
 
     const totalSize = files.reduce((acc, f) => acc + f.size, 0);
@@ -75,6 +74,25 @@ export default function StartLearningPage() {
         setFiles(prev => prev.filter((_, i) => i !== index));
     };
 
+    /** Saves the plan. When the answer gets lost on a weak connection, checks if the plan was saved anyway. */
+    const createPlan = async (upload: { content: string; title: string }) => {
+        const planId = async () => (await utils.study.getSchedule.fetch(undefined, { staleTime: 0 }))
+            .reduce((newest, s) => Math.max(newest, s.materialId ?? 0), 0);
+        const before = await planId();
+        for (let attempt = 1; ; attempt++) {
+            try {
+                return (await createPlanMutation.mutateAsync(upload)).materialId;
+            } catch (error) {
+                const isRefused = error instanceof TRPCClientError && !!error.data;
+                if (isRefused) throw error;
+                await new Promise(resolve => setTimeout(resolve, attempt * 2000));
+                const now = await planId().catch(() => before);
+                if (now > before) return now;
+                if (attempt === 3) throw error;
+            }
+        }
+    };
+
     const handleStartAnalysis = async () => {
         if (files.length === 0) {
             toast.error("Please upload at least one file to process.");
@@ -98,34 +116,31 @@ export default function StartLearningPage() {
             }
 
             setStep(1);
-            setDetail('This usually takes a few seconds');
-            const { topics, materialId, namedByAI } = await analyzeMutation.mutateAsync({
+            setDetail('');
+            const materialId = await createPlan({
                 content: texts.join("\n\n"),
                 title: files.map(f => f.name).join(", ").slice(0, 200),
-                days: 10,
-                hoursPerDay: 1
             });
+            utils.study.getSchedule.invalidate();
 
+            // The tasks are saved. Good names are worth a short wait, but not a long one.
             setStep(2);
-            setDetail('');
-            const sessions = topics.map((topic, i) => {
-                const date = new Date();
-                date.setHours(date.getHours() + (i * 12)); // Spread roughly over 5 days
-                return {
-                    subject: `${topic.title} (Level ${i + 1})`,
-                    scheduledTime: date.toISOString(),
-                    duration: topic.duration || 45,
-                    priority: 'high' as 'high',
-                    difficulty: topic.difficulty as 'medium',
-                    sessionType: 'study' as 'study'
-                };
-            });
-
-            await savePlanMutation.mutateAsync({ sessions, materialId });
-            if (namedByAI) toast.success("Your file is now 10 study tasks.");
-            else toast.warning("Your file is now 10 study tasks. The AI was busy, so each is named by its first line.", { duration: 8000 });
+            if (materialId) {
+                const naming = nameTasksMutation.mutateAsync({ materialId }).catch(() => undefined);
+                await Promise.race([naming, new Promise(resolve => setTimeout(resolve, 8000))]);
+            }
+            toast.success("Your file is now 10 study tasks.");
+            setLocation('/schedule');
         } catch (error) {
-            toast.error(error instanceof UnreadableFileError ? error.message : "Your file couldn't be processed. Check your internet and try again.");
+            console.error('Upload failed', error);
+            const message = error instanceof Error ? error.message : '';
+            const isServerAnswer = error instanceof TRPCClientError && !!error.data;
+            // The guest limit opens its own window
+            if (message !== GUEST_LIMIT_MESSAGES.upload) {
+                toast.error(error instanceof UnreadableFileError || isServerAnswer
+                    ? message
+                    : `The upload didn't reach the server (${message.slice(0, 120)}). Check your internet and try again.`);
+            }
             setIsAnalyzing(false);
         }
     };

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { sampleMaterial, splitMaterial, titleFromText } from "./material";
+import { storable } from "@shared/text";
 import { quizFromCards, readQuiz } from "./quiz";
 
 describe("material", () => {
@@ -22,6 +23,12 @@ describe("material", () => {
     expect(titleFromText("12\n---\nThe cell membrane\nmore")).toBe("The cell membrane");
     expect(titleFromText("3\nوظائف الخلية الحية\n")).toBe("وظائف الخلية الحية");
     expect(titleFromText("1 2 3")).toBeNull();
+  });
+});
+
+describe("storable", () => {
+  it("drops null and half characters and keeps whole ones", () => {
+    expect(storable("a\u0000b \ud835 c \udc65\udc65 \ud835\udc65 😀 خلية")).toBe("ab  c  𝑥 😀 خلية");
   });
 });
 
