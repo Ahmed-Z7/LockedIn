@@ -13,6 +13,7 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { CardsPanel, ExplainPanel, MindmapPanel, NotesPanel, QuizPanel } from "@/components/study/StudyPanels";
 import { QuizValidation } from "@/components/QuizValidation";
 import { OctopusCelebration } from "@/components/OctopusCelebration";
 import { useDMChat } from "@/components/DMChat";
@@ -40,7 +41,8 @@ export default function StudySessionPage() {
   // Data
   const { data: session, isLoading } = trpc.study.getSession.useQuery({ sessionId }, { enabled: !!sessionId && isAuthenticated });
   const { data: fullSchedule } = trpc.study.getSchedule.useQuery(undefined, { enabled: isAuthenticated });
-  const updateStatus = trpc.study.updateSession.useMutation();
+  const utils = trpc.useUtils();
+  const updateStatus = trpc.study.updateSession.useMutation({ onSuccess: () => utils.study.getSchedule.invalidate() });
   const completeGroupSession = trpc.study.completeGroupSession.useMutation();
 
   const [showCelebration, setShowCelebration] = useState(false);
@@ -100,17 +102,13 @@ export default function StudySessionPage() {
   const [searchKeyword, setSearchKeyword] = useState("");
   const [isExpanding, setIsExpanding] = useState(false);
 
-  // Dynamic Tools State
-  const [mindmapNodes, setMindmapNodes] = useState<any[]>([]);
-  const [isGeneratingMindmap, setIsGeneratingMindmap] = useState(false);
-  
-  const [flashcardsItems, setFlashcardsItems] = useState<any[]>([]);
-  const [currentFlashcardIdx, setCurrentFlashcardIdx] = useState(0);
-  // Touch screens have no hover, so a tap turns the card over
-  const [turnedFlashcardIdx, setTurnedFlashcardIdx] = useState<number | null>(null);
-  const [isGeneratingFlashcards, setIsGeneratingFlashcards] = useState(false);
+  // The student's explanation, kept while they look at another tool
+  const [explanation, setExplanation] = useState("");
 
   const activeContent = session?.material?.content || topicExpandedContent;
+  const wordCount = activeContent.split(/\s+/).filter(Boolean).length;
+  const sessionTitle = session?.subject || (groupId ? "Group session" : "Study session");
+  const tool = { sessionId, subject: sessionTitle, content: topicExpandedContent || undefined };
 
   // Game & Sound State
   const [activeBreakGame, setActiveBreakGame] = useState<'memory' | 'clicker' | 'rhythm' | 'snake' | 'dodge3d'>('memory');
@@ -143,10 +141,8 @@ export default function StudySessionPage() {
   };
 
   const chatMutation = trpc.aiCoach.chat.useMutation();
-  const generateQuizMutation = trpc.aiCoach.generateQuiz.useMutation();
-  const expandTopicMutation = trpc.aiCoach.expandTopic.useMutation();
-  const generateMindmapMutation = trpc.aiCoach.generateMindmap.useMutation();
-  const generateFlashcardsMutation = trpc.aiCoach.generateFlashcards.useMutation();
+  const generateQuizMutation = trpc.studyTools.makeQuiz.useMutation();
+  const expandTopicMutation = trpc.studyTools.expandTopic.useMutation();
 
   const handleExpandTopic = async () => {
     if (!searchKeyword.trim()) return;
@@ -154,48 +150,13 @@ export default function StudySessionPage() {
     try {
       const res = await expandTopicMutation.mutateAsync({ topic: searchKeyword });
       setTopicExpandedContent(res.content);
-      toast.success("Knowledge retrieval complete.");
     } catch (err) {
-      toast.error("Failed to retrieve knowledge.");
+      toast.error("The AI is busy right now. Wait a moment and try again.");
     } finally {
       setIsExpanding(false);
     }
   };
 
-  const loadMindmap = async () => {
-    if (mindmapNodes.length > 0) return;
-    setIsGeneratingMindmap(true);
-    try {
-      const res = await generateMindmapMutation.mutateAsync({ content: activeContent || session?.subject || "General concepts" });
-      if (res.nodes && res.nodes.length > 0) setMindmapNodes(res.nodes);
-    } catch {
-      toast.error("Failed to generate concept map.");
-    } finally {
-      setIsGeneratingMindmap(false);
-    }
-  };
-
-  const loadFlashcards = async () => {
-    if (flashcardsItems.length > 0) return;
-    setIsGeneratingFlashcards(true);
-    try {
-      const res = await generateFlashcardsMutation.mutateAsync({ content: activeContent || session?.subject || "General concepts" });
-      if (res.cards && res.cards.length > 0) setFlashcardsItems(res.cards);
-    } catch {
-      toast.error("Failed to generate flashcards.");
-    } finally {
-      setIsGeneratingFlashcards(false);
-    }
-  };
-
-  useEffect(() => {
-    if (activeTool === 'mindmap' && isActive && !isBreak) {
-      loadMindmap();
-    } else if (activeTool === 'flashcards' && isActive && !isBreak) {
-      loadFlashcards();
-    }
-  }, [activeTool, isActive, isBreak]);
-  
   // The lock holds during focus time and the exam, and lifts for breaks and temporary access
   const lockRunning = lockEnabled && isLocked && !isCompleted;
   const lockEngaged = lockRunning && !isBreak && exceptionTimeLeft === 0;
@@ -394,7 +355,7 @@ export default function StudySessionPage() {
     try {
       const res = await generateQuizMutation.mutateAsync({
         sessionId,
-        content: activeContent || session?.subject || "General study productivity and focus techniques."
+        content: topicExpandedContent || undefined
       });
       if (res.quiz && res.quiz.length > 0) {
         setQuizData(res.quiz);
@@ -492,7 +453,7 @@ export default function StudySessionPage() {
     setChatInput("");
     setChatMessages(prev => [...prev, { role: 'user', content: msg }]);
     try {
-        const res = await chatMutation.mutateAsync({ message: msg });
+        const res = await chatMutation.mutateAsync({ message: msg, documentContext: activeContent || undefined });
         setChatMessages(prev => [...prev, { role: 'ai', content: res.response }]);
     } catch (e) {
         toast.error("Telemetry link unstable.");
@@ -810,7 +771,7 @@ export default function StudySessionPage() {
                     <ArrowLeft className="w-5 h-5 text-foreground/40" />
                 </Button>
                 <div className="max-xl:min-w-0">
-                    <h2 className="font-bold tracking-tight xl:text-lg max-xl:truncate">{session?.subject}</h2>
+                    <h2 className="font-bold tracking-tight xl:text-lg max-xl:truncate">{sessionTitle}</h2>
                     <div className="flex items-center gap-2 text-[10px] uppercase tracking-wide xl:tracking-widest text-foreground/30 font-black">
                         <div className={cn("w-2 h-2 shrink-0 rounded-full", isBreak ? "bg-blue-400 animate-pulse" : "bg-purple-500 animate-[pulse_1.5s_infinite]")} />
                         <span className="max-sm:hidden">{isBreak ? "Refueling Circuit" : "Neural Focus Active"}</span>
@@ -999,7 +960,7 @@ export default function StudySessionPage() {
 
         <main className={cn("flex-1 flex flex-col xl:flex-row overflow-hidden", (lockEngaged || exceptionTimeLeft > 0) && "max-xl:pb-28")}>
             {/* Left: Content Area */}
-            <div className={cn("flex-1 overflow-y-auto px-4 py-8 sm:p-8 xl:p-12 scrollbar-hide", activeTool === "zed" && "max-xl:hidden")}>
+            <div className={cn("flex-1 overflow-y-auto px-4 py-8 sm:p-8 xl:p-12 scrollbar-hide", lockEngaged && "xl:pt-20", activeTool === "zed" && "max-xl:hidden")}>
                 <AnimatePresence mode="wait">
                     {(activeTool === 'content' || activeTool === 'zed') && (
                         <motion.div 
@@ -1010,10 +971,10 @@ export default function StudySessionPage() {
                             className="max-w-4xl mx-auto space-y-8"
                         >
                             <div className="space-y-4">
-                                <h1 className="text-3xl xl:text-4xl font-black tracking-tight wrap-anywhere">{session?.subject}</h1>
+                                <h1 className="text-3xl xl:text-4xl font-black tracking-tight wrap-anywhere">{sessionTitle}</h1>
                                 <div className="flex items-center gap-4 text-sm text-foreground/40 pb-8 border-b border-border/50">
-                                    <span className="bg-purple-500/10 text-purple-400 px-3 py-1 rounded-full font-bold">12 Topics</span>
-                                    <span>2.4k Words Analyzed</span>
+                                    {wordCount > 0 && <span className="bg-purple-500/10 text-purple-400 px-3 py-1 rounded-full font-bold">{wordCount.toLocaleString("en-US")} words</span>}
+                                    {wordCount > 0 && <span>About {Math.max(1, Math.round(wordCount / 200))} min to read</span>}
                                 </div>
                             </div>
 
@@ -1064,211 +1025,11 @@ export default function StudySessionPage() {
                         </motion.div>
                     )}
 
-                    {activeTool === 'mindmap' && (
-                        <motion.div 
-                            key="mindmap"
-                            initial={{ opacity: 0, scale: 0.95 }}
-                            animate={{ opacity: 1, scale: 1 }}
-                            exit={{ opacity: 0, scale: 0.95 }}
-                            className="h-full flex flex-col items-center justify-center relative"
-                        >
-                            <div className="text-center mb-6 xl:mb-12">
-                                <h2 className="text-2xl xl:text-3xl font-black mb-2 flex items-center justify-center gap-3">
-                                    <Brain className="w-8 h-8 text-purple-400" /> Neural Concept Map
-                                </h2>
-                                <p className="text-foreground/40 font-medium">Visualizing relationships in: {session?.subject}</p>
-                            </div>
-                            
-                            <div className="relative w-full max-w-3xl md:aspect-[16/9] max-md:min-h-60 bg-card/20 backdrop-blur-md border border-border rounded-[2rem] md:rounded-[3rem] p-4 md:p-8 flex max-md:flex-col max-md:gap-3 items-center justify-center overflow-hidden">
-                                {isGeneratingMindmap ? (
-                                    <div className="flex flex-col items-center justify-center text-center">
-                                       <Loader2 className="w-12 h-12 animate-spin text-purple-500 mb-4" />
-                                       <span className="text-purple-400 font-bold animate-pulse">Mapping concepts...</span>
-                                    </div>
-                                ) : (
-                                  <>
-                                    <svg className="max-md:hidden absolute inset-0 w-full h-full pointer-events-none opacity-20">
-                                        {mindmapNodes.map((_, i) => (
-                                           <path key={i} d={`M 50% 50% L ${i % 2 === 0 ? '20%' : '80%'} ${i < 2 ? '20%' : '80%'}`} stroke="currentColor" strokeWidth="2" fill="none" />
-                                        ))}
-                                    </svg>
-                                    
-                                    <div className="md:absolute z-10 p-4 md:p-6 bg-purple-600 rounded-3xl text-white font-black text-lg md:text-xl shadow-[0_0_30px_rgba(168,85,247,0.4)] text-center md:max-w-[200px] border border-white/20">
-                                        {session?.subject || "Core Topic"}
-                                    </div>
-                                    
-                                    {mindmapNodes.map((node, i) => (
-                                        <motion.div 
-                                            key={i}
-                                            initial={{ opacity: 0, scale: 0 }}
-                                            animate={{ opacity: 1, scale: 1 }}
-                                            transition={{ delay: i * 0.1, type: 'spring' }}
-                                            style={{ 
-                                              top: i < 2 ? '15%' : 'auto', 
-                                              bottom: i >= 2 ? '15%' : 'auto', 
-                                              left: i % 2 === 0 ? '15%' : 'auto', 
-                                              right: i % 2 !== 0 ? '15%' : 'auto'
-                                            }}
-                                            className="md:absolute max-md:w-full p-4 bg-white/5 hover:bg-white/10 border border-border hover:border-purple-400/50 rounded-2xl text-sm transition-all shadow-xl group md:max-w-[180px] text-center"
-                                        >
-                                            <div className="font-bold mb-1 text-purple-400">{node.title}</div>
-                                            <div className="text-xs md:text-[10px] text-foreground/50 leading-relaxed font-medium md:line-clamp-3">{node.description}</div>
-                                        </motion.div>
-                                    ))}
-                                  </>
-                                )}
-                            </div>
-                        </motion.div>
-                    )}
-
-                    {activeTool === 'flashcards' && (
-                        <motion.div 
-                            key="flashcards"
-                            initial={{ opacity: 0, y: 20 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            className="h-full flex flex-col items-center justify-center gap-8"
-                        >
-                            <div
-                                onClick={() => setTurnedFlashcardIdx(turnedFlashcardIdx === currentFlashcardIdx ? null : currentFlashcardIdx)}
-                                className="w-full max-w-lg aspect-square sm:aspect-[4/3] relative perspective-1000 group cursor-pointer"
-                            >
-                               {isGeneratingFlashcards ? (
-                                    <div className="w-full h-full p-12 bg-card/40 backdrop-blur-xl border border-border rounded-[3rem] shadow-2xl flex flex-col items-center justify-center text-center">
-                                       <Loader2 className="w-12 h-12 animate-spin text-purple-500 mb-4" />
-                                       <span className="text-purple-400 font-bold animate-pulse">Forging memory links...</span>
-                                    </div>
-                               ) : flashcardsItems.length > 0 ? (
-                                <div className={cn(
-                                    // No backdrop blur here: it flattens the card, and the back never shows
-                                    "w-full h-full p-12 bg-card/40 border border-border rounded-[3rem] shadow-2xl flex flex-col items-center justify-center text-center transition-all duration-700 group-hover:[transform:rotateY(180deg)] [transform-style:preserve-3d]",
-                                    turnedFlashcardIdx === currentFlashcardIdx && "[@media(hover:none)]:[transform:rotateY(180deg)]"
-                                )}>
-                                    {/* Front */}
-                                    <div className="absolute inset-0 flex flex-col items-center justify-center p-6 sm:p-12 [backface-visibility:hidden]">
-                                        <div className="w-12 h-12 rounded-full bg-purple-500/10 flex items-center justify-center text-purple-400 mb-6">
-                                            <Sparkles className="w-5 h-5" />
-                                        </div>
-                                        <h3 className="text-xl sm:text-2xl font-bold leading-tight">{flashcardsItems[currentFlashcardIdx]?.front || "Question"}</h3>
-                                        <p className="mt-8 text-xs font-bold uppercase tracking-widest text-foreground/20">
-                                            <span className="[@media(hover:none)]:hidden">Hover to Reveal</span>
-                                            <span className="hidden [@media(hover:none)]:inline">Tap to Reveal</span>
-                                        </p>
-                                    </div>
-                                    {/* Back */}
-                                    <div className="absolute inset-0 flex flex-col items-center justify-center p-6 sm:p-12 [backface-visibility:hidden] [transform:rotateY(180deg)] bg-purple-600/5 rounded-[3rem]">
-                                        <p className="text-lg sm:text-xl font-medium leading-relaxed text-purple-400">
-                                            {flashcardsItems[currentFlashcardIdx]?.back || "Answer"}
-                                        </p>
-                                    </div>
-                                </div>
-                               ) : (
-                                  <div className="w-full h-full p-12 bg-card/40 backdrop-blur-xl border border-border rounded-[3rem] shadow-2xl flex flex-col items-center justify-center text-center">
-                                       <span className="text-foreground/40 font-bold">No flashcards available</span>
-                                  </div>
-                               )}
-                            </div>
-                            <div className="flex items-center gap-4">
-                                <Button 
-                                   onClick={() => setCurrentFlashcardIdx(prev => Math.max(0, prev - 1))}
-                                   disabled={currentFlashcardIdx === 0 || isGeneratingFlashcards || flashcardsItems.length === 0}
-                                   variant="outline" 
-                                   className="h-14 w-14 rounded-full border-border/50 bg-white/5">
-                                   <RotateCcw className="w-5 h-5 -scale-x-100" />
-                                </Button>
-                                
-                                <div className="text-xs font-bold text-foreground/40 px-4">
-                                  {flashcardsItems.length > 0 ? `${currentFlashcardIdx + 1} / ${flashcardsItems.length}` : '0 / 0'}
-                                </div>
-
-                                <Button 
-                                   onClick={() => setCurrentFlashcardIdx(prev => Math.min(flashcardsItems.length - 1, prev + 1))}
-                                   disabled={currentFlashcardIdx === flashcardsItems.length - 1 || isGeneratingFlashcards || flashcardsItems.length === 0}
-                                   className="h-14 px-8 rounded-full bg-purple-600 hover:bg-purple-700 shadow-xl shadow-purple-500/20">
-                                   Next Card
-                                </Button>
-                            </div>
-                        </motion.div>
-                    )}
-
-                    {activeTool === 'feynman' && (
-                        <motion.div 
-                            key="feynman"
-                            initial={{ opacity: 0, scale: 0.95 }}
-                            animate={{ opacity: 1, scale: 1 }}
-                            className="max-w-3xl mx-auto h-full flex flex-col justify-center gap-8"
-                        >
-                            <div className="text-center space-y-4">
-                                <div className="w-16 h-16 bg-gradient-to-br from-amber-400 to-orange-500 rounded-2xl mx-auto flex items-center justify-center text-white shadow-xl shadow-amber-500/20">
-                                    <Lightbulb className="w-8 h-8" />
-                                </div>
-                                <h1 className="text-3xl xl:text-4xl font-black">Explain to a Child</h1>
-                                <p className="text-foreground/40 text-lg">Type a simple explanation of what you just learned. ZED AI will grade your clarity.</p>
-                            </div>
-                            <textarea 
-                                className="w-full h-64 bg-white/5 border border-border rounded-[2rem] p-5 sm:p-8 text-lg focus:outline-none focus:border-purple-500/50 transition-all placeholder:text-foreground/10"
-                                placeholder="Once upon a time, there was this concept called..."
-                            />
-                            <Button className="h-16 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-lg shadow-xl shadow-amber-500/10">Analyze Clarity</Button>
-                        </motion.div>
-                    )}
-
-                    {activeTool === 'notes' && (
-                        <motion.div 
-                            key="notes"
-                            className="max-w-4xl mx-auto h-full"
-                        >
-                            <div className="flex items-center justify-between mb-8">
-                                <h2 className="text-2xl font-bold">Personal Insights</h2>
-                                <Button variant="ghost" className="text-foreground/30 hover:text-foreground">Save as PDF</Button>
-                            </div>
-                            <textarea 
-                                className="w-full h-[50dvh] xl:h-[600px] bg-transparent border-none text-lg xl:text-xl leading-relaxed focus:outline-none resize-none scrollbar-hide"
-                                placeholder="Begin typing your mental uplink..."
-                            />
-                        </motion.div>
-                    )}
-
-                    {activeTool === 'quiz' && (
-                        <motion.div 
-                            key="quiz"
-                            initial={{ opacity: 0, x: 20 }}
-                            animate={{ opacity: 1, x: 0 }}
-                            className="max-w-2xl mx-auto space-y-8"
-                        >
-                            <div className="space-y-4 text-center">
-                                <h2 className="text-3xl font-black">Knowledge Check</h2>
-                                <p className="text-foreground/40 font-medium">Topic: Core Fundamentals - {session?.subject}</p>
-                            </div>
-
-                            <div className="bg-card/40 backdrop-blur-xl border border-border rounded-[2rem] overflow-hidden shadow-2xl">
-                                <div className="p-5 sm:p-10 border-b border-border/50 bg-white/5">
-                                    <h3 className="text-xl font-bold leading-tight">Which of the following best describes the 'Spaced Repetition' technique?</h3>
-                                </div>
-                                <div className="p-4 sm:p-8 space-y-3">
-                                    {[
-                                        "Studying for 10 hours straight before an exam.",
-                                        "Reviewing content at increasing intervals over time.",
-                                        "Explaining a topic to a child using simple terms.",
-                                        "Drawing a visual map of all related concepts."
-                                    ].map((opt, i) => (
-                                        <button 
-                                            key={i}
-                                            className="w-full text-left p-4 sm:p-5 rounded-2xl bg-white/5 border border-border/50 hover:border-purple-500/40 hover:bg-purple-500/10 transition-all font-medium text-foreground/70 group"
-                                        >
-                                            <div className="flex items-center gap-4">
-                                                <div className="w-8 h-8 shrink-0 rounded-lg bg-white/5 flex items-center justify-center text-xs font-black group-hover:bg-purple-500 group-hover:text-white">{String.fromCharCode(65 + i)}</div>
-                                                {opt}
-                                            </div>
-                                        </button>
-                                    ))}
-                                </div>
-                            </div>
-                            <div className="flex justify-between items-center text-xs font-bold uppercase tracking-widest text-foreground/20 px-4">
-                                <span>Question 1 of 10</span>
-                                <span className="text-purple-400">Current Score: 0/100</span>
-                            </div>
-                        </motion.div>
-                    )}
+                    {activeTool === 'mindmap' && <MindmapPanel key="mindmap" {...tool} />}
+                    {activeTool === 'flashcards' && <CardsPanel key="flashcards" {...tool} />}
+                    {activeTool === 'quiz' && <QuizPanel key="quiz" {...tool} />}
+                    {activeTool === 'feynman' && <ExplainPanel key="feynman" {...tool} text={explanation} setText={setExplanation} />}
+                    {activeTool === 'notes' && <NotesPanel key="notes" {...tool} />}
                 </AnimatePresence>
             </div>
 

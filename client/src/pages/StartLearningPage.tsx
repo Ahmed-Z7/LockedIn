@@ -15,24 +15,24 @@ export default function StartLearningPage() {
     const [files, setFiles] = useState<File[]>([]);
     const [isAnalyzing, setIsAnalyzing] = useState(false);
     const [step, setStep] = useState(0);
+    const [detail, setDetail] = useState('');
     const { user } = useAuth();
     const fileInputRef = useRef<HTMLInputElement>(null);
 
+    const utils = trpc.useUtils();
+    const readPagesMutation = trpc.study.readPages.useMutation();
     const analyzeMutation = trpc.study.analyzeMaterial.useMutation();
     const savePlanMutation = trpc.study.savePlan.useMutation({
         onSuccess: () => {
-            toast.success("10-Level Mastery Plan Generated!");
+            utils.study.getSchedule.invalidate();
             setLocation('/schedule');
         }
     });
 
     const analyzeSteps = [
-        'Ingesting documents...',
-        'Extracting core concepts...',
-        'Mapping difficulty curves...',
-        'Structuring 10 Neural Levels...',
-        'Compiling schedule...',
-        'Finalizing Neural Link...'
+        'Reading your files',
+        'Splitting them into 10 tasks',
+        'Saving your schedule',
     ];
 
     const totalSize = files.reduce((acc, f) => acc + f.size, 0);
@@ -84,36 +84,31 @@ export default function StartLearningPage() {
         setIsAnalyzing(true);
         setStep(0);
 
-        // Simulate animation steps
-        const interval = setInterval(() => {
-            setStep(prev => {
-                if (prev < analyzeSteps.length - 1) return prev + 1;
-                clearInterval(interval);
-                return prev;
-            });
-        }, 1200);
+        setDetail('');
 
         try {
             const texts: string[] = [];
             for (const file of files) {
-                texts.push(await extractText(file, Math.floor(MAX_MATERIAL_CHARS / files.length)));
+                setDetail(file.name);
+                texts.push(await extractText(file, {
+                    maxChars: Math.floor(MAX_MATERIAL_CHARS / files.length),
+                    readPages: async pages => (await readPagesMutation.mutateAsync({ pages })).text,
+                    onProgress: setDetail,
+                }));
             }
 
-            const { topics, materialId } = await analyzeMutation.mutateAsync({
+            setStep(1);
+            setDetail('This usually takes a few seconds');
+            const { topics, materialId, namedByAI } = await analyzeMutation.mutateAsync({
                 content: texts.join("\n\n"),
                 title: files.map(f => f.name).join(", ").slice(0, 200),
                 days: 10,
                 hoursPerDay: 1
             });
 
-            // Make sure we have 10 strict tasks for 10-Level System
-            let finalTopics = [...topics];
-            while (finalTopics.length < 10) {
-                finalTopics.push({ title: `Mastery Tier ${finalTopics.length + 1}`, duration: 60, difficulty: 'medium' });
-            }
-            finalTopics = finalTopics.slice(0, 10); // clamp to 10
-
-            const sessions = finalTopics.map((topic, i) => {
+            setStep(2);
+            setDetail('');
+            const sessions = topics.map((topic, i) => {
                 const date = new Date();
                 date.setHours(date.getHours() + (i * 12)); // Spread roughly over 5 days
                 return {
@@ -127,10 +122,11 @@ export default function StartLearningPage() {
             });
 
             await savePlanMutation.mutateAsync({ sessions, materialId });
+            if (namedByAI) toast.success("Your file is now 10 study tasks.");
+            else toast.warning("Your file is now 10 study tasks. The AI was busy, so each is named by its first line.", { duration: 8000 });
         } catch (error) {
-            toast.error(error instanceof UnreadableFileError ? error.message : "Failed to analyze material. Neural link disrupted.");
+            toast.error(error instanceof UnreadableFileError ? error.message : "Your file couldn't be processed. Check your internet and try again.");
             setIsAnalyzing(false);
-            clearInterval(interval);
         }
     };
 
@@ -206,7 +202,7 @@ export default function StartLearningPage() {
                                         <Upload className="w-10 h-10 text-purple-400" />
                                     </div>
                                     <h3 className="text-2xl font-black text-white mb-2">Drag & Drop or Browse</h3>
-                                    <p className="text-foreground/40 font-bold uppercase tracking-widest text-xs">PDF, PPTX, DOCX, TXT, MD Supported</p>
+                                    <p className="text-foreground/40 font-bold uppercase tracking-widest text-xs">PDF, PPTX, DOCX, TXT, MD, Photos</p>
                                 </div>
                             )}
 
@@ -265,8 +261,8 @@ export default function StartLearningPage() {
                             </div>
 
                             <h2 className="text-3xl font-black mb-4 text-white uppercase tracking-tighter">AI Processing Material</h2>
-                            <p className="text-purple-400 font-bold animate-pulse mb-10 tracking-widest text-sm uppercase">
-                                {analyzeSteps[step]}
+                            <p className="text-purple-400 font-bold animate-pulse mb-10 text-sm wrap-anywhere">
+                                {detail || analyzeSteps[step]}
                             </p>
 
                             <div className="max-w-sm mx-auto space-y-4">

@@ -9,4 +9,7 @@ export const ENV = {
   forgeApiUrl: process.env.VITE_FORGE_API_URL ?? "",
   forgeApiKey: process.env.VITE_FORGE_API_KEY ?? "",
   groqApiKey: process.env.GROQ_API_KEY ?? "",
+  // Comma-separated lists that replace the built-in ones when a model is retired
+  geminiModels: process.env.GEMINI_MODELS ?? "",
+  groqModels: process.env.GROQ_MODELS ?? "",
 };

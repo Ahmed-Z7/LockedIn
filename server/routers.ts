@@ -2,7 +2,7 @@ import { COOKIE_NAME, ONE_YEAR_MS } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
 import { publicProcedure, router, protectedProcedure, memberProcedure } from "./_core/trpc";
-import { invokeLLM } from "./_core/llm";
+import { invokeJson, invokeLLM } from "./_core/llm";
 import { awardXP, updateChallengeProgress, updateStreak, getLevelTitle } from "./progression";
 import { z } from "zod";
 import * as dbHelpers from "./db";
@@ -16,7 +16,7 @@ import {
   userBadges, InsertUserBadge, studySessions, InsertStudySession, studyMaterials, InsertStudyMaterial,
   directMessages, studyGroups, studyGroupMembers, studyGroupInvitations, studyGroupPosts,
   studyGroupTasks, studyGroupMessages, studyGroupMaterials,
-  communityPosts, notifications, userSettings, InsertUserSetting, verificationCodes,
+  communityPosts, flashCardDecks, flashCards, notifications, userSettings, InsertUserSetting, verificationCodes,
   userAIKnowledge, InsertUserAIKnowledge,
   aiConversations, aiChatHistory, friends,
   studyGroupPostLikes, studyGroupPostComments
@@ -25,7 +25,8 @@ import { GUEST_LIMIT_MESSAGES, GUEST_LOGIN_METHOD, GUEST_MAX_AI_MESSAGES, isGues
 import { canCreateGuest, createGuest, GUEST_SESSION_MS, mergeGuest, removeExpiredGuests, upgradeGuest } from "./guest";
 import { sendVerificationEmail, sendPasswordResetEmail } from "./email";
 import { requireGroupMember, requireGroupPost, isGroupMember, createInviteToken, isValidInviteToken } from "./groupAccess";
-import { splitMaterial } from "./material";
+import { sampleMaterial, splitMaterial, titleFromText } from "./material";
+import { getSessionMaterial, studyToolsRouter } from "./studyTools";
 import { MOCK_CHALLENGES, MOCK_GROUPS, MOCK_USERS } from "./mockDb";
 
 function hashPassword(password: string): string {
@@ -84,6 +85,11 @@ function getZEDSystemPrompt(params: {
   - newKnowledge: Array of new facts learned about user
   
   DO NOT wrap JSON in markdown code blocks. Output raw JSON only.`;
+}
+
+async function requireDeck(deckId: number, userId: number) {
+  const [deck] = await db.select({ userId: flashCardDecks.userId }).from(flashCardDecks).where(eq(flashCardDecks.id, deckId));
+  if (deck?.userId !== userId) throw new TRPCError({ code: "NOT_FOUND", message: "This deck no longer exists." });
 }
 
 /** Moves the group challenges on. A failure here must not fail the post or message that caused it. */
@@ -402,49 +408,67 @@ export const appRouter = router({
         try {
           const isSplit = parts[0] !== parts[1];
           const material = isSplit
-            ? parts.map((part, i) => `--- PART ${i + 1} ---\n${part.substring(0, 2400)}`).join("\n\n")
+            ? parts.map((part, i) => `--- PART ${i + 1} ---\n${part.substring(0, 1200)}`).join("\n\n")
             : parts[0];
-          const prompt = `Divide the following study material into exactly 10 progressive learning levels (Mastery Tiers).
-          ${isSplit ? "The material is already cut into 10 consecutive parts. Level N must cover PART N, and its title must name what that part teaches." : "Each title must name a topic that the material teaches."}
-          Write the titles in the language of the material and keep each under 80 characters.
-          Output MUST be ONLY a JSON array of exactly 10 items in this format:
-          [{ "title": "Tier 1: ...", "difficulty": "easy", "duration": 45 }, ...]
-          Ensure difficulty scales from 'easy' to 'medium' to 'hard' near level 10.
-          Material:\n${material}`;
-
-          const response = await invokeLLM({
+          const data = await invokeJson({
+            maxTokens: 2000,
             messages: [
-              { role: "system", content: "You are an expert curriculum AI. Return purely valid JSON array of length 10." },
-              { role: "user", content: prompt },
+              { role: "system", content: "You plan study sessions for students." },
+              { role: "user", content: `Divide this study material into exactly 10 study tasks that build on each other.
+${isSplit ? "The material is already cut into 10 consecutive parts. Task N covers PART N, and its title names what that part teaches." : "Each title names something different that the material teaches."}
+Write the titles in the language of the material, each under 70 characters, without numbers in front. "duration" is minutes, from 20 to 60.
+Answer with this JSON only: {"tasks": [{"title": "...", "difficulty": "easy" | "medium" | "hard", "duration": 45}]}
+
+${material}` },
             ],
           });
-
-          const rawContent = String(response.choices[0]?.message?.content || "[]");
-          const jsonMatch = rawContent.match(/\[[\s\S]*\]/);
-          const topics = JSON.parse(jsonMatch ? jsonMatch[0] : "[]");
-          if (!Array.isArray(topics) || topics.length === 0) {
-            throw new Error("Invalid format returned by AI");
-          }
+          const tasks: any[] = Array.isArray(data.tasks) ? data.tasks : [];
+          if (tasks.length === 0) throw new Error("No tasks in the answer");
 
           return {
             materialId,
-            topics: topics.slice(0, 10).map((topic: any, i: number) => ({
-              title: String(topic?.title || `Part ${i + 1}`).substring(0, 85),
-              difficulty: ["easy", "medium", "hard"].includes(topic?.difficulty) ? topic.difficulty : "medium",
-              duration: Number.isInteger(topic?.duration) && topic.duration > 0 && topic.duration <= 240 ? topic.duration : 45,
-            }))
+            namedByAI: true,
+            topics: parts.map((part, i) => {
+              const { title, difficulty, duration } = tasks[i] ?? {};
+              return {
+                title: String(title || titleFromText(part) || `Part ${i + 1}`).substring(0, 85),
+                difficulty: ["easy", "medium", "hard"].includes(difficulty) ? difficulty : "medium",
+                duration: Number.isInteger(duration) && duration > 0 && duration <= 240 ? duration : 45,
+              };
+            }),
           };
         } catch (error: any) {
-          console.error("Neural AI Material Processing Error:", error);
+          console.error("Naming the study tasks failed:", error);
           // Without the AI the plan still follows the material, named by how each part starts
           return {
             materialId,
+            namedByAI: false,
             topics: parts.map((part, i) => ({
-              title: `Part ${i + 1}: ${part.replace(/\s+/g, " ").substring(0, 60)}`,
+              title: titleFromText(part) ?? `Part ${i + 1}`,
               difficulty: i < 3 ? 'easy' : i < 7 ? 'medium' : 'hard',
               duration: 45
             }))
           };
+        }
+      }),
+
+    /** Reads the text in photos and scanned pages, a few at a time. */
+    readPages: protectedProcedure
+      .input(z.object({ pages: z.array(z.string().max(2_000_000).regex(/^[A-Za-z0-9+/]+=*$/)).min(1).max(4) }))
+      .mutation(async ({ ctx, input }) => {
+        if (isGuest(ctx.user) && (await dbHelpers.getStudySchedule(ctx.user.id)).length >= 10) {
+          throw new TRPCError({ code: "FORBIDDEN", message: GUEST_LIMIT_MESSAGES.upload });
+        }
+        try {
+          const response = await invokeLLM({
+            maxTokens: 8192,
+            images: input.pages.map(data => ({ mimeType: "image/jpeg", data })),
+            messages: [{ role: "user", content: "Copy all the text in these pages, in order and in its own language. Describe each diagram in one sentence. Write only the text, with no comments. If the pages have no text at all, write NO_TEXT." }],
+          });
+          return { text: response.choices[0].message.content.replace(/^NO_TEXT$/, "") };
+        } catch (error) {
+          console.error("Reading scanned pages failed:", error);
+          throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "The AI couldn't read these pages right now. Wait a moment and try again." });
         }
       }),
 
@@ -501,9 +525,13 @@ export const appRouter = router({
 
         await db.update(studySchedules).set({ completed, subject, duration }).where(eq(studySchedules.id, sessionId));
 
-        if (input.completed === 1) {
+        if (input.completed === 1 && session.completed !== 1) {
           let bonusXp = 0;
-          let reason = `Completed Study Session: ${session.subject}`;
+          // The number keeps marking a session undone and done again from paying twice
+          const reason = `Completed Study Session: ${session.subject} (#${sessionId})`;
+          const [paid] = await db.select({ id: userActivities.id }).from(userActivities)
+            .where(and(eq(userActivities.userId, ctx.user.id), eq(userActivities.description, reason))).limit(1);
+          if (paid) return { success: true };
           if (input.isLocked) {
             await updateChallengeProgress(ctx.user.id, "focus", 1);
             if (input.distractions === 0) bonusXp += 30;
@@ -547,16 +575,7 @@ export const appRouter = router({
       .query(async ({ ctx, input }) => {
         const session = await dbHelpers.getStudySessionById(input.sessionId, ctx.user.id);
         if (!session) throw new TRPCError({ code: "NOT_FOUND", message: "الجلسة غير موجودة" });
-        let material = null;
-        if (session.materialId) {
-          const saved = await dbHelpers.getStudyMaterialById(session.materialId);
-          if (saved?.userId === ctx.user.id) {
-            // The plan spreads one upload over several sessions, so each opens on its own part
-            const plan = (await dbHelpers.getStudySchedule(ctx.user.id)).filter(s => s.materialId === saved.id);
-            const parts = splitMaterial(saved.content || "", plan.length);
-            material = { ...saved, content: parts[plan.findIndex(s => s.id === session.id)] ?? saved.content };
-          }
-        }
+        const material = await getSessionMaterial(session);
         return { ...session, material };
       }),
 
@@ -585,17 +604,12 @@ export const appRouter = router({
             userStats
           });
 
-          const response = await invokeLLM({
+          const result = await invokeJson({
             messages: [
-              { role: "system", content: "Expert Schedule Optimizer AI (ZED). Return strict JSON." },
-              { role: "user", content: `REQUEST: ${input.message}\n\n${prompt}` },
+              { role: "system", content: prompt },
+              { role: "user", content: input.message },
             ],
           });
-
-          const content = response.choices[0]?.message?.content || "{}";
-          const rawContent = typeof content === "string" ? content : String(content);
-          const jsonMatch = rawContent.match(/\{[\s\S]*\}/);
-          const result = JSON.parse(jsonMatch ? jsonMatch[0] : "{}");
           const actions = result.actions || [];
           const friendlyMessage = result.response || result.friendlyMessage || "Processed! 🔒";
 
@@ -686,9 +700,12 @@ export const appRouter = router({
             knowledgeContext,
             scheduleContext,
             userStats
-          });
+          }) + (input.documentContext
+            ? `\n\n  The student is studying this text now. Use it to answer:\n${sampleMaterial(input.documentContext, 6000)}`
+            : "");
 
           const response = await invokeLLM({
+            json: true,
             messages: [
               { role: "system", content: systemMsg },
               { role: "user", content: input.message },
@@ -721,7 +738,7 @@ export const appRouter = router({
           
           // Layer 2: Regex-extract "response" field directly
           if (!parsed) {
-            const responseMatch = rawContent.match(/"response"\s*:\s*"((?:[^"\\]|\\[\s\S])*)"/s);
+            const responseMatch = rawContent.match(/"response"\s*:\s*"((?:[^"\\]|\\[\s\S])*)"/);
             if (responseMatch?.[1]) {
               try { aiResponse = JSON.parse(`"${responseMatch[1]}"`); } 
               catch { aiResponse = responseMatch[1].replace(/\\n/g, "\n").replace(/\\"/g, '"'); }
@@ -753,9 +770,7 @@ export const appRouter = router({
           // Generate Title if it's the first message or generic title
           const [conv] = await db.select().from(aiConversations).where(eq(aiConversations.id, conversationId!)).limit(1);
           if (conv && (conv.title === "New Neural Thread" || conv.title === "Initial Link")) {
-            const topicPrompt = `Generate a very short (max 4 words) descriptive title for a chat that starts with: "${input.message}". Respond ONLY with the title.`;
-            const titleRes = await invokeLLM({ messages: [{ role: "user", content: topicPrompt }] });
-            const newTitle = titleRes.choices[0]?.message?.content.replace(/["']/g, "").substring(0, 50) || "Neural Thread";
+            const newTitle = input.message.replace(/\s+/g, " ").trim().substring(0, 40) || "New chat";
             await db.update(aiConversations).set({ title: newTitle }).where(eq(aiConversations.id, conversationId!));
           }
 
@@ -823,83 +838,9 @@ export const appRouter = router({
         await dbHelpers.deleteAIKnowledge(input.id, ctx.user.id);
         return { success: true };
       }),
-    generateQuiz: protectedProcedure
-      .input(z.object({ sessionId: z.number(), content: z.string(), count: z.number().int().min(1).max(30).optional() }))
-      .mutation(async ({ input }) => {
-        try {
-          const prompt = `Generate exactly ${input.count ?? 5} high-quality MCQs from this content. Output MUST be ONLY a JSON array of objects with the exact structure: [{ "question": "...", "options": ["...", "...", "...", "..."], "answer": "...", "type": "MULTIPLE CHOICE", "weakness": "..." }].\n\nContent:\n${input.content.substring(0, 4000)}`;
-          const response = await invokeLLM({
-            messages: [
-              { role: "system", content: "You are an educational assessment AI. Always respond with ONLY a valid JSON array format. No markdown blocks around JSON, and no extra text." },
-              { role: "user", content: prompt },
-            ],
-          });
-          const content = response.choices[0]?.message?.content || "[]";
-          const rawContent = typeof content === "string" ? content : String(content);
-          const jsonMatch = rawContent.match(/\[[\s\S]*\]/);
-          return { quiz: JSON.parse(jsonMatch ? jsonMatch[0] : "[]") };
-        } catch (error) {
-          return { quiz: [], error: "Failed to generate quiz." };
-        }
-      }),
-
-    generateMindmap: protectedProcedure
-      .input(z.object({ content: z.string() }))
-      .mutation(async ({ input }) => {
-        try {
-          const prompt = `Analyze the following content and generate a mind map structure. Identify exactly 4 to 6 key related subtopics. Output MUST be ONLY a JSON array of objects: [{ "title": "...", "description": "..." }].\n\nContent:\n${input.content.substring(0, 4000)}`;
-          const response = await invokeLLM({
-             messages: [
-               { role: "system", content: "You are a concept mapping AI. Respond ONLY with a valid JSON array. No markdown." },
-               { role: "user", content: prompt }
-             ]
-          });
-          const content = response.choices[0]?.message?.content || "[]";
-          const rawContent = typeof content === "string" ? content : String(content);
-          const jsonMatch = rawContent.match(/\[[\s\S]*\]/);
-          return { nodes: JSON.parse(jsonMatch ? jsonMatch[0] : "[]") };
-        } catch (error) {
-          return { nodes: [], error: "Failed to generate mindmap." };
-        }
-      }),
-
-    generateFlashcards: protectedProcedure
-      .input(z.object({ content: z.string() }))
-      .mutation(async ({ input }) => {
-         try {
-           const prompt = `Create 5 to 8 spaced-repetition flashcards from the following content exploring its core facts and insights. Output MUST be ONLY a JSON array of objects: [{ "front": "Question/Term here", "back": "Answer/Definition here" }].\n\nContent:\n${input.content.substring(0, 4000)}`;
-           const response = await invokeLLM({
-             messages: [
-               { role: "system", content: "You are an active-recall AI. Respond ONLY with a valid JSON array. No extra text." },
-               { role: "user", content: prompt }
-             ]
-           });
-           const content = response.choices[0]?.message?.content || "[]";
-           const rawContent = typeof content === "string" ? content : String(content);
-           const jsonMatch = rawContent.match(/\[[\s\S]*\]/);
-           return { cards: JSON.parse(jsonMatch ? jsonMatch[0] : "[]") };
-         } catch (error) {
-           return { cards: [], error: "Failed to generate flashcards." };
-         }
-      }),
-
-    expandTopic: protectedProcedure
-      .input(z.object({ topic: z.string() }))
-      .mutation(async ({ input }) => {
-         try {
-           const prompt = `As a comprehensive Knowledge Base AI, write a highly detailed, extremely well-structured summary and explanation of the topic: "${input.topic}". Include its definition, core fundamentals, key theories, practical applications, and examples. It should be formatted as rich study material (ready to be used for generating quizzes and flashcards later). Make it about 500-1000 words.`;
-           const response = await invokeLLM({
-             messages: [
-               { role: "system", content: "You are ZED Semantic Search Engine. You provide accurate, factual, and deeply educational study materials for topics." },
-               { role: "user", content: prompt }
-             ]
-           });
-           return { content: response.choices[0]?.message?.content || "No information found." };
-         } catch(error) {
-           return { content: "Knowledge retrieval connection failed. Could not process topic.", error: "Search failed" };
-         }
-      }),
   }),
+
+  studyTools: studyToolsRouter,
 
   // Notifications
   notifications: router({
@@ -1051,12 +992,35 @@ export const appRouter = router({
       }),
     getDecks: protectedProcedure.query(async ({ ctx }) => await dbHelpers.getUserFlashCardDecks(ctx.user.id)),
     addCard: protectedProcedure
-      .input(z.object({ deckId: z.number(), question: z.string(), answer: z.string(), difficulty: z.enum(["easy", "medium", "hard"]).optional() }))
-      .mutation(async ({ input }) => {
+      .input(z.object({ deckId: z.number(), question: z.string().trim().min(1), answer: z.string().trim().min(1), difficulty: z.enum(["easy", "medium", "hard"]).optional() }))
+      .mutation(async ({ ctx, input }) => {
+        await requireDeck(input.deckId, ctx.user.id);
         await dbHelpers.addFlashCard(input);
+        await db.update(flashCardDecks).set({ cardCount: sql`${flashCardDecks.cardCount} + 1` }).where(eq(flashCardDecks.id, input.deckId));
         return { success: true };
       }),
-    getCards: protectedProcedure.input(z.object({ deckId: z.number() })).query(async ({ input }) => await dbHelpers.getDeckFlashCards(input.deckId)),
+    getCards: protectedProcedure.input(z.object({ deckId: z.number() })).query(async ({ ctx, input }) => {
+      await requireDeck(input.deckId, ctx.user.id);
+      return await dbHelpers.getDeckFlashCards(input.deckId);
+    }),
+    /** Saves how well the student knew a card. */
+    reviewCard: protectedProcedure
+      .input(z.object({ cardId: z.number(), difficulty: z.enum(["easy", "medium", "hard"]) }))
+      .mutation(async ({ ctx, input }) => {
+        const [card] = await db.select().from(flashCards).where(eq(flashCards.id, input.cardId));
+        if (!card) throw new TRPCError({ code: "NOT_FOUND" });
+        await requireDeck(card.deckId, ctx.user.id);
+        await db.update(flashCards)
+          .set({ difficulty: input.difficulty, reviewCount: sql`${flashCards.reviewCount} + 1` })
+          .where(eq(flashCards.id, card.id));
+        return { success: true };
+      }),
+    deleteDeck: protectedProcedure.input(z.object({ deckId: z.number() })).mutation(async ({ ctx, input }) => {
+      await requireDeck(input.deckId, ctx.user.id);
+      await db.delete(flashCards).where(eq(flashCards.deckId, input.deckId));
+      await db.delete(flashCardDecks).where(eq(flashCardDecks.id, input.deckId));
+      return { success: true };
+    }),
   }),
 
   blockedWebsites: router({
@@ -1430,6 +1394,22 @@ export const appRouter = router({
         await requireGroupMember(input, ctx.user.id);
         return await db.select().from(studyGroupTasks).where(eq(studyGroupTasks.groupId, input)).orderBy(desc(studyGroupTasks.createdAt));
     }),
+    addTask: memberProcedure
+      .input(z.object({ groupId: z.number(), title: z.string().trim().min(1).max(200) }))
+      .mutation(async ({ ctx, input }) => {
+        await requireGroupMember(input.groupId, ctx.user.id);
+        await db.insert(studyGroupTasks).values(input);
+        return { success: true };
+      }),
+    setTaskDone: memberProcedure
+      .input(z.object({ taskId: z.number(), done: z.boolean() }))
+      .mutation(async ({ ctx, input }) => {
+        const [task] = await db.select().from(studyGroupTasks).where(eq(studyGroupTasks.id, input.taskId));
+        if (!task) throw new TRPCError({ code: "NOT_FOUND" });
+        await requireGroupMember(task.groupId, ctx.user.id);
+        await db.update(studyGroupTasks).set({ status: input.done ? "completed" : "open" }).where(eq(studyGroupTasks.id, task.id));
+        return { success: true };
+      }),
     getChatMessages: protectedProcedure.input(z.number()).query(async ({ ctx, input }) => {
         await requireGroupMember(input, ctx.user.id);
         return await db.select({
