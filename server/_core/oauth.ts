@@ -3,6 +3,8 @@ import type { Express, Request, Response } from "express";
 import * as db from "../db";
 import { getSessionCookieOptions } from "./cookies";
 import { sdk } from "./sdk";
+import { isGuest } from "@shared/guest";
+import { mergeGuest, readGuestLink, signGuestLink, upgradeGuest } from "../guest";
 
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID;
 const GOOGLE_CLIENT_SECRET = process.env.GOOGLE_CLIENT_SECRET;
@@ -32,13 +34,15 @@ const getRedirectUri = (req: Request) => {
 const processedCodes = new Set<string>();
 
 export function registerOAuthRoutes(app: Express) {
-  app.get("/api/oauth/google", (req: Request, res: Response) => {
+  app.get("/api/oauth/google", async (req: Request, res: Response) => {
     if (!GOOGLE_CLIENT_ID) {
       res.redirect("/auth?error=oauth_not_configured");
       return;
     }
     const redirectUri = getRedirectUri(req);
-    const authUrl = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${GOOGLE_CLIENT_ID}&redirect_uri=${redirectUri}&response_type=code&scope=email profile&access_type=offline&prompt=consent`;
+    const current = await sdk.authenticateRequest(req).catch(() => null);
+    const state = current && isGuest(current) ? `&state=${await signGuestLink(current)}` : "";
+    const authUrl = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${GOOGLE_CLIENT_ID}&redirect_uri=${redirectUri}&response_type=code&scope=email profile&access_type=offline&prompt=consent${state}`;
     res.redirect(authUrl);
   });
 
@@ -92,13 +96,17 @@ export function registerOAuthRoutes(app: Express) {
       const openId = String(userInfo.id || userInfo.email);
       console.log("[OAuth] Using openId:", openId);
 
-      const user = await db.upsertUser({
+      const account = {
         openId: openId,
         name: userInfo.name || userInfo.email.split('@')[0],
         email: userInfo.email,
         loginMethod: "google",
-        lastSignedIn: new Date().toISOString(),
-      });
+      };
+      const guest = await readGuestLink(getQueryParam(req, "state"));
+      const isNewHere = !(await db.getUserByOpenId(openId)) && !(await db.isEmailTaken(userInfo.email));
+
+      const user = (guest && isNewHere && (await upgradeGuest(guest, account)))
+        || (await db.upsertUser({ ...account, lastSignedIn: new Date().toISOString() }));
 
       if (!user) throw new Error("Failed to upsert user");
 
@@ -122,6 +130,8 @@ export function registerOAuthRoutes(app: Express) {
           aiLanguage: "bilingual" 
         });
       }
+
+      if (guest) await mergeGuest(guest, user.id);
 
       const sessionToken = await sdk.createSessionToken(user.openId, {
         name: user.name || userInfo.name || userInfo.email.split('@')[0] || "User",
