@@ -179,6 +179,7 @@ export default function StartLearningPage() {
                             {/* Dropzone */}
                             {files.length < 3 && (
                                 <div 
+                                    data-tour="upload"
                                     onClick={() => fileInputRef.current?.click()}
                                     className="border-2 border-dashed border-purple-500/30 hover:border-purple-500 hover:bg-purple-500/5 rounded-3xl p-12 text-center transition-all cursor-pointer group mb-8"
                                 >

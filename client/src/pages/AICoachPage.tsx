@@ -438,7 +438,7 @@ export default function AICoachPage() {
 
                     {/* Chat Input */}
                     <div className="p-6 bg-white/5 border-t border-border/50">
-                        <div className="relative group">
+                        <div data-tour="coach" className="relative group">
                             <input 
                                 value={input}
                                 onChange={(e) => setInput(e.target.value)}

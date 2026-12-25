@@ -200,7 +200,7 @@ export default function SchedulePage() {
               </div>
             </div>
 
-            <div className="relative pl-8 space-y-6">
+            <div data-tour="schedule" className="relative pl-8 space-y-6">
               {/* Timeline Line */}
               <div className="absolute left-[19px] top-4 bottom-4 w-px bg-gradient-to-b from-purple-500/50 via-white/10 to-transparent" />
 

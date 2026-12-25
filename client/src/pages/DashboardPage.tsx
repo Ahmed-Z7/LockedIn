@@ -1,12 +1,13 @@
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
 import { motion } from "framer-motion";
-import { Award, Flame, Zap, Clock, TrendingUp, CheckCircle2, ArrowUpRight } from "lucide-react";
+import { Award, Flame, Zap, Clock, TrendingUp, CheckCircle2, ArrowUpRight, Compass } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useLocation } from "wouter";
 import Navbar from "@/components/Navbar";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { replayTour } from "@/tour/Tour";
 
 export default function DashboardPage() {
   const { user, isAuthenticated, loading } = useAuth({ redirectOnUnauthenticated: true, redirectPath: "/auth" });
@@ -46,6 +47,10 @@ export default function DashboardPage() {
             </h1>
             <p className="text-foreground/40 font-medium text-lg">{t('dash.subtitle')}</p>
           </div>
+          <Button onClick={replayTour} variant="outline" className="self-start md:self-auto border-border bg-white/5 hover:bg-white/10 rounded-2xl h-11 px-5 font-bold">
+            <Compass className="w-4 h-4 mr-2" />
+            {t('tour.replay')}
+          </Button>
         </motion.header>
 
         {/* Hero Card */}
@@ -66,6 +71,7 @@ export default function DashboardPage() {
             
             <div className="flex flex-wrap justify-center gap-4">
               <Button 
+                data-tour="start"
                 onClick={() => setLocation("/start-learning")}
                 size="lg"
                 className="bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white rounded-2xl px-8 py-7 text-lg font-bold shadow-xl shadow-purple-500/20 group hover:scale-105 transition-all"
@@ -102,7 +108,7 @@ export default function DashboardPage() {
         </motion.div>
 
         {/* Stats Section */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
+        <div data-tour="progress" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
             {[
               { label: t('dash.streak'), value: profile?.streak || 0, icon: Flame, color: 'text-orange-400', bg: 'bg-orange-500/10' },
               { label: t('dash.sessions'), value: sessions?.filter(s => s.completed === 1)?.length || 0, icon: CheckCircle2, color: 'text-emerald-400', bg: 'bg-emerald-500/10' },

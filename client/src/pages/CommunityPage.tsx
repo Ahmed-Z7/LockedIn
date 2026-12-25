@@ -132,7 +132,7 @@ export default function CommunityPage() {
         <ScrollArea className="flex-1 -mx-2 px-2">
           <div className="space-y-8">
             {/* Main Navigation */}
-            <div className="space-y-1">
+            <div data-tour="community" className="space-y-1">
               <SidebarItem 
                 icon={Hash} 
                 label="Global Feed" 
