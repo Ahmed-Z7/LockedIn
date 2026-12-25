@@ -1,4 +1,5 @@
 import { storable } from "@shared/text";
+import { say } from "@/contexts/LanguageContext";
 
 /** Reads the text of study files in the browser, so large uploads never have to leave the device. */
 
@@ -39,8 +40,8 @@ export function unsupportedReason(name: string): string | null {
   const extension = extensionOf(name);
   if (READABLE_TYPES.includes(extension)) return null;
   const newer = OLD_OFFICE_TYPES[extension];
-  if (newer) return `${name} is in an old Office format. Save it as ${newer} or PDF and upload it again.`;
-  return `${name} can't be read. Upload a PDF, PPTX, DOCX, TXT or MD file, or a photo.`;
+  if (newer) return say(`${name} is an old Office file. Save it as ${newer} or PDF and add it again.`, `${name} ملف أوفيس قديم. احفظه ${newer} أو PDF وارفعه تاني.`);
+  return say(`We can't read ${name}. Add a PDF, PPTX, DOCX, TXT or MD file, or a photo.`, `مش بنعرف نقرا ${name}. ارفع ملف PDF أو PPTX أو DOCX أو TXT أو MD أو صورة.`);
 }
 
 /**
@@ -81,14 +82,14 @@ async function readScans(count: number, getPage: (index: number) => Promise<stri
         }
       }
       done += pages.length;
-      options.onProgress?.(`Reading scanned pages: ${done} of ${count}`);
+      options.onProgress?.(say(`Reading scanned pages: ${done} of ${count}`, `بنقرا الصفحات المصورة: ${done} من ${count}`));
     }
   };
-  options.onProgress?.(`Reading scanned pages: 0 of ${count}`);
+  options.onProgress?.(say(`Reading scanned pages: 0 of ${count}`, `بنقرا الصفحات المصورة: 0 من ${count}`));
   await Promise.all(Array.from({ length: REQUESTS_AT_ONCE }, work));
   const text = texts.filter(Boolean).join("\n\n");
   // Some missing pages still leave a useful plan
-  if (!text && failure) throw new UnreadableFileError(failure instanceof Error ? failure.message : "The pages couldn't be read. Try again.");
+  if (!text && failure) throw new UnreadableFileError(failure instanceof Error ? failure.message : say("We couldn't read the pages. Try again.", 'ماقدرناش نقرا الصفحات. جرب تاني.'));
   return text;
 }
 
@@ -108,7 +109,7 @@ async function readPdf(file: File, maxChars: number, options: ReadOptions): Prom
       text += items.map(item => ("str" in item ? item.str + (item.hasEOL ? "\n" : "") : "")).join("") + "\n\n";
       page.cleanup();
       read = number;
-      if (number % 10 === 0) options.onProgress?.(`Reading page ${number} of ${pdf.numPages}`);
+      if (number % 10 === 0) options.onProgress?.(say(`Reading page ${number} of ${pdf.numPages}`, `بنقرا صفحة ${number} من ${pdf.numPages}`));
     }
 
     // A scan has no text, or only a stamp or page number on each page
@@ -185,13 +186,13 @@ export async function extractText(file: File, options: ReadOptions): Promise<str
   } catch (error) {
     if (error instanceof UnreadableFileError) throw error;
     console.error(`Could not read ${file.name}`, error);
-    throw new UnreadableFileError(`${file.name} couldn't be opened. It may be damaged or locked with a password.`);
+    throw new UnreadableFileError(say(`We couldn't open ${file.name}. Maybe the file is broken or has a password.`, `ماقدرناش نفتح ${file.name}. ممكن يكون بايظ أو عليه باسورد.`));
   }
 
   // Older Arabic fonts store each shape of a letter apart, and "fi" can be one character
   text = text.replace(/[\uFB00-\uFEFC]+/g, shapes => shapes.normalize("NFKC")).replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
   if (letterCount(text) < 40) {
-    throw new UnreadableFileError(`${file.name} has almost no text to read. If it is a photo or a scan, try a clearer one.`);
+    throw new UnreadableFileError(say(`${file.name} has almost no text. If it is a photo, try a clearer one.`, `${file.name} مفيهوش كلام تقريبًا. لو صورة، جرب واحدة أوضح.`));
   }
   return storable(text.slice(0, maxChars));
 }

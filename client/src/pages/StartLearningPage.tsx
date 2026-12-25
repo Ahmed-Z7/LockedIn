@@ -1,3 +1,4 @@
+import { serverText } from "@/lib/serverText";
 import React, { useState, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Upload, File, FileText, CheckCircle2, Loader2, X, FileMinus, HardDrive } from 'lucide-react';
@@ -10,8 +11,10 @@ import { useAuth } from '@/_core/hooks/useAuth';
 import { showGuestLimit } from '@/components/GuestGate';
 import { GUEST_LIMIT_MESSAGES, GUEST_MAX_FILES, isGuest } from '@shared/guest';
 import { extractText, unsupportedReason, UnreadableFileError, READABLE_TYPES, MAX_MATERIAL_CHARS } from '@/lib/extractText';
+import { useLanguage } from "@/contexts/LanguageContext";
 
 export default function StartLearningPage() {
+    const { say } = useLanguage();
     const [, setLocation] = useLocation();
     const [files, setFiles] = useState<File[]>([]);
     const [isAnalyzing, setIsAnalyzing] = useState(false);
@@ -29,9 +32,9 @@ export default function StartLearningPage() {
     });
 
     const analyzeSteps = [
-        'Reading your files',
-        'Splitting them into 10 tasks',
-        'Naming your tasks',
+        say('Reading your files', 'بنقرا ملفاتك'),
+        say('Making 10 tasks from them', 'بنقسمها 10 مهام'),
+        say('Giving names to your tasks', 'بنسمّي المهام'),
     ];
 
     const totalSize = files.reduce((acc, f) => acc + f.size, 0);
@@ -57,13 +60,13 @@ export default function StartLearningPage() {
         }
 
         if (files.length + newFiles.length > 3) {
-            toast.error("Maximum 3 files allowed in queue.");
+            toast.error(say('You can add 3 files at most.', 'آخرك 3 ملفات في المرة.'));
             return;
         }
 
         const newSize = totalSize + newFiles.reduce((acc, f) => acc + f.size, 0);
         if (newSize > maxSizeMB * 1024 * 1024) {
-             toast.error(`Exceeds 300MB limit. Current: ${(newSize / (1024*1024)).toFixed(1)}MB`);
+             toast.error(say(`Your files are too big. The limit is 300 MB, and you have ${(newSize / (1024*1024)).toFixed(1)} MB.`, `الملفات كبيرة أوي. الحد 300 ميجا وإنت معاك ${(newSize / (1024*1024)).toFixed(1)} ميجا.`));
              return;
         }
 
@@ -95,7 +98,7 @@ export default function StartLearningPage() {
 
     const handleStartAnalysis = async () => {
         if (files.length === 0) {
-            toast.error("Please upload at least one file to process.");
+            toast.error(say('Please add a file first.', 'ضيف ملف الأول.'));
             return;
         }
 
@@ -129,7 +132,7 @@ export default function StartLearningPage() {
                 const naming = nameTasksMutation.mutateAsync({ materialId }).catch(() => undefined);
                 await Promise.race([naming, new Promise(resolve => setTimeout(resolve, 8000))]);
             }
-            toast.success("Your file is now 10 study tasks.");
+            toast.success(say('Your file is now 10 study tasks.', 'ملفك بقى 10 مهام مذاكرة.'));
             setLocation('/schedule');
         } catch (error) {
             console.error('Upload failed', error);
@@ -138,15 +141,15 @@ export default function StartLearningPage() {
             // The guest limit opens its own window
             if (message !== GUEST_LIMIT_MESSAGES.upload) {
                 toast.error(error instanceof UnreadableFileError || isServerAnswer
-                    ? message
-                    : `The upload didn't reach the server (${message.slice(0, 120)}). Check your internet and try again.`);
+                    ? serverText(message)
+                    : say(`Your file didn't reach us (${message.slice(0, 120)}). Check your internet and try again.`, `ملفك ماوصلناش (${message.slice(0, 120)}). اتأكد من النت وجرب تاني.`));
             }
             setIsAnalyzing(false);
         }
     };
 
     return (
-        <div className="min-h-screen pt-24 sm:pt-28 pb-12 px-4 bg-[#09090b] overflow-hidden relative">
+        <div className="dark text-foreground min-h-screen pt-24 sm:pt-28 pb-12 px-4 bg-[#09090b] overflow-hidden relative">
             {/* Background Animations */}
             <div className="absolute top-[-10%] left-[-10%] w-[50vw] h-[50vw] bg-purple-600/10 rounded-full blur-[120px] pointer-events-none" />
             <div className="absolute bottom-[-10%] right-[-10%] w-[50vw] h-[50vw] bg-indigo-600/10 rounded-full blur-[120px] pointer-events-none" />
@@ -157,11 +160,11 @@ export default function StartLearningPage() {
                     animate={{ opacity: 1, y: 0 }}
                     className="text-center mb-12"
                 >
-                    <h1 className="text-4xl md:text-5xl font-black mb-4 tracking-tighter text-white">
-                        Neural Material Processing ✨
+                    <h1 className="text-4xl md:text-5xl font-extrabold mb-4 text-white">
+                        {say('Add your study files ✨', 'ضيف ملفات المذاكرة ✨')}
                     </h1>
-                    <p className="text-foreground/40 text-sm sm:text-lg font-bold uppercase tracking-wide sm:tracking-widest">
-                        Upload textbooks, notes, or slides. Max 3 Files. 300MB Cap.
+                    <p className="text-foreground/70 text-sm sm:text-lg font-bold ">
+                        {say('Books, notes or slides. Up to 3 files and 300 MB.', 'كتب أو ملخصات أو سلايدز. لحد 3 ملفات و300 ميجا.')}
                     </p>
                 </motion.div>
 
@@ -181,15 +184,15 @@ export default function StartLearningPage() {
                                      <HardDrive className="w-5 h-5 text-purple-400" />
                                    </div>
                                    <div>
-                                     <p className="text-[10px] font-black tracking-widest text-foreground/40 uppercase">Queue Capacity</p>
-                                     <p className="font-bold text-white sm:text-lg whitespace-nowrap">{files.length}/3 Files</p>
+                                     <p className="text-xs font-extrabold text-foreground/70 ">{say('Your files', 'ملفاتك')}</p>
+                                     <p className="font-bold text-white sm:text-lg whitespace-nowrap">{files.length}{say('/3 files', '/3 ملفات')}</p>
                                    </div>
                                 </div>
-                                <div className="text-right">
-                                   <p className="text-[10px] font-black tracking-widest text-foreground/40 uppercase">Storage Payload</p>
+                                <div className="text-end">
+                                   <p className="text-xs font-extrabold text-foreground/70 ">{say('Total size', 'الحجم كله')}</p>
                                    <div className="flex items-center gap-2 justify-end">
-                                      <p className="font-bold text-white sm:text-lg whitespace-nowrap">{totalSizeMB}<span className="text-foreground/30">/300 MB</span></p>
-                                      <div className="w-24 h-2 max-sm:hidden bg-white/10 rounded-full ml-2">
+                                      <p className="font-bold text-white sm:text-lg whitespace-nowrap">{totalSizeMB}<span className="text-foreground/65">{say('/300 MB', '/300 ميجا')}</span></p>
+                                      <div className="w-24 h-2 max-sm:hidden bg-white/10 rounded-full ms-2">
                                          <div className="h-full bg-purple-500 rounded-full transition-all" style={{ width: `${(totalSize / (maxSizeMB * 1024 * 1024)) * 100}%` }} />
                                       </div>
                                    </div>
@@ -216,8 +219,8 @@ export default function StartLearningPage() {
                                     <div className="w-20 h-20 bg-purple-500/10 rounded-[2rem] flex items-center justify-center mx-auto mb-6 group-hover:scale-110 group-hover:bg-purple-500/20 transition-all shadow-[0_0_30px_rgba(168,85,247,0.1)]">
                                         <Upload className="w-10 h-10 text-purple-400" />
                                     </div>
-                                    <h3 className="text-2xl font-black text-white mb-2">Drag & Drop or Browse</h3>
-                                    <p className="text-foreground/40 font-bold uppercase tracking-widest text-xs">PDF, PPTX, DOCX, TXT, MD, Photos</p>
+                                    <h3 className="text-2xl font-extrabold text-white mb-2">{say('Drop a file here, or press to choose', 'ارمي الملف هنا، أو دوس واختاره')}</h3>
+                                    <p className="text-foreground/70 font-bold text-xs">{say('PDF, PPTX, DOCX, TXT, MD or photos', 'PDF أو PPTX أو DOCX أو TXT أو MD أو صور')}</p>
                                 </div>
                             )}
 
@@ -236,10 +239,10 @@ export default function StartLearningPage() {
                                              <FileText className="w-6 h-6 text-indigo-400 flex-shrink-0" />
                                              <div className="truncate">
                                                 <p className="text-white font-bold text-sm truncate max-w-[48vw] sm:max-w-md">{file.name}</p>
-                                                <p className="text-[10px] uppercase font-black tracking-widest text-foreground/40">{(file.size / 1024 / 1024).toFixed(2)} MB</p>
+                                                <p className="text-xs font-extrabold text-foreground/70">{(file.size / 1024 / 1024).toFixed(2)} {say('MB', 'ميجا')}</p>
                                              </div>
                                           </div>
-                                          <button onClick={() => removeFile(idx)} className="p-2 hover:bg-red-500/20 rounded-xl text-foreground/40 hover:text-red-400 transition-all">
+                                          <button onClick={() => removeFile(idx)} className="p-2 hover:bg-red-500/20 rounded-xl text-foreground/70 hover:text-red-400 transition-all">
                                              <X className="w-5 h-5" />
                                           </button>
                                        </motion.div>
@@ -251,9 +254,9 @@ export default function StartLearningPage() {
                             <Button
                                 onClick={handleStartAnalysis}
                                 disabled={files.length === 0}
-                                className="w-full h-16 rounded-[2rem] bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-black text-base sm:text-lg disabled:opacity-50 transition-all"
+                                className="w-full h-16 rounded-[2rem] bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-extrabold text-base sm:text-lg disabled:opacity-50 transition-all"
                             >
-                                Process to 10-Level System
+                                {say('Make my study plan', 'اعملي خطة المذاكرة')}
                             </Button>
                         </motion.div>
                     ) : (
@@ -275,7 +278,7 @@ export default function StartLearningPage() {
                                 <Loader2 className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-10 h-10 text-purple-400 animate-spin" />
                             </div>
 
-                            <h2 className="text-3xl font-black mb-4 text-white uppercase tracking-tighter">AI Processing Material</h2>
+                            <h2 className="text-3xl font-extrabold mb-4 text-white ">{say('Making your plan', 'بنعمل خطتك')}</h2>
                             <p className="text-purple-400 font-bold animate-pulse mb-10 text-sm wrap-anywhere">
                                 {detail || analyzeSteps[step]}
                             </p>
@@ -293,7 +296,7 @@ export default function StartLearningPage() {
                                         <div className={`w-8 h-8 rounded-xl flex items-center justify-center shadow-lg ${i <= step ? 'bg-purple-500 shadow-purple-500/20' : 'bg-white/5'}`}>
                                             {i < step ? <CheckCircle2 className="w-4 h-4 text-white" /> : <div className="w-2 h-2 bg-white/20 rounded-full" />}
                                         </div>
-                                        <span className={`text-sm tracking-wide ${i === step ? 'text-white font-black' : i < step ? 'text-foreground/60 font-bold' : 'text-foreground/30 font-medium'}`}>
+                                        <span className={`text-sm ${i === step ? 'text-white font-extrabold' : i < step ? 'text-foreground/75 font-bold' : 'text-foreground/65 font-medium'}`}>
                                             {s}
                                         </span>
                                     </motion.div>

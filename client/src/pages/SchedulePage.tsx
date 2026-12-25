@@ -1,3 +1,4 @@
+import { serverText } from "@/lib/serverText";
 import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
@@ -14,8 +15,10 @@ import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { QuizValidation } from '@/components/QuizValidation';
 import GamificationLevelsPage from './GamificationLevelsPage';
+import { useLanguage } from "@/contexts/LanguageContext";
 
 export default function SchedulePage() {
+  const { say, locale } = useLanguage();
   const { isAuthenticated } = useAuth();
   const [, setLocation] = useLocation();
   const utils = trpc.useUtils();
@@ -23,7 +26,7 @@ export default function SchedulePage() {
 
   const [chatInp, setChatInp] = useState('');
   const [messages, setMessages] = useState<Array<{ role: 'ai' | 'user', content: string }>>([
-    { role: 'ai', content: "Welcome back! I'm ZED. I can help you adjust your schedule. Just say 'make it easier' or 'add a review session'." }
+    { role: 'ai', content: say("Hi, I'm ZED. I can change your schedule. Just say \"make it easier\" or \"add a review session\".", 'أهلًا، أنا زِد. أقدر أعدّل جدولك. قولي "خففه شوية" أو "ضيف جلسة مراجعة".') }
   ]);
   const [editingSession, setEditingSession] = useState<number | null>(null);
   const [editForm, setEditForm] = useState({ subject: '', duration: 0 });
@@ -47,7 +50,7 @@ export default function SchedulePage() {
       setMessages(prev => [...prev, { role: 'ai', content: data.response }]);
       utils.study.getSchedule.invalidate();
     },
-    onError: () => setMessages(prev => [...prev, { role: 'ai', content: "I couldn't answer. Check your internet and try again." }])
+    onError: () => setMessages(prev => [...prev, { role: 'ai', content: say("I couldn't answer. Check your internet and try again.", 'ماقدرتش أرد. اتأكد من النت وجرب تاني.') }])
   });
 
   const generateQuizMutation = trpc.studyTools.makeQuiz.useMutation();
@@ -59,7 +62,7 @@ export default function SchedulePage() {
   const handleToggleStatus = async (id: number, current: number) => {
     const newStatus = current === 1 ? 0 : 1;
     await updateStatusMutation.mutateAsync({ sessionId: id, completed: newStatus });
-    if (newStatus === 1) toast.success("Session completed! +50 XP");
+    if (newStatus === 1) toast.success(say('Session done! +50 XP', 'الجلسة خلصت! ‎+50 XP'));
   };
 
   const handleEditSave = async (id: number) => {
@@ -69,7 +72,7 @@ export default function SchedulePage() {
         duration: editForm.duration
     });
     setEditingSession(null);
-    toast.success("Session updated");
+    toast.success(say('Session changed', 'الجلسة اتغيرت'));
   };
 
   const handleSendChat = async () => {
@@ -95,7 +98,7 @@ export default function SchedulePage() {
       if (!res.quiz?.length) throw new Error("Empty quiz response");
       setQuizData(res.quiz);
     } catch (e) {
-      toast.error("The exam couldn't be made. Wait a moment and try again.");
+      toast.error(say("We couldn't make the exam. Wait a little and try again.", 'الامتحان ماتعملش. استنى شوية وجرب تاني.'));
       setIsExamActive(false);
     } finally {
       setIsGeneratingExam(false);
@@ -114,7 +117,7 @@ export default function SchedulePage() {
   const progressPercent = totalSessions > 0 ? Math.round((completedSessions / totalSessions) * 100) : 0;
 
   return (
-    <div className="min-h-screen pt-28 pb-12 px-6 bg-[#09090b] relative overflow-hidden">
+    <div className="dark text-foreground min-h-screen pt-28 pb-12 px-6 bg-[#09090b] relative overflow-hidden">
       {/* Dynamic Background Elements */}
       <div className="absolute top-0 right-0 w-[50vw] h-[50vw] bg-purple-600/10 rounded-full blur-[120px] pointer-events-none animate-pulse" />
       <div className="absolute bottom-0 left-0 w-[30vw] h-[30vw] bg-indigo-600/5 rounded-full blur-[100px] pointer-events-none" />
@@ -129,8 +132,8 @@ export default function SchedulePage() {
             className="p-6 rounded-3xl bg-white/5 border border-border backdrop-blur-xl flex items-center justify-between"
           >
             <div>
-              <p className="text-foreground/40 text-xs font-black uppercase tracking-widest mb-1">Daily Sync</p>
-              <h2 className="text-3xl font-black text-white">{completedSessions}<span className="text-foreground/20">/{totalSessions}</span></h2>
+              <p className="text-foreground/70 text-xs font-extrabold mb-1">{say('Today', 'النهارده')}</p>
+              <h2 className="text-3xl font-extrabold text-white">{completedSessions}<span className="text-foreground/60">/{totalSessions}</span></h2>
             </div>
             <div className="w-12 h-12 rounded-2xl bg-purple-500/20 flex items-center justify-center">
               <CheckCircle2 className="w-6 h-6 text-purple-400" />
@@ -144,12 +147,12 @@ export default function SchedulePage() {
             className="p-6 rounded-3xl bg-white/5 border border-border backdrop-blur-xl flex items-center justify-between"
           >
             <div>
-              <p className="text-foreground/40 text-xs font-black uppercase tracking-widest mb-1">Neural Integration</p>
-              <h2 className="text-3xl font-black text-white">{progressPercent}%</h2>
+              <p className="text-foreground/70 text-xs font-extrabold mb-1">{say('Plan finished', 'خلصت من الخطة')}</p>
+              <h2 className="text-3xl font-extrabold text-white">{progressPercent}%</h2>
             </div>
             <div className="w-12 h-12 rounded-2xl bg-indigo-500/20 flex items-center justify-center overflow-hidden relative">
               <div 
-                className="absolute bottom-0 left-0 right-0 bg-indigo-500/40 transition-all duration-1000" 
+                className="absolute bottom-0 start-0 end-0 bg-indigo-500/40 transition-all duration-1000" 
                 style={{ height: `${progressPercent}%` }} 
               />
               <Sparkles className="w-6 h-6 text-indigo-400 relative z-10" />
@@ -163,8 +166,8 @@ export default function SchedulePage() {
             className="p-6 rounded-3xl bg-white/5 border border-border backdrop-blur-xl flex items-center justify-between"
           >
             <div>
-              <p className="text-foreground/40 text-xs font-black uppercase tracking-widest mb-1">Active Timeline</p>
-              <h2 className="text-xl font-black text-white">Focus Mode Active</h2>
+              <p className="text-foreground/70 text-xs font-extrabold mb-1">{say('Focus', 'التركيز')}</p>
+              <h2 className="text-xl font-extrabold text-white">{say('Focus lock is ready', 'قفل التركيز جاهز')}</h2>
             </div>
             <div className="flex gap-1">
               {[1, 2, 3].map(i => (
@@ -180,8 +183,8 @@ export default function SchedulePage() {
           <div className="lg:col-span-8 space-y-8">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div>
-                <h1 className="text-4xl font-black tracking-tighter text-white">Neural Timeline</h1>
-                <p className="text-foreground/40 text-sm font-medium">Synchronizing your biological rhythm with data.</p>
+                <h1 className="text-4xl font-extrabold text-white mb-2">{say('My schedule', 'جدولي')}</h1>
+                <p className="text-foreground/70 text-sm font-medium">{say('Your study tasks, one by one.', 'مهام مذاكرتك، واحدة ورا التانية.')}</p>
               </div>
               <div className="flex flex-wrap gap-3 md:gap-4">
                 <Button 
@@ -189,28 +192,28 @@ export default function SchedulePage() {
                     className="bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border border-cyan-500/20 max-sm:w-full rounded-2xl h-12 px-6 gap-2 group transition-all"
                 >
                   <Map className="w-5 h-5 group-hover:scale-110 transition-transform" />
-                  View Progress Map
+                  {say('Level map', 'خريطة المستويات')}
                 </Button>
                 <Button 
                     onClick={() => setLocation('/flash-cards')}
                     className="bg-white/5 hover:bg-white/10 text-white border border-border max-sm:w-full rounded-2xl h-12 px-6 gap-2 group transition-all"
                 >
                   <Layers className="w-5 h-5" />
-                  My Flash Cards
+                  {say('My flash cards', 'كروت المراجعة')}
                 </Button>
                 <Button 
                     onClick={() => setLocation('/start-learning')}
                     className="bg-white/5 hover:bg-white/10 text-white border border-border max-sm:w-full rounded-2xl h-12 px-6 gap-2 group transition-all"
                 >
                   <Plus className="w-5 h-5 group-hover:rotate-90 transition-transform" />
-                  Initialize New Path
+                  {say('New study plan', 'خطة جديدة')}
                 </Button>
               </div>
             </div>
 
-            <div data-tour="schedule" className="relative pl-8 space-y-6">
+            <div data-tour="schedule" className="relative ps-8 space-y-6">
               {/* Timeline Line */}
-              <div className="absolute left-[19px] top-4 bottom-4 w-px bg-gradient-to-b from-purple-500/50 via-white/10 to-transparent" />
+              <div className="absolute start-[19px] top-4 bottom-4 w-px bg-gradient-to-b from-purple-500/50 via-white/10 to-transparent" />
 
               {isLoading ? (
                 <div className="py-20 flex justify-center"><Loader2 className="w-10 h-10 animate-spin text-purple-600" /></div>
@@ -225,7 +228,7 @@ export default function SchedulePage() {
                   >
                     {/* Timeline Node */}
                     <div className={cn(
-                      "absolute -left-[35px] top-7 w-4 h-4 rounded-full border-2 z-10 transition-colors",
+                      "absolute -start-[35px] top-7 w-4 h-4 rounded-full border-2 z-10 transition-colors",
                       session.completed ? "bg-emerald-500 border-emerald-500/50 shadow-[0_0_15px_rgba(16,185,129,0.5)]" : "bg-[#09090b] border-white/20 group-hover:border-purple-500"
                     )} />
 
@@ -239,32 +242,32 @@ export default function SchedulePage() {
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-3 mb-2">
                             <h3 className={cn(
-                              "text-xl font-black tracking-tight",
-                              session.completed ? "text-foreground/40 line-through" : "text-white"
+                              "text-xl font-extrabold ",
+                              session.completed ? "text-foreground/70 line-through" : "text-white"
                             )}>
-                              {session.subject}
+                              {serverText(session.subject)}
                             </h3>
                             {session.sessionType === 'review' && (
-                              <span className="px-2 py-0.5 rounded-lg bg-indigo-500/10 text-indigo-400 text-[10px] font-black uppercase tracking-widest border border-indigo-500/20">
-                                Review Sync
+                              <span className="px-2 py-0.5 rounded-lg bg-indigo-500/10 text-indigo-400 text-xs font-extrabold border border-indigo-500/20">
+                                {say('Review', 'مراجعة')}
                               </span>
                             )}
                           </div>
 
-                          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-[10px] font-black uppercase tracking-widest text-foreground/30">
+                          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-extrabold text-foreground/65">
                             <span className="flex items-center gap-2">
                               <Calendar className="w-3.5 h-3.5" />
-                              {new Date(session.scheduledTime).toLocaleDateString('en-US', { month: 'short', day: 'numeric', weekday: 'short' })}
+                              {new Date(session.scheduledTime).toLocaleDateString(locale, { month: 'short', day: 'numeric', weekday: 'short' })}
                             </span>
                             <span className="flex items-center gap-2">
                               <Clock className="w-3.5 h-3.5 text-purple-400/50" />
-                              {session.duration} Minutes
+                              {session.duration} {say('minutes', 'دقيقة')}
                             </span>
                             <span className={cn(
                                 "px-2 py-0.5 rounded bg-white/5",
                                 session.difficulty === 'hard' ? 'text-rose-500' : session.difficulty === 'medium' ? 'text-amber-500' : 'text-emerald-500'
                             )}>
-                              {session.difficulty} Phase
+                              {session.difficulty === 'hard' ? say('Hard', 'صعب') : session.difficulty === 'medium' ? say('Medium', 'متوسط') : say('Easy', 'سهل')}
                             </span>
                           </div>
                         </div>
@@ -274,29 +277,29 @@ export default function SchedulePage() {
                             <div className="flex flex-wrap gap-2">
                               <Button 
                                 onClick={() => setLocation(`/study-session/${session.id}`)}
-                                className="h-10 px-4 max-md:flex-1 rounded-2xl bg-purple-600 hover:bg-purple-700 text-white shadow-lg shadow-purple-500/20 text-[10px] font-black uppercase tracking-widest gap-2"
+                                className="h-10 px-4 max-md:flex-1 rounded-2xl bg-purple-600 hover:bg-purple-700 text-white shadow-lg shadow-purple-500/20 text-xs font-extrabold gap-2"
                               >
                                 <Play className="w-4 h-4 fill-current" />
-                                Join Session
+                                {say('Start session', 'ابدأ الجلسة')}
                               </Button>
                               <Button 
                                 onClick={() => {
                                   setSelectedSessionForExam(session);
                                   setExamConfig({ open: true, count: 10 });
                                 }}
-                                className="h-10 px-4 max-md:flex-1 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 hover:bg-indigo-500/20 text-indigo-400 text-[10px] font-black uppercase tracking-widest gap-2"
+                                className="h-10 px-4 max-md:flex-1 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 hover:bg-indigo-500/20 text-indigo-400 text-xs font-extrabold gap-2"
                               >
                                 <BookOpen className="w-4 h-4" />
-                                Enter Exam
+                                {say('Take exam', 'ادخل الامتحان')}
                               </Button>
                             </div>
                           )}
-                          <div className="flex gap-2">
-                            {([['cards', 'Flash cards', Layers], ['mindmap', 'Mind map', Brain]] as const).map(([tool, label, Icon]) => (
+                          <div className="flex flex-wrap gap-2">
+                            {([['cards', say('Flash cards', 'كروت المراجعة'), Layers], ['mindmap', say('Mind map', 'خريطة ذهنية'), Brain]] as const).map(([tool, label, Icon]) => (
                               <Button
                                 key={tool}
                                 onClick={() => setLocation(`/study-tools/${session.id}/${tool}`)}
-                                className="h-10 px-3 flex-1 rounded-2xl bg-cyan-500/10 border border-cyan-500/20 hover:bg-cyan-500/20 text-cyan-400 text-[10px] font-black uppercase tracking-widest gap-2"
+                                className="h-10 px-3 flex-1 rounded-2xl bg-cyan-500/10 border border-cyan-500/20 hover:bg-cyan-500/20 text-cyan-400 text-xs font-extrabold gap-2"
                               >
                                 <Icon className="w-4 h-4" />
                                 {label}
@@ -307,12 +310,12 @@ export default function SchedulePage() {
                             onClick={() => handleToggleStatus(session.id, session.completed || 0)}
                             className={cn(
                               "h-10 w-full rounded-2xl bg-white/5 border border-border hover:bg-white/10 flex items-center justify-center gap-2",
-                              session.completed ? "text-emerald-500 border-emerald-500/20" : "text-foreground/40"
+                              session.completed ? "text-emerald-500 border-emerald-500/20" : "text-foreground/70"
                             )}
                           >
                             <CheckCircle2 className="w-4 h-4" />
-                            <span className="text-[10px] font-black uppercase tracking-widest">
-                                {session.completed ? "Neural Locked" : "Mark as Synced"}
+                            <span className="text-xs font-extrabold ">
+                                {session.completed ? say('Done', 'خلصت') : say('Mark as done', 'علّم إنها خلصت')}
                             </span>
                           </Button>
                         </div>
@@ -325,10 +328,10 @@ export default function SchedulePage() {
                   <div className="w-20 h-20 bg-white/5 rounded-3xl flex items-center justify-center mx-auto mb-6">
                     <Calendar className="w-10 h-10 text-foreground/10" />
                   </div>
-                  <h3 className="text-2xl font-black text-white mb-2">Timeline Empty</h3>
-                  <p className="text-foreground/30 mb-8 max-w-xs mx-auto">No neural paths detected. Initialize a path from your study materials.</p>
-                  <Button onClick={() => setLocation('/start-learning')} className="bg-purple-600 hover:bg-purple-700 rounded-2xl px-10 h-14 font-black">
-                    Start Learning
+                  <h3 className="text-2xl font-extrabold text-white mb-2">{say('Your schedule is empty', 'جدولك فاضي')}</h3>
+                  <p className="text-foreground/65 mb-8 max-w-xs mx-auto">{say('Add a file, and we will make a study plan for you.', 'ضيف ملف وهنعملك خطة مذاكرة.')}</p>
+                  <Button onClick={() => setLocation('/start-learning')} className="bg-purple-600 hover:bg-purple-700 rounded-2xl px-10 h-14 font-extrabold">
+                    {say('Add a file', 'ضيف ملف')}
                   </Button>
                 </div>
               )}
@@ -351,10 +354,10 @@ export default function SchedulePage() {
                   <Bot className="w-6 h-6 text-white" />
                 </div>
                 <div>
-                  <h2 className="font-black text-white text-lg tracking-tight">ZED Neural Link</h2>
-                  <div className="flex items-center gap-1.5 text-[10px] text-emerald-400 font-black uppercase tracking-widest">
+                  <h2 className="font-extrabold text-white text-lg ">{say('ZED', 'زِد')}</h2>
+                  <div className="flex items-center gap-1.5 text-xs text-emerald-400 font-extrabold ">
                       <div className="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse shadow-[0_0_8px_rgba(16,185,129,0.8)]" />
-                      Protocol Active
+                      {say('Ready to help', 'جاهز يساعدك')}
                   </div>
                 </div>
               </div>
@@ -370,10 +373,10 @@ export default function SchedulePage() {
                       "max-w-[85%] p-4 rounded-3xl text-sm font-medium leading-relaxed shadow-xl",
                       msg.role === 'ai' 
                         ? "bg-white/5 border border-border/50 self-start rounded-tl-none text-foreground/80" 
-                        : "bg-gradient-to-br from-purple-600 to-indigo-600 self-end ml-auto rounded-tr-none text-white ring-4 ring-purple-500/10"
+                        : "bg-gradient-to-br from-purple-600 to-indigo-600 self-end ms-auto rounded-tr-none text-white ring-4 ring-purple-500/10"
                     )}
                   >
-                    {msg.content}
+                    <span dir="auto" className="block">{msg.content}</span>
                   </motion.div>
                 ))}
                 <div ref={chatEndRef} />
@@ -382,11 +385,11 @@ export default function SchedulePage() {
               {/* Quick Prompt Interface */}
               <div className="p-6 pt-2 bg-background/20 border-t border-border/50 relative z-10">
                 <div className="flex flex-wrap gap-2 mb-4">
-                    {['Ease Load', 'Fast Track', 'Add Break'].map(tag => (
+                    {[say('Make it easier', 'خففه شوية'), say('Make it faster', 'خليه أسرع'), say('Add a break', 'ضيف راحة')].map(tag => (
                         <button 
                             key={tag}
                             onClick={() => { setChatInp(tag); }}
-                            className="text-[10px] font-black uppercase tracking-widest px-3 py-1.5 bg-white/5 border border-border rounded-xl hover:bg-purple-500/30 hover:border-purple-500/50 transition-all text-foreground/40 hover:text-white"
+                            className="text-xs font-extrabold px-3 py-1.5 bg-white/5 border border-border rounded-xl hover:bg-purple-500/30 hover:border-purple-500/50 transition-all text-foreground/70 hover:text-white"
                         >
                             {tag}
                         </button>
@@ -398,12 +401,12 @@ export default function SchedulePage() {
                     value={chatInp}
                     onChange={(e) => setChatInp(e.target.value)}
                     onKeyPress={(e) => e.key === 'Enter' && handleSendChat()}
-                    placeholder="Sync Request..."
-                    className="w-full bg-white/5 border border-border rounded-2xl py-4 pl-5 pr-14 text-sm focus:outline-none focus:border-purple-500/50 transition-all font-medium text-white placeholder:text-foreground/20"
+                    placeholder={say('Ask ZED...', 'قول لزِد...')}
+                    className="w-full bg-white/5 border border-border rounded-2xl py-4 ps-5 pe-14 text-sm focus:outline-none focus:border-purple-500/50 transition-all font-medium text-white placeholder:text-foreground/60"
                   />
                   <button 
                       onClick={handleSendChat}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 w-10 h-10 bg-white text-black rounded-xl flex items-center justify-center hover:bg-purple-400 hover:text-white transition-all active:scale-95"
+                      className="absolute end-2 top-1/2 -translate-y-1/2 w-10 h-10 bg-white text-black rounded-xl flex items-center justify-center hover:bg-purple-400 hover:text-white transition-all active:scale-95"
                   >
                     {adjustMutation.isPending ? <Loader2 className="w-5 h-5 animate-spin" /> : <Send className="w-5 h-5" />}
                   </button>
@@ -429,8 +432,8 @@ export default function SchedulePage() {
                 <div className="w-16 h-16 bg-indigo-500/20 rounded-2xl flex items-center justify-center mx-auto">
                     <BookOpen className="w-8 h-8 text-indigo-400" />
                 </div>
-                <h2 className="text-2xl font-black text-white">Neural Exam</h2>
-                <p className="text-foreground/40 text-sm">Select target question depth for {selectedSessionForExam?.subject}</p>
+                <h2 className="text-2xl font-extrabold text-white">{say('Exam', 'امتحان')}</h2>
+                <p className="text-foreground/70 text-sm">{say('How many questions do you want about', 'عايز كام سؤال على')} {selectedSessionForExam?.subject}</p>
                 
                 <div className="flex gap-2">
                     {[10, 20, 30].map(c => (
@@ -438,11 +441,11 @@ export default function SchedulePage() {
                             key={c}
                             onClick={() => setExamConfig(prev => ({ ...prev, count: c }))}
                             className={cn(
-                                "flex-1 py-3 rounded-xl border text-xs font-black transition-all",
-                                examConfig.count === c ? "bg-indigo-600 border-indigo-600 text-white" : "border-border/50 bg-white/5 text-foreground/40"
+                                "flex-1 py-3 rounded-xl border text-xs font-extrabold transition-all",
+                                examConfig.count === c ? "bg-indigo-600 border-indigo-600 text-white" : "border-border/50 bg-white/5 text-foreground/70"
                             )}
                         >
-                            {c} Qs
+                            {c} {say('questions', 'سؤال')}
                         </button>
                     ))}
                 </div>
@@ -451,11 +454,11 @@ export default function SchedulePage() {
                     <Button 
                         variant="ghost" className="flex-1 rounded-xl h-12"
                         onClick={() => setExamConfig({ open: false, count: 10 })}
-                    >Cancel</Button>
+                    >{say('Cancel', 'إلغاء')}</Button>
                     <Button 
                         className="flex-1 rounded-xl h-12 bg-indigo-600"
                         onClick={handleStartExam}
-                    >Initialize</Button>
+                    >{say('Start', 'ابدأ')}</Button>
                 </div>
              </motion.div>
            </motion.div>
@@ -469,12 +472,12 @@ export default function SchedulePage() {
                 {isGeneratingExam ? (
                     <div className="flex flex-col items-center justify-center min-h-[60vh] text-center p-6">
                         <Loader2 className="w-12 h-12 animate-spin text-indigo-500 mb-6" />
-                        <h2 className="text-2xl font-black text-white uppercase italic tracking-tighter">ZED is synthesizing exam...</h2>
+                        <h2 className="text-2xl font-extrabold text-white ">{say('ZED is writing your exam...', 'زِد بيكتب الامتحان...')}</h2>
                     </div>
                 ) : (
                     <QuizValidation 
                         quiz={quizData}
-                        subject={selectedSessionForExam?.subject || "Core Mastery"}
+                        subject={selectedSessionForExam?.subject ? serverText(selectedSessionForExam.subject) : say('General', 'عام')}
                         onComplete={() => {
                             setIsExamActive(false);
                             if (selectedSessionForExam) handleToggleStatus(selectedSessionForExam.id, 0);
@@ -496,7 +499,7 @@ export default function SchedulePage() {
              <div className="min-h-screen relative">
                  <button 
                     onClick={() => setIsProgressMapOpen(false)}
-                    className="absolute top-4 right-4 sm:top-8 sm:right-8 z-[500] w-12 h-12 bg-white/10 hover:bg-white/20 rounded-full flex items-center justify-center text-white"
+                    className="absolute top-4 end-4 sm:top-8 sm:end-8 z-[500] w-12 h-12 bg-white/10 hover:bg-white/20 rounded-full flex items-center justify-center text-white"
                  >
                     <X className="w-6 h-6" />
                  </button>

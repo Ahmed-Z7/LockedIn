@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { useLocation } from "wouter";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 // ─── Global DM Chat Context ──────────────────────────────────────────────────
 interface DMChatState {
@@ -33,6 +34,7 @@ function ChatWindow({
   userAvatar?: string | null;
   onClose: () => void;
 }) {
+  const { say, locale } = useLanguage();
   const { user } = useAuth();
   const [, setLocation] = useLocation();
   const [message, setMessage] = useState("");
@@ -87,26 +89,26 @@ function ChatWindow({
           <p className="font-bold text-sm truncate">{userName}</p>
           <div className="flex items-center gap-1">
             <div className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-            <span className="text-[10px] text-foreground/40 uppercase tracking-widest">Online</span>
+            <span className="text-xs text-foreground/70 ">{say('Online', 'متصل')}</span>
           </div>
         </div>
         <div className="flex items-center gap-1">
           <button
             onClick={handleFullscreen}
-            className="p-1.5 rounded-lg hover:bg-white/10 text-foreground/40 hover:text-white transition-colors"
-            title="Open Fullscreen"
+            className="p-1.5 rounded-lg hover:bg-white/10 text-foreground/70 hover:text-white transition-colors"
+            title={say('Open in full screen', 'افتح بالشاشة كلها')}
           >
             <Maximize2 className="w-3.5 h-3.5" />
           </button>
           <button
             onClick={() => setMinimized(!minimized)}
-            className="p-1.5 rounded-lg hover:bg-white/10 text-foreground/40 hover:text-white transition-colors"
+            className="p-1.5 rounded-lg hover:bg-white/10 text-foreground/70 hover:text-white transition-colors"
           >
             {minimized ? <MessageCircle className="w-3.5 h-3.5" /> : <Minimize2 className="w-3.5 h-3.5" />}
           </button>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg hover:bg-red-500/20 text-foreground/40 hover:text-red-400 transition-colors"
+            className="p-1.5 rounded-lg hover:bg-red-500/20 text-foreground/70 hover:text-red-400 transition-colors"
           >
             <X className="w-3.5 h-3.5" />
           </button>
@@ -122,8 +124,8 @@ function ChatWindow({
                 <div className="w-6 h-6 rounded-full border-2 border-purple-500/30 border-t-purple-500 animate-spin" />
               </div>
             ) : messagesQuery.data?.length === 0 ? (
-              <div className="text-center py-8 text-foreground/20 text-sm font-medium">
-                Start the conversation ✨
+              <div className="text-center py-8 text-foreground/60 text-sm font-medium">
+                {say('Say hello ✨', 'ابدأ الكلام ✨')}
               </div>
             ) : (
               messagesQuery.data?.map((msg) => {
@@ -137,9 +139,9 @@ function ChatWindow({
                           : "bg-white/5 border border-border/50 text-foreground/80 rounded-tl-none"
                       }`}
                     >
-                      <p className="wrap-anywhere">{msg.content}</p>
-                      <p className={`text-[9px] mt-1 ${isOwn ? "text-white/50" : "text-foreground/20"}`}>
-                        {new Date(msg.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                      <p dir="auto" className="wrap-anywhere">{msg.content}</p>
+                      <p className={`text-xs mt-1 ${isOwn ? "text-white/75" : "text-foreground/60"}`}>
+                        {new Date(msg.createdAt).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" })}
                       </p>
                     </div>
                   </div>
@@ -156,8 +158,8 @@ function ChatWindow({
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && handleSend()}
-                placeholder="Type a message..."
-                className="bg-transparent border-none focus-visible:ring-0 text-sm text-white placeholder:text-foreground/20 py-2"
+                placeholder={say('Write a message...', 'اكتب رسالة...')}
+                className="bg-transparent border-none focus-visible:ring-0 text-sm text-white placeholder:text-foreground/60 py-2"
               />
               <Button
                 onClick={handleSend}
@@ -202,7 +204,7 @@ export function DMChatProvider({ children }: { children: React.ReactNode }) {
 
       {/* Floating Chat Windows — bottom-right */}
       {isAuthenticated && openChats.length > 0 && (
-        <div className="fixed bottom-3 right-3 max-sm:left-3 sm:bottom-6 sm:right-6 z-[9999] flex flex-col sm:flex-row-reverse items-end gap-3">
+        <div className="fixed bottom-3 end-3 max-sm:start-3 sm:bottom-6 sm:end-6 z-[9999] flex flex-col sm:flex-row-reverse items-end gap-3">
           <AnimatePresence>
             {openChats.map((chat) => (
               <ChatWindow

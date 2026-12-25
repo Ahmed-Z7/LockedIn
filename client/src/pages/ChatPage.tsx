@@ -1,12 +1,14 @@
 import { motion } from 'framer-motion';
 import { Send, Paperclip, Smile, Phone, Video } from 'lucide-react';
 import { useState } from 'react';
+import { useLanguage } from "@/contexts/LanguageContext";
 
 export default function ChatPage() {
+  const { say } = useLanguage();
   const [messages, setMessages] = useState([
-    { id: 1, author: 'AI Coach', text: 'Hello! How can I help you with your studies today?', timestamp: '10:30 AM', isAI: true },
-    { id: 2, author: 'You', text: 'I need help understanding quadratic equations', timestamp: '10:31 AM', isAI: false },
-    { id: 3, author: 'AI Coach', text: 'Great! Quadratic equations are equations of the form ax² + bx + c = 0. Let me break this down for you...', timestamp: '10:32 AM', isAI: true },
+    { id: 1, author: say('AI coach', 'المدرب الذكي'), text: say('Hello! How can I help you with your studies today?', 'أهلًا! أساعدك في إيه النهارده؟'), timestamp: '10:30 AM', isAI: true },
+    { id: 2, author: say('You', 'إنت'), text: say('I need help with quadratic equations', 'محتاج مساعدة في المعادلات التربيعية'), timestamp: '10:31 AM', isAI: false },
+    { id: 3, author: say('AI coach', 'المدرب الذكي'), text: say('Sure! A quadratic equation looks like this: ax² + bx + c = 0. Let me explain it step by step...', 'تمام! المعادلة التربيعية شكلها كده: ax² + bx + c = 0. تعالى أشرحها خطوة خطوة...'), timestamp: '10:32 AM', isAI: true },
   ]);
   const [newMessage, setNewMessage] = useState('');
 
@@ -14,7 +16,7 @@ export default function ChatPage() {
     if (newMessage.trim()) {
       setMessages([...messages, {
         id: messages.length + 1,
-        author: 'You',
+        author: say('You', 'إنت'),
         text: newMessage,
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         isAI: false,
@@ -37,8 +39,8 @@ export default function ChatPage() {
               <span className="text-xl">🤖</span>
             </div>
             <div>
-              <h2 className="text-xl font-bold text-foreground">AI Coach</h2>
-              <p className="text-sm text-green-400">Online</p>
+              <h2 className="text-xl font-bold text-foreground">{say('AI coach', 'المدرب الذكي')}</h2>
+              <p className="text-sm text-green-400">{say('Online', 'متصل')}</p>
             </div>
           </div>
           <div className="flex items-center gap-3">
@@ -92,7 +94,7 @@ export default function ChatPage() {
           </motion.button>
           <input
             type="text"
-            placeholder="Type your message..."
+            placeholder={say('Write a message...', 'اكتب رسالة...')}
             value={newMessage}
             onChange={(e) => setNewMessage(e.target.value)}
             onKeyPress={(e) => e.key === 'Enter' && handleSendMessage()}

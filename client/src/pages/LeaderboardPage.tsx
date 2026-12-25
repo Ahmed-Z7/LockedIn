@@ -3,10 +3,12 @@ import { trpc } from "@/lib/trpc";
 import { Trophy, Medal, Star, Users, Globe, Crown, Zap } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 type LeaderboardTab = 'global' | 'level' | 'squads';
 
 export default function LeaderboardPage() {
+    const { say } = useLanguage();
     const [activeTab, setActiveTab] = useState<LeaderboardTab>('global');
 
     const globalQuery = trpc.leaderboards.getGlobal.useQuery(undefined, { enabled: activeTab === 'global' });
@@ -22,7 +24,7 @@ export default function LeaderboardPage() {
             data: squadsQuery.data?.map(s => ({ 
                 id: s.id, 
                 avatar: s.avatar || null, 
-                identifier: `Members: ${s.memberCount}`, 
+                identifier: say(`Members: ${s.memberCount}`, `الأعضاء: ${s.memberCount}`), 
                 primaryLabel: s.name, 
                 score: s.totalXp,
                 isSquad: true
@@ -67,19 +69,19 @@ export default function LeaderboardPage() {
                     >
                         <Crown className="w-12 h-12 text-purple-400" />
                     </motion.div>
-                    <h1 className="text-4xl sm:text-5xl font-black tracking-tight mb-4 bg-gradient-to-r from-foreground via-purple-400 to-purple-500 bg-clip-text text-transparent">
-                        ZED Hall of Fame
+                    <h1 className="text-4xl sm:text-5xl font-extrabold mb-4 bg-gradient-to-r from-foreground via-purple-400 to-purple-500 bg-clip-text text-transparent">
+                        {say('Top students', 'الأوائل')}
                     </h1>
-                    <p className="text-lg sm:text-xl text-foreground/40 font-medium">Rankings refresh in real-time. Dominate your tier.</p>
+                    <p className="text-lg sm:text-xl text-foreground/70 font-medium">{say('See who has the most XP right now.', 'شوف مين معاه أكتر XP دلوقتي.')}</p>
                 </div>
 
                 {/* Navigation Tabs */}
                 <div className="flex justify-center mb-16">
                     <div className="flex max-sm:w-full p-1 sm:p-2 bg-white/5 rounded-2xl border border-border backdrop-blur-md">
                         {[
-                            { id: 'global', icon: Globe, label: 'Global Rank' },
-                            { id: 'level', icon: Star, label: 'My Level' },
-                            { id: 'squads', icon: Users, label: 'Top Squads' }
+                            { id: 'global', icon: Globe, label: say('Everyone', 'الكل') },
+                            { id: 'level', icon: Star, label: say('My level', 'نفس مستوايا') },
+                            { id: 'squads', icon: Users, label: say('Top groups', 'أحسن المجموعات') }
                         ].map(tab => (
                             <button
                                 key={tab.id}
@@ -88,7 +90,7 @@ export default function LeaderboardPage() {
                                     "flex flex-col sm:flex-row items-center max-sm:flex-1 max-sm:text-xs gap-1.5 sm:gap-3 px-2 sm:px-8 py-3 sm:py-4 rounded-xl font-bold transition-all duration-300",
                                     activeTab === tab.id 
                                         ? "bg-purple-600 text-white shadow-[0_0_20px_rgba(147,51,234,0.3)]" 
-                                        : "text-foreground/40 hover:text-foreground hover:bg-white/5"
+                                        : "text-foreground/70 hover:text-foreground hover:bg-white/5"
                                 )}
                             >
                                 <tab.icon className={cn("w-5 h-5", activeTab === tab.id ? "animate-pulse" : "")} />
@@ -124,7 +126,7 @@ export default function LeaderboardPage() {
                                             <div key={user.id} className="flex flex-col items-center relative group max-sm:flex-1 max-sm:min-w-0">
                                                 {/* Medal / Rank Icon */}
                                                 <div className={cn(
-                                                    "absolute -top-16 z-20 w-12 h-12 rounded-full flex items-center justify-center font-black text-xl shadow-xl border-2 transition-transform group-hover:scale-110",
+                                                    "absolute -top-16 z-20 w-12 h-12 rounded-full flex items-center justify-center font-extrabold text-xl shadow-xl border-2 transition-transform group-hover:scale-110",
                                                     rank === 1 ? "bg-yellow-400 text-yellow-900 border-yellow-200" :
                                                     rank === 2 ? "bg-slate-300 text-slate-800 border-white" :
                                                     "bg-orange-400 text-orange-900 border-orange-200"
@@ -141,7 +143,7 @@ export default function LeaderboardPage() {
                                                     {user.avatar ? (
                                                         <img src={user.avatar} className="w-full h-full object-cover" />
                                                     ) : (
-                                                        <div className="w-full h-full bg-slate-800 flex items-center justify-center text-3xl font-black">
+                                                        <div className="w-full h-full bg-slate-800 flex items-center justify-center text-3xl font-extrabold">
                                                             {user.primaryLabel?.[0] || "?"}
                                                         </div>
                                                     )}
@@ -152,7 +154,7 @@ export default function LeaderboardPage() {
                                                     <div className="text-center px-1 sm:px-2 max-w-full">
                                                         <div className="font-bold truncate max-sm:text-sm sm:w-32">{user.primaryLabel}</div>
                                                         <div className="text-xs opacity-70 mb-2 truncate">{user.identifier}</div>
-                                                        <div className="font-black text-lg sm:text-2xl flex items-center justify-center gap-1">
+                                                        <div className="font-extrabold text-lg sm:text-2xl flex items-center justify-center gap-1">
                                                             <Zap className="w-4 h-4" />
                                                             {user.score?.toLocaleString()}
                                                         </div>
@@ -177,7 +179,7 @@ export default function LeaderboardPage() {
                                                 key={user.id}
                                                 className="flex items-center gap-3 sm:gap-6 p-3 sm:p-4 rounded-2xl bg-white/5 border border-border/50 hover:bg-white/10 transition-colors group/item"
                                             >
-                                                <div className="w-9 sm:w-12 text-center font-black text-lg sm:text-2xl text-foreground/40">
+                                                <div className="w-9 sm:w-12 text-center font-extrabold text-lg sm:text-2xl text-foreground/70">
                                                     #{rank}
                                                 </div>
                                                 
@@ -193,14 +195,14 @@ export default function LeaderboardPage() {
 
                                                 <div className="flex-1 min-w-0">
                                                     <div className="font-bold sm:text-lg truncate">{user.primaryLabel}</div>
-                                                    <div className="text-sm text-foreground/40 truncate">{user.identifier}</div>
+                                                    <div className="text-sm text-foreground/70 truncate">{user.identifier}</div>
                                                 </div>
 
-                                                <div className="text-right">
-                                                    <div className="font-black text-lg sm:text-2xl text-purple-400 flex items-center gap-2">
+                                                <div className="text-end">
+                                                    <div className="font-extrabold text-lg sm:text-2xl text-purple-400 flex items-center gap-2">
                                                         {user.score?.toLocaleString()} <Zap className="w-5 h-5 text-purple-500" />
                                                     </div>
-                                                    <div className="text-xs uppercase tracking-widest text-foreground/20 font-bold">Total XP</div>
+                                                    <div className="text-xs text-foreground/60 font-bold">{say('Total XP', 'مجموع الـXP')}</div>
                                                 </div>
                                             </motion.div>
                                         );

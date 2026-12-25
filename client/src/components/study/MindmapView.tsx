@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { Maximize, Minus, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 type MapNote = { title: string; note: string };
 export type Mindmap = { title: string; branches: (MapNote & { children: MapNote[] })[] };
@@ -68,7 +69,7 @@ export function MindmapView({ map, title }: { map: Mindmap; title: string }) {
 function Outline({ map, title }: { map: Mindmap; title: string }) {
   return (
     <div className="space-y-3">
-      <h3 dir="auto" className="p-4 rounded-2xl bg-gradient-to-r from-purple-600 to-indigo-600 text-white text-center font-black text-lg wrap-anywhere">{title}</h3>
+      <h3 dir="auto" className="p-4 rounded-2xl bg-gradient-to-r from-purple-600 to-indigo-600 text-white text-center font-extrabold text-lg wrap-anywhere">{title}</h3>
       {map.branches.map((branch, i) => {
         const color = COLORS[i % COLORS.length];
         return (
@@ -79,7 +80,7 @@ function Outline({ map, title }: { map: Mindmap; title: string }) {
               {branch.children.map((child, c) => (
                 <div key={c} dir="auto" className="ps-3" style={{ borderInlineStart: `2px solid ${color}` }}>
                   <p className="text-sm font-semibold wrap-anywhere">{child.title}</p>
-                  {child.note && <p className="text-sm text-foreground/60">{child.note}</p>}
+                  {child.note && <p className="text-sm text-foreground/75">{child.note}</p>}
                 </div>
               ))}
             </div>
@@ -91,6 +92,7 @@ function Outline({ map, title }: { map: Mindmap; title: string }) {
 }
 
 function Canvas({ map, title, frameWidth }: { map: Mindmap; title: string; frameWidth: number }) {
+  const { say } = useLanguage();
   const [closed, setClosed] = useState<Set<number>>(new Set());
   const [selected, setSelected] = useState<string | null>(null);
   const [zoom, setZoom] = useState(1);
@@ -134,7 +136,7 @@ function Canvas({ map, title, frameWidth }: { map: Mindmap; title: string; frame
             })}
           </svg>
 
-          <div dir="auto" className="absolute -translate-x-1/2 -translate-y-1/2 w-[210px] p-4 rounded-3xl bg-gradient-to-br from-purple-600 to-indigo-600 text-white text-center font-black text-lg leading-tight shadow-[0_0_30px_rgba(168,85,247,0.4)] wrap-anywhere">
+          <div dir="auto" className="absolute -translate-x-1/2 -translate-y-1/2 w-[210px] p-4 rounded-3xl bg-gradient-to-br from-purple-600 to-indigo-600 text-white text-center font-extrabold text-lg leading-tight shadow-[0_0_30px_rgba(168,85,247,0.4)] wrap-anywhere">
             <span className="line-clamp-4">{title}</span>
           </div>
 
@@ -158,7 +160,7 @@ function Canvas({ map, title, frameWidth }: { map: Mindmap; title: string; frame
                 <button
                   type="button"
                   onClick={() => toggle(node.branch!)}
-                  aria-label={`${node.isOpen ? "Close" : "Open"} ${node.title}`}
+                  aria-label={`${node.isOpen ? say('Close', 'اقفل') : say('Open', 'افتح')} ${node.title}`}
                   className="absolute top-1/2 -translate-y-1/2 grid place-items-center w-6 h-6 rounded-full text-white text-xs font-bold"
                   style={{ background: node.color, [node.x > 0 ? "right" : "left"]: -12 }}
                 >
@@ -175,16 +177,16 @@ function Canvas({ map, title, frameWidth }: { map: Mindmap; title: string; frame
         {shown ? (
           <div dir="auto">
             <p className="font-bold mb-1" style={{ color: shown.color }}>{shown.title}</p>
-            <p className="text-foreground/75">{shown.note || "No extra details for this one."}</p>
+            <p className="text-foreground/75">{shown.note || say('There is nothing more to read here.', 'مفيش تفاصيل أكتر هنا.')}</p>
           </div>
         ) : (
-          <p className="text-foreground/50">Press any box to read about it. Drag to move the map.</p>
+          <p className="text-foreground/70">{say('Press any box to read about it. Drag to move the map.', 'دوس على أي مربع عشان تقرا عنه. واسحب عشان تحرك الخريطة.')}</p>
         )}
         </div>
         <div className="flex shrink-0 gap-2">
-          <button type="button" aria-label="Zoom out" className={control} onClick={() => setZoom(Math.max(0.6, zoom / 1.25))}><Minus className="w-4 h-4" /></button>
-          <button type="button" aria-label="Zoom in" className={control} onClick={() => setZoom(Math.min(3, zoom * 1.25))}><Plus className="w-4 h-4" /></button>
-          <button type="button" aria-label="Fit the whole map" className={control} onClick={() => { setZoom(1); setPan({ x: 0, y: 0 }); }}><Maximize className="w-4 h-4" /></button>
+          <button type="button" aria-label={say('Make it smaller', 'صغّر')} className={control} onClick={() => setZoom(Math.max(0.6, zoom / 1.25))}><Minus className="w-4 h-4" /></button>
+          <button type="button" aria-label={say('Make it bigger', 'كبّر')} className={control} onClick={() => setZoom(Math.min(3, zoom * 1.25))}><Plus className="w-4 h-4" /></button>
+          <button type="button" aria-label={say('Show the whole map', 'وريني الخريطة كلها')} className={control} onClick={() => { setZoom(1); setPan({ x: 0, y: 0 }); }}><Maximize className="w-4 h-4" /></button>
         </div>
       </div>
     </div>

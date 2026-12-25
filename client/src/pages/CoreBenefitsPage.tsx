@@ -1,50 +1,52 @@
 import { motion } from 'framer-motion';
 import { Zap, Target, Brain, Award, Lock, Rocket } from 'lucide-react';
 import { useLocation } from 'wouter';
+import { useLanguage } from "@/contexts/LanguageContext";
 
 export default function CoreBenefitsPage() {
+  const { say } = useLanguage();
   const [, setLocation] = useLocation();
 
   const benefits = [
     {
       icon: Brain,
-      title: 'AI-Powered Learning',
-      description: 'Personalized AI guidance that adapts to your learning style and pace',
+      title: say('Learn with AI', 'اتعلم مع الـAI'),
+      description: say('An AI coach that helps you in the way you like to learn', 'مدرب ذكي بيساعدك بالطريقة اللي تريحك'),
       color: 'from-purple-600 to-purple-700',
       iconColor: 'text-purple-400',
     },
     {
       icon: Lock,
-      title: 'Focus Lock Technology',
-      description: 'Block distractions and enter deep focus mode with our advanced locking system',
+      title: say('Focus lock', 'قفل التركيز'),
+      description: say('Study in a full screen that sees every time you leave', 'ذاكر في شاشة كاملة بتلاحظ كل مرة تخرج منها'),
       color: 'from-blue-600 to-blue-700',
       iconColor: 'text-blue-400',
     },
     {
       icon: Target,
-      title: 'Precision Scheduling',
-      description: 'Smart algorithms create optimal study schedules based on your goals',
+      title: say('A clear schedule', 'جدول واضح'),
+      description: say('Your files become a study plan with 10 tasks', 'ملفاتك بتبقى خطة مذاكرة من 10 مهام'),
       color: 'from-purple-600 to-blue-700',
       iconColor: 'text-purple-400',
     },
     {
       icon: Award,
-      title: 'Gamified Progress',
-      description: 'Earn badges, streaks, and XP while tracking your learning journey',
+      title: say('Study like a game', 'مذاكرة زي اللعب'),
+      description: say('Win badges and XP, and study every day to grow your streak', 'اكسب شارات وXP، وذاكر كل يوم عشان سلسلتك تكبر'),
       color: 'from-blue-600 to-purple-600',
       iconColor: 'text-blue-400',
     },
     {
       icon: Zap,
-      title: 'Real-Time Analytics',
-      description: 'Track your performance with detailed insights and actionable metrics',
+      title: say('Your progress', 'تقدمك'),
+      description: say('See your study hours and the tasks you finished', 'شوف ساعات مذاكرتك والمهام اللي خلصتها'),
       color: 'from-purple-600 to-purple-700',
       iconColor: 'text-purple-400',
     },
     {
       icon: Rocket,
-      title: 'Rapid Mastery',
-      description: 'Accelerate your learning with proven techniques and personalized paths',
+      title: say('Learn better', 'افهم أحسن'),
+      description: say('Use good study methods, like Pomodoro and Feynman', 'استخدم طرق مذاكرة كويسة زي بومودورو وفاينمان'),
       color: 'from-blue-600 to-blue-700',
       iconColor: 'text-blue-400',
     },
@@ -60,11 +62,11 @@ export default function CoreBenefitsPage() {
       >
         <h1 className="text-5xl md:text-6xl font-bold mb-6">
           <span className="bg-gradient-to-r from-blue-400 via-purple-400 to-blue-400 bg-clip-text text-transparent">
-            Core Benefits
+            {say('How LockedIn helps you', 'LockedIn هيفيدك في إيه')}
           </span>
         </h1>
         <p className="text-xl text-gray-400 max-w-2xl mx-auto">
-          Discover what makes LOCKEDIN the ultimate productivity and learning platform
+          {say('See what you can do with LockedIn', 'شوف تقدر تعمل إيه مع LockedIn')}
         </p>
       </motion.div>
 
@@ -106,7 +108,7 @@ export default function CoreBenefitsPage() {
           onClick={() => setLocation('/dashboard')}
           className="px-8 py-4 rounded-lg bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-foreground font-semibold transition-all duration-300 glow-purple"
         >
-          Experience These Benefits
+          {say('Try it now', 'جربه دلوقتي')}
         </button>
       </motion.div>
     </div>

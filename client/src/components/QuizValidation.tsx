@@ -17,6 +17,7 @@ import { Progress } from './ui/progress';
 import { Card } from './ui/card';
 import { cn } from '@/lib/utils';
 import { OctopusCelebration } from './OctopusCelebration';
+import { useLanguage } from "@/contexts/LanguageContext";
 
 interface Question {
   question: string;
@@ -36,15 +37,16 @@ interface QuizValidationProps {
 }
 
 export function QuizValidation({ quiz, onComplete, onRetry, subject, practice }: QuizValidationProps) {
+  const { say } = useLanguage();
   if (!quiz || quiz.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center p-12 text-center space-y-6">
         <div className="w-20 h-20 bg-red-500/10 rounded-full flex items-center justify-center">
             <XCircle className="w-10 h-10 text-red-500" />
         </div>
-        <h2 className="text-2xl font-black text-white italic tracking-tighter uppercase">Neural Link Failure</h2>
-        <p className="text-foreground/40 text-sm max-w-xs">ZED was unable to synthesize the exam matrix. Please try again later.</p>
-        <Button onClick={onRetry} className="h-12 px-8 rounded-xl bg-white/5 border border-border hover:bg-white/10">Close Telemetry</Button>
+        <h2 className="text-2xl font-extrabold text-white ">{say('No quiz yet', 'مفيش اختبار لسه')}</h2>
+        <p className="text-foreground/70 text-sm max-w-xs">{say("ZED couldn't make the quiz. Please try again later.", 'زِد ماقدرش يعمل الاختبار. جرب تاني بعد شوية.')}</p>
+        <Button onClick={onRetry} className="h-12 px-8 rounded-xl bg-white/5 border border-border hover:bg-white/10">{say('Close', 'اقفل')}</Button>
       </div>
     );
   }
@@ -102,28 +104,28 @@ export function QuizValidation({ quiz, onComplete, onRetry, subject, practice }:
             {isPassed ? <Unlock size={40} /> : <Lock size={40} />}
           </div>
 
-          <h2 className="text-3xl sm:text-4xl font-black mb-2 tracking-tight">
-            {isPassed ? "Knowledge Verified!" : "Review Required"}
+          <h2 className="text-3xl sm:text-4xl font-extrabold mb-2 ">
+            {isPassed ? say('Great, you passed!', 'برافو، نجحت!') : say('Not yet. Study it again.', 'لسه. راجعه تاني.')}
           </h2>
           <p className={cn(
             "text-lg font-bold mb-6",
             isPassed ? "text-emerald-400" : "text-red-400"
           )}>
-            SCORE: {finalScore}% {!practice && (isPassed ? " • SESSION PASSED" : " • YOU NEED 80%")}
+            {say('Score:', 'النتيجة:')} {finalScore}% {!practice && (isPassed ? say(' • You passed', ' • نجحت') : say(' • You need 80%', ' • محتاج 80%'))}
           </p>
 
           {answers.some(a => !a.isCorrect) && (
-            <Card className="bg-background/40 border-red-500/30 p-6 text-left mb-6">
+            <Card className="bg-background/40 border-red-500/30 p-6 text-start mb-6">
               <div className="flex items-start gap-4">
                 <AlertCircle className="text-red-400 shrink-0 mt-1" />
                 <div>
-                  <h4 className="font-bold text-white mb-2">AI Weakness Report:</h4>
+                  <h4 className="font-bold text-white mb-2">{say('What to study again:', 'محتاج تراجع إيه:')}</h4>
                   <div className="space-y-4">
                     {answers.filter(a => !a.isCorrect).map((a, i) => (
                       <p key={i} className="text-sm text-zinc-400 leading-relaxed">
-                        <span className="text-zinc-200 font-medium">Topic: {a.question}</span>
+                        <span className="text-zinc-200 font-medium">{say('Question:', 'السؤال:')} {a.question}</span>
                         <br />
-                        {a.weakness || "Re-study this concept to achieve mastery."}
+                        {a.weakness || say('Read this part again.', 'اقرا الجزء ده تاني.')}
                       </p>
                     ))}
                   </div>
@@ -136,10 +138,10 @@ export function QuizValidation({ quiz, onComplete, onRetry, subject, practice }:
             <div className="flex flex-wrap justify-center gap-3 sm:gap-4 mb-2">
                 <div className="px-4 py-2 bg-emerald-500/20 text-emerald-400 rounded-xl text-sm font-bold border border-emerald-500/30 flex items-center gap-2">
                     <Zap size={16} fill="currentColor" />
-                    +50 XP or more
+                    {say('+50 XP or more', '‎+50 XP أو أكتر')}
                 </div>
                 <div className="px-4 py-2 bg-indigo-500/20 text-indigo-400 rounded-xl text-sm font-bold border border-indigo-500/30">
-                    Neural Sync Optimized
+                    {say('Good work', 'شغل جامد')}
                 </div>
             </div>
           )}
@@ -151,8 +153,8 @@ export function QuizValidation({ quiz, onComplete, onRetry, subject, practice }:
             onClick={onRetry}
             className="h-14 rounded-2xl bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-white"
           >
-            <RotateCcw className="mr-2" size={20} />
-            {practice ? "New questions" : "Back to studying"}
+            <RotateCcw className="me-2" size={20} />
+            {practice ? say('New questions', 'أسئلة جديدة') : say('Back to studying', 'ارجع ذاكر')}
           </Button>
           <Button 
             disabled={!isPassed && !practice}
@@ -161,11 +163,11 @@ export function QuizValidation({ quiz, onComplete, onRetry, subject, practice }:
                 "h-14 rounded-2xl text-lg font-bold transition-all duration-300",
                 isPassed || practice
                     ? "bg-indigo-600 hover:bg-indigo-500 shadow-lg shadow-indigo-500/20" 
-                    : "bg-zinc-800 text-zinc-500 cursor-not-allowed"
+                    : "bg-zinc-800 text-zinc-400 cursor-not-allowed"
             )}
           >
-            {practice ? "Done" : isPassed ? "Finish" : "LOCKED"}
-            <ChevronRight className="ml-2" size={24} />
+            {practice ? say('Done', 'تمام') : isPassed ? say('Finish', 'خلّص') : say('Locked', 'مقفول')}
+            <ChevronRight className="rtl:-scale-x-100 ms-2" size={24} />
           </Button>
         </div>
       </motion.div>
@@ -178,20 +180,20 @@ export function QuizValidation({ quiz, onComplete, onRetry, subject, practice }:
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1 bg-indigo-500/10 text-indigo-400 rounded-full text-xs font-bold border border-indigo-500/20 mb-3">
             <BrainCircuit size={14} />
-            AI KNOWLEDGE VALIDATION
+            {say('Quick quiz', 'اختبار سريع')}
           </div>
-          <div className="text-zinc-400 font-bold text-sm tracking-widest uppercase">
-            Question {currentIndex + 1} <span className="text-zinc-600">/ {quiz.length}</span>
+          <div className="text-zinc-400 font-bold text-sm ">
+            {say('Question', 'السؤال')} {currentIndex + 1} <span className="text-zinc-600">/ {quiz.length}</span>
           </div>
         </div>
-        <div className="text-right">
-            <div className="text-xs text-zinc-500 font-medium mb-1 uppercase tracking-tighter">Current mastery</div>
-            <div className="text-2xl font-black text-white">{Math.round((score / quiz.length) * 100)}%</div>
+        <div className="text-end">
+            <div className="text-xs text-zinc-400 font-medium mb-1 ">{say('Your score so far', 'نتيجتك لحد دلوقتي')}</div>
+            <div className="text-2xl font-extrabold text-white">{Math.round((score / quiz.length) * 100)}%</div>
         </div>
       </div>
 
-      <h2 className="text-2xl sm:text-3xl font-black text-white mb-6 sm:mb-8 leading-tight tracking-tight">
-        {currentQuestion.question}
+      <h2 className="text-2xl sm:text-3xl font-extrabold text-white mb-6 sm:mb-8 leading-tight ">
+        <span dir="auto" className="block">{currentQuestion.question}</span>
       </h2>
 
       <div className="mb-10">
@@ -226,18 +228,18 @@ export function QuizValidation({ quiz, onComplete, onRetry, subject, practice }:
               onClick={() => handleOptionSelect(option)}
               disabled={!!selectedOption}
               className={cn(
-                "w-full p-4 sm:p-6 text-left rounded-2xl border-2 font-bold text-base sm:text-lg transition-all flex items-center justify-between gap-4",
+                "w-full p-4 sm:p-6 text-start rounded-2xl border-2 font-bold text-base sm:text-lg transition-all flex items-center justify-between gap-4",
                 stateStyles
               )}
             >
               <div className="flex items-center gap-4">
                 <div className={cn(
-                    "w-8 h-8 shrink-0 rounded-lg flex items-center justify-center text-sm font-black border",
-                    isSelected ? "bg-transparent border-current" : "bg-white/5 border-border text-zinc-500"
+                    "w-8 h-8 shrink-0 rounded-lg flex items-center justify-center text-sm font-extrabold border",
+                    isSelected ? "bg-transparent border-current" : "bg-white/5 border-border text-zinc-400"
                 )}>
                     {String.fromCharCode(65 + i)}
                 </div>
-                {option}
+                <span dir="auto">{option}</span>
               </div>
               
               {isSelected && (
@@ -250,9 +252,9 @@ export function QuizValidation({ quiz, onComplete, onRetry, subject, practice }:
         })}
       </div>
 
-      {!practice && <div className="mt-12 pt-8 border-t border-border/50 flex items-center gap-4 text-zinc-500 italic text-sm">
+      {!practice && <div className="mt-12 pt-8 border-t border-border/50 flex items-center gap-4 text-zinc-400 text-sm">
         <AlertCircle size={16} />
-        You must score at least 80% to finish the session.
+        {say('You need 80% or more to finish the session.', 'محتاج 80% أو أكتر عشان تخلّص الجلسة.')}
       </div>}
     </div>
   );

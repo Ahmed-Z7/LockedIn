@@ -1,3 +1,4 @@
+import { serverText } from "@/lib/serverText";
 import React, { useState, useEffect } from 'react';
 import { trpc } from '@/lib/trpc';
 import { useAuth } from '@/_core/hooks/useAuth';
@@ -15,6 +16,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Input } from '@/components/ui/input';
 import { toast } from 'sonner';
+import { useLanguage } from "@/contexts/LanguageContext";
 
 // --- SUB-COMPONENTS ---
 
@@ -23,18 +25,20 @@ const SidebarItem = ({ icon: Icon, label, active, onClick, badge }: { icon: any,
     whileHover={{ x: 4, backgroundColor: 'rgba(255,255,255,0.05)' }}
     onClick={onClick}
     className={`shrink-0 lg:w-full flex items-center justify-center lg:justify-between px-2 lg:px-4 py-3 lg:py-2 rounded-xl max-lg:bg-white/5 transition-all duration-200 ${
-      active ? 'bg-white/10 max-lg:bg-purple-600! text-white shadow-lg shadow-purple-500/10' : 'text-foreground/40 hover:text-white/70'
+      active ? 'bg-white/10 max-lg:bg-purple-600! text-white shadow-lg shadow-purple-500/10' : 'text-foreground/70 hover:text-white/70'
     }`}
   >
     <div className="flex items-center gap-1.5 lg:gap-3">
       <Icon size={18} className="shrink-0 max-sm:hidden" />
       <span className="text-[13px] lg:text-sm font-medium max-lg:whitespace-nowrap">{label}</span>
     </div>
-    {badge && <span className="px-2 py-0.5 rounded-full bg-purple-500 text-[10px] text-white font-bold">{badge}</span>}
+    {badge && <span className="px-2 py-0.5 rounded-full bg-purple-500 text-xs text-white font-bold">{badge}</span>}
   </motion.button>
 );
 
-const GroupCard = ({ name, description, role, memberCount, onClick }: { name: string, description: string | null, role?: string, memberCount?: number, onClick: () => void }) => (
+const GroupCard = ({ name, description, role, memberCount, onClick }: { name: string, description: string | null, role?: string, memberCount?: number, onClick: () => void }) => {
+  const { say } = useLanguage();
+  return (
   <motion.div
     whileHover={{ y: -4, scale: 1.02 }}
     onClick={onClick}
@@ -47,23 +51,25 @@ const GroupCard = ({ name, description, role, memberCount, onClick }: { name: st
       </div>
       <div className="flex flex-col items-end gap-2">
         {role === 'admin' && (
-          <span className="text-[10px] font-black uppercase tracking-widest text-purple-400 bg-purple-400/10 px-2 py-1 rounded-full border border-purple-400/20">
-            Admin
+          <span className="text-xs font-extrabold text-purple-400 bg-purple-400/10 px-2 py-1 rounded-full border border-purple-400/20">
+            {say('Admin', 'أدمن')}
           </span>
         )}
-        <span className="text-[10px] font-bold text-foreground/40 flex items-center gap-1">
+        <span className="text-xs font-bold text-foreground/70 flex items-center gap-1">
           <Users size={10} /> {memberCount || 0}
         </span>
       </div>
     </div>
     <h3 className="text-lg font-bold mb-2 group-hover:text-purple-400 transition-colors">{name}</h3>
-    <p className="text-sm text-foreground/40 line-clamp-2">{description || 'No description provided.'}</p>
+    <p className="text-sm text-foreground/70 line-clamp-2">{description || say('No description.', 'مفيش وصف.')}</p>
   </motion.div>
 );
+};
 
 // --- MAIN PAGE ---
 
 export default function CommunityPage() {
+  const { say } = useLanguage();
   const { user } = useAuth();
   const [location, setLocation] = useLocation();
   const { openChatWithUser } = useDMChat();
@@ -99,7 +105,7 @@ export default function CommunityPage() {
   }, [params.id, location]);
 
   return (
-    <div className="min-h-screen bg-[#0A0A0F] text-white flex flex-col lg:flex-row pt-20 lg:pt-[5.5rem]">
+    <div className="dark min-h-screen bg-[#0A0A0F] text-foreground flex flex-col lg:flex-row pt-20 lg:pt-[5.5rem]">
       <AnimatePresence>
         {showCreateGroup && (
           <CreateGroupModal 
@@ -109,17 +115,17 @@ export default function CommunityPage() {
         )}
       </AnimatePresence>
       {/* ── LEFT SIDEBAR ── */}
-      <aside className="lg:w-[300px] border-b lg:border-b-0 lg:border-r border-border/50 bg-[#0D0D14]/50 backdrop-blur-3xl flex flex-col p-4 lg:p-6 lg:fixed lg:top-[5.5rem] lg:bottom-0 z-20">
+      <aside className="lg:w-[300px] border-b lg:border-b-0 lg:border-e border-border/50 bg-[#0D0D14]/50 backdrop-blur-3xl flex flex-col p-4 lg:p-6 lg:fixed lg:top-[5.5rem] lg:bottom-0 z-20">
         <div className="mb-4 lg:mb-10">
-          <h2 className="text-2xl font-black italic tracking-tighter bg-gradient-to-r from-purple-400 to-blue-400 bg-clip-text text-transparent mb-3 lg:mb-6">
-            LOCKEDIN SOCIAL
+          <h2 className="text-2xl font-extrabold bg-gradient-to-r from-purple-400 to-blue-400 bg-clip-text text-transparent mb-3 lg:mb-6">
+            {say('Community', 'المجتمع')}
           </h2>
           
           <div className="relative group">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-foreground/20 group-focus-within:text-purple-400 transition-colors" size={16} />
+            <Search className="absolute start-3 top-1/2 -translate-y-1/2 text-foreground/60 group-focus-within:text-purple-400 transition-colors" size={16} />
             <Input 
-              placeholder="Search people..." 
-              className="pl-10 bg-white/5 border-border/50 rounded-xl focus:ring-purple-500/50"
+              placeholder={say('Find people...', 'دوّر على ناس...')} 
+              className="ps-10 bg-white/5 border-border/50 rounded-xl focus:ring-purple-500/50"
               value={searchQuery}
               onChange={(e) => {
                 setSearchQuery(e.target.value);
@@ -135,19 +141,19 @@ export default function CommunityPage() {
             <div data-tour="community" className="grid grid-cols-[auto_auto_auto] gap-1 lg:block lg:space-y-1">
               <SidebarItem 
                 icon={Hash} 
-                label="Global Feed" 
+                label={say('All posts', 'كل البوستات')} 
                 active={activeTab === 'general'} 
                 onClick={() => { setActiveTab('general'); setSelectedGroupId(null); setLocation('/community'); }}
               />
               <SidebarItem 
                 icon={Users} 
-                label="Study Groups" 
+                label={say('Study groups', 'مجموعات المذاكرة')} 
                 active={activeTab === 'groups' && !selectedGroupId} 
                 onClick={() => { setActiveTab('groups'); setSelectedGroupId(null); }}
               />
               <SidebarItem 
                 icon={MessageSquare} 
-                label="Direct Messages" 
+                label={say('Messages', 'الرسايل')} 
                 active={activeTab === 'messages'} 
                 onClick={() => { setActiveTab('messages'); setSelectedGroupId(null); }}
               />
@@ -156,8 +162,8 @@ export default function CommunityPage() {
             {/* My Groups List */}
             <div>
               <div className="flex items-center justify-between px-1 lg:px-4 mb-2 lg:mb-3">
-                <span className="text-[10px] font-black uppercase tracking-[0.2em] text-foreground/30">My Groups</span>
-                <button onClick={() => setLocation('/groups/create')} aria-label="Create group" className="max-lg:p-2 max-lg:-m-2 text-purple-400 hover:text-purple-300 transition-colors">
+                <span className="text-xs font-extrabold text-foreground/65">{say('My groups', 'مجموعاتي')}</span>
+                <button onClick={() => setLocation('/groups/create')} aria-label={say('New group', 'مجموعة جديدة')} className="max-lg:p-2 max-lg:-m-2 text-purple-400 hover:text-purple-300 transition-colors">
                   <Plus size={14} />
                 </button>
               </div>
@@ -176,20 +182,20 @@ export default function CommunityPage() {
 
             {/* Recent DMs */}
             <div>
-              <div className="px-1 lg:px-4 mb-2 lg:mb-3 text-[10px] font-black uppercase tracking-[0.2em] text-foreground/30">Recent Chats</div>
+              <div className="px-1 lg:px-4 mb-2 lg:mb-3 text-xs font-extrabold text-foreground/65">{say('Last chats', 'آخر المحادثات')}</div>
               <div className="flex lg:block gap-2 overflow-x-auto lg:space-y-1 [scrollbar-width:none]">
                 {conversations.data?.map(c => (
                   <button 
                     key={c.id} 
                     onClick={() => { setActiveTab('messages'); setLocation(`/messages?user=${c.id}`); }}
                     className={`shrink-0 lg:w-full flex items-center gap-3 px-3 lg:px-4 py-2 text-sm whitespace-nowrap max-lg:bg-white/5 rounded-xl transition-all ${
-                        new URLSearchParams(window.location.search).get('user') === String(c.id) ? 'bg-white/10 text-white' : 'text-foreground/40 hover:text-white hover:bg-white/5'
+                        new URLSearchParams(window.location.search).get('user') === String(c.id) ? 'bg-white/10 text-white' : 'text-foreground/70 hover:text-white hover:bg-white/5'
                     }`}
                   >
                     <Avatar className="w-6 h-6">
-                      <AvatarFallback className="text-[10px]">{c.username?.[0] || '?'}</AvatarFallback>
+                      <AvatarFallback className="text-xs">{c.username?.[0] || '?'}</AvatarFallback>
                     </Avatar>
-                    <span>{c.name || c.username || 'Unknown'}</span>
+                    <span>{c.name || c.username || say('No name', 'من غير اسم')}</span>
                   </button>
                 ))}
               </div>
@@ -198,9 +204,9 @@ export default function CommunityPage() {
         </ScrollArea>
 
         <div className="max-lg:hidden mt-auto pt-6 border-t border-border/50">
-          <button className="flex items-center gap-3 px-4 py-2 w-full text-foreground/40 hover:text-white transition-colors">
+          <button className="flex items-center gap-3 px-4 py-2 w-full text-foreground/70 hover:text-white transition-colors">
             <Settings size={18} />
-            <span className="text-sm font-medium">Workspace Settings</span>
+            <span className="text-sm font-medium">{say('Settings', 'الإعدادات')}</span>
           </button>
         </div>
       </aside>
@@ -214,7 +220,7 @@ export default function CommunityPage() {
             {activeTab === 'search' && (
               <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="max-w-4xl mx-auto space-y-12">
                  <div className="space-y-6">
-                    <h2 className="text-2xl sm:text-3xl font-black tracking-tighter italic wrap-anywhere">PEOPLE SEARCH <span className="text-purple-500">_</span> "{searchQuery}"</h2>
+                    <h2 className="text-2xl sm:text-3xl font-extrabold wrap-anywhere">{say('People', 'الناس')} <span className="text-purple-500">_</span> "{searchQuery}"</h2>
                     {userSearch.data?.map(u => (
                         <div key={u.id} className="p-4 sm:p-6 rounded-3xl bg-card/30 border border-border/50 flex flex-col xl:flex-row gap-4 xl:items-center justify-between hover:border-purple-500/30 transition-all group">
                            <div className="flex items-center gap-4">
@@ -224,30 +230,30 @@ export default function CommunityPage() {
                               </Avatar>
                               <div>
                                  <h4 className="font-bold flex flex-wrap items-center gap-2 text-lg sm:text-xl">
-                                   {u.name || 'Anonymous'}
-                                   <span className="px-3 py-1 whitespace-nowrap rounded-full bg-purple-500/10 text-[10px] text-purple-400 border border-purple-500/20 font-black uppercase">Lv. {u.level || 1}</span>
+                                   {u.name || say('No name', 'من غير اسم')}
+                                   <span className="px-3 py-1 whitespace-nowrap rounded-full bg-purple-500/10 text-xs text-purple-400 border border-purple-500/20 font-extrabold ">{say('Level', 'مستوى')} {u.level || 1}</span>
                                  </h4>
-                                 <p className="text-sm text-foreground/40">@{u.username || 'unknown'} • {u.xp?.toLocaleString() || 0} XP earned</p>
+                                 <p className="text-sm text-foreground/70">@{u.username || 'unknown'} • {u.xp?.toLocaleString() || 0} {say('XP', 'XP')}</p>
                               </div>
                            </div>
                            <div className="flex gap-2">
                              <Button 
-                               onClick={() => openChatWithUser(u.id, u.name || u.username || 'User', u.avatar)}
+                               onClick={() => openChatWithUser(u.id, u.name || u.username || say('Student', 'طالب'), u.avatar)}
                                className="bg-purple-600 hover:bg-purple-500 max-xl:flex-1 rounded-2xl h-12 px-4 sm:px-6 font-bold"
                              >
-                               <MessageSquare className="mr-2" size={18} /> Message
+                               <MessageSquare className="me-2" size={18} /> {say('Message', 'رسالة')}
                              </Button>
-                             <Button onClick={() => setLocation(`/profile/${u.id}`)} variant="outline" className="max-xl:flex-1 rounded-2xl h-12 px-4 sm:px-6 border-border hover:bg-white/5">View Profile</Button>
+                             <Button onClick={() => setLocation(`/profile/${u.id}`)} variant="outline" className="max-xl:flex-1 rounded-2xl h-12 px-4 sm:px-6 border-border hover:bg-white/5">{say('See profile', 'شوف البروفايل')}</Button>
                            </div>
                         </div>
                     ))}
                     {userSearch.data?.length === 0 && searchQuery.length > 2 && !userSearch.isLoading && (
-                        <div className="text-foreground/20 font-bold uppercase tracking-widest text-center py-6 border border-dashed border-border/50 rounded-3xl">No users match your criteria.</div>
+                        <div className="text-foreground/60 font-bold text-center py-6 border border-dashed border-border/50 rounded-3xl">{say('We found no people with this name.', 'مالقيناش حد بالاسم ده.')}</div>
                     )}
                  </div>
 
                  <div className="space-y-6">
-                    <h2 className="text-2xl sm:text-3xl font-black tracking-tighter italic wrap-anywhere">GROUP SEARCH <span className="text-blue-500">_</span> "{searchQuery}"</h2>
+                    <h2 className="text-2xl sm:text-3xl font-extrabold wrap-anywhere">{say('Groups', 'المجموعات')} <span className="text-blue-500">_</span> "{searchQuery}"</h2>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         {groupSearch.data?.map(g => (
                             <GroupCard 
@@ -260,7 +266,7 @@ export default function CommunityPage() {
                         ))}
                     </div>
                     {groupSearch.data?.length === 0 && searchQuery.length > 2 && !groupSearch.isLoading && (
-                        <div className="text-foreground/20 font-bold uppercase tracking-widest text-center py-12 border border-dashed border-border/50 rounded-3xl">No collectives found in this sector.</div>
+                        <div className="text-foreground/60 font-bold text-center py-12 border border-dashed border-border/50 rounded-3xl">{say('We found no groups with this name.', 'مالقيناش مجموعة بالاسم ده.')}</div>
                     )}
                  </div>
               </motion.div>
@@ -271,8 +277,8 @@ export default function CommunityPage() {
               <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="max-w-4xl mx-auto lg:py-12">
                 <div className="flex flex-col xl:flex-row justify-between xl:items-center gap-6 mb-8 lg:mb-12">
                    <div>
-                      <h1 className="text-[clamp(1.75rem,8vw,3rem)] leading-tight lg:text-5xl font-black tracking-tighter mb-2">LOCKEDIN<span className="text-purple-500">·</span>COMMUNITY</h1>
-                      <p className="text-foreground/40 font-medium tracking-wide">Connecting students world-wide.</p>
+                      <h1 className="text-[clamp(1.75rem,8vw,3rem)] leading-tight lg:text-5xl font-extrabold mb-2">{say('Community', 'المجتمع')}</h1>
+                      <p className="text-foreground/70 font-medium ">{say('Meet other students and study together.', 'اتعرف على طلبة تانيين وذاكروا سوا.')}</p>
                    </div>
                    <div className="flex flex-wrap gap-3 lg:gap-4">
                       <Button 
@@ -280,10 +286,10 @@ export default function CommunityPage() {
                         variant="outline" 
                         className="max-sm:flex-1 rounded-2xl h-12 lg:h-14 px-4 lg:px-8 font-bold border-purple-500/20 text-purple-400 hover:bg-purple-500/10"
                       >
-                        <Users className="mr-2" size={20} /> Groups Community
+                        <Users className="me-2" size={20} /> {say('Study groups', 'مجموعات المذاكرة')}
                       </Button>
                       <Button onClick={() => setLocation('/add-post')} className="max-sm:flex-1 bg-purple-600 hover:bg-purple-700 rounded-2xl h-12 lg:h-14 px-4 lg:px-8 font-bold shadow-lg shadow-purple-500/20">
-                        <Plus className="mr-2" size={20} /> New Post
+                        <Plus className="me-2" size={20} /> {say('New post', 'بوست جديد')}
                       </Button>
                    </div>
                 </div>
@@ -326,13 +332,14 @@ export default function CommunityPage() {
 // --- GROUPS HUB ---
 
 const GroupsHub = ({ myGroups, onSelectGroup, onCreateGroup }: any) => {
+    const { say } = useLanguage();
     const [viewMode, setViewMode] = useState<'my-groups' | 'discover'>('my-groups');
     const { data: discoverGroups, refetch: refetchDiscover } = trpc.groups.discover.useQuery();
     const utils = trpc.useUtils();
     
     const requestJoin = trpc.groups.requestJoin.useMutation({
         onSuccess: () => {
-            toast.success("Sync request transmitted to overseers.");
+            toast.success(say('We sent your request to the group admins.', 'طلبك اتبعت لأدمنز المجموعة.'));
             utils.groups.getGroup.invalidate();
             refetchDiscover();
         }
@@ -342,13 +349,13 @@ const GroupsHub = ({ myGroups, onSelectGroup, onCreateGroup }: any) => {
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="max-w-6xl mx-auto lg:py-12">
             <div className="flex flex-col xl:flex-row justify-between xl:items-end gap-6 mb-8 lg:mb-12">
                 <div>
-                    <h1 className="text-3xl lg:text-5xl font-black tracking-tighter mb-2 lg:mb-4 italic wrap-anywhere">
-                        {viewMode === 'my-groups' ? 'STUDY·COLLECTIVES' : 'DISCOVER·NEURAL·HUBS'}
+                    <h1 className="text-3xl lg:text-5xl font-extrabold mb-2 lg:mb-4 wrap-anywhere">
+                        {viewMode === 'my-groups' ? say('My study groups', 'مجموعات مذاكرتي') : say('Find a group', 'دوّر على مجموعة')}
                     </h1>
-                    <p className="text-foreground/40 font-medium tracking-wide">
+                    <p className="text-foreground/70 font-medium ">
                         {viewMode === 'my-groups' 
-                            ? 'Your private network of high-performance study cells.' 
-                            : 'Global collectives searching for peak performance peers.'}
+                            ? say('The groups you study with.', 'المجموعات اللي بتذاكر معاها.') 
+                            : say('Groups you can join.', 'مجموعات تقدر تنضم لها.')}
                     </p>
                 </div>
                 <div className="flex flex-wrap gap-3 lg:gap-4">
@@ -357,10 +364,10 @@ const GroupsHub = ({ myGroups, onSelectGroup, onCreateGroup }: any) => {
                         variant="outline" 
                         className={`max-sm:flex-1 h-12 lg:h-14 px-4 lg:px-8 rounded-2xl border-border ${viewMode === 'discover' ? 'bg-white text-black border-white' : ''}`}
                     >
-                        {viewMode === 'my-groups' ? 'Discovery Mode' : 'My Hubs'}
+                        {viewMode === 'my-groups' ? say('Find groups', 'دوّر على مجموعات') : say('My groups', 'مجموعاتي')}
                     </Button>
                     <Button onClick={onCreateGroup} className="max-sm:flex-1 bg-purple-600 hover:bg-purple-700 rounded-2xl h-12 lg:h-14 px-4 lg:px-8 font-bold shadow-lg shadow-purple-500/20">
-                        Initialize Collective
+                        {say('New group', 'مجموعة جديدة')}
                     </Button>
                 </div>
             </div>
@@ -375,14 +382,14 @@ const GroupsHub = ({ myGroups, onSelectGroup, onCreateGroup }: any) => {
                     >
                         <div className="absolute inset-0 bg-gradient-to-br from-purple-500/5 to-blue-500/5 opacity-0 group-hover:opacity-100 transition-opacity" />
                         <div className="flex justify-between items-start mb-6">
-                            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-purple-600 to-blue-600 flex items-center justify-center text-2xl font-black italic shadow-lg shadow-purple-500/20">
+                            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-purple-600 to-blue-600 flex items-center justify-center text-2xl font-extrabold shadow-lg shadow-purple-500/20">
                                 {g.name[0]}
                             </div>
                             {viewMode === 'my-groups' ? (
-                                <span className={`text-[9px] font-black uppercase tracking-widest px-3 py-1 rounded-full border ${
-                                    g.role === 'admin' ? 'text-purple-400 border-purple-400/20 bg-purple-400/10' : 'text-foreground/20 border-border/50'
+                                <span className={`text-xs font-extrabold px-3 py-1 rounded-full border ${
+                                    g.role === 'admin' ? 'text-purple-400 border-purple-400/20 bg-purple-400/10' : 'text-foreground/60 border-border/50'
                                 }`}>
-                                    {g.role === 'admin' ? 'Overseer' : 'Peer'}
+                                    {g.role === 'admin' ? say('Admin', 'أدمن') : say('Member', 'عضو')}
                                 </span>
                             ) : (
                                 <Button 
@@ -390,19 +397,19 @@ const GroupsHub = ({ myGroups, onSelectGroup, onCreateGroup }: any) => {
                                     onClick={(e) => { e.stopPropagation(); requestJoin.mutate(g.id); }}
                                     className="bg-white text-black hover:bg-white/90 rounded-xl px-4 h-9 font-bold"
                                 >
-                                    Join Hub
+                                    {say('Join', 'انضم')}
                                 </Button>
                             )}
                         </div>
                         <h3 className="text-xl font-bold mb-3 group-hover:text-purple-400 transition-colors">{g.name}</h3>
-                        <p className="text-sm text-foreground/40 line-clamp-2 leading-relaxed mb-6">{g.description || 'Secure encrypted transmission hub.'}</p>
+                        <p className="text-sm text-foreground/70 line-clamp-2 leading-relaxed mb-6">{g.description || say('A group to study together.', 'مجموعة للمذاكرة سوا.')}</p>
                         
-                        <div className="flex items-center gap-2 lg:gap-4 text-[10px] font-black uppercase tracking-wide lg:tracking-widest text-foreground/20">
+                        <div className="flex items-center gap-2 lg:gap-4 text-xs font-extrabold text-foreground/60">
                             <Users size={12} />
-                            <span>{g.memberCount || 1} SYNCED PEERS</span>
+                            <span>{g.memberCount || 1} {say('members', 'عضو')}</span>
                             <span>•</span>
                             <span className={g.isPrivate ? 'text-orange-400/40' : 'text-emerald-400/40'}>
-                                {g.isPrivate ? 'ENCRYPTED' : 'OPEN LINK'}
+                                {g.isPrivate ? say('Private', 'خاصة') : say('Open', 'مفتوحة')}
                             </span>
                         </div>
                     </motion.div>
@@ -412,9 +419,9 @@ const GroupsHub = ({ myGroups, onSelectGroup, onCreateGroup }: any) => {
             {(viewMode === 'my-groups' ? myGroups : discoverGroups)?.length === 0 && (
                 <div className="py-20 lg:py-40 text-center">
                     <div className="w-20 h-20 rounded-full bg-white/5 flex items-center justify-center mx-auto mb-8 border border-dashed border-border">
-                        <Search size={32} className="text-foreground/20" />
+                        <Search size={32} className="text-foreground/60" />
                     </div>
-                    <h3 className="text-2xl font-bold text-foreground/20 uppercase tracking-[0.2em]">No Neural Hubs Found</h3>
+                    <h3 className="text-2xl font-bold text-foreground/60 ">{say('No groups here yet', 'مفيش مجموعات لسه')}</h3>
                 </div>
             )}
         </motion.div>
@@ -424,6 +431,7 @@ const GroupsHub = ({ myGroups, onSelectGroup, onCreateGroup }: any) => {
 // --- DIRECT MESSAGES VIEW ---
 
 const DirectMessagesView = ({ selectedUserId }: { selectedUserId: number | null }) => {
+    const { say, locale } = useLanguage();
     const [message, setMessage] = useState('');
     const utils = trpc.useUtils();
     
@@ -448,10 +456,10 @@ const DirectMessagesView = ({ selectedUserId }: { selectedUserId: number | null 
         return (
             <div className="h-full flex flex-col items-center justify-center text-center py-20">
                 <div className="w-24 h-24 rounded-[2.5rem] bg-card/30 border border-border/50 flex items-center justify-center mb-8">
-                    <MessageSquare size={40} className="text-foreground/20" />
+                    <MessageSquare size={40} className="text-foreground/60" />
                 </div>
-                <h2 className="text-3xl font-black mb-4">Select a conversation</h2>
-                <p className="text-foreground/40">Choose a peer from your recent chats to start studying together.</p>
+                <h2 className="text-3xl font-extrabold mb-4">{say('Choose a chat', 'اختار محادثة')}</h2>
+                <p className="text-foreground/70">{say('Choose a person from your last chats to start talking.', 'اختار حد من آخر المحادثات وابدأ كلام.')}</p>
             </div>
         );
     }
@@ -464,14 +472,14 @@ const DirectMessagesView = ({ selectedUserId }: { selectedUserId: number | null 
                         <AvatarFallback>{activeConv?.username?.[0] || '?'}</AvatarFallback>
                     </Avatar>
                     <div>
-                        <h4 className="font-bold text-lg">{activeConv?.name || activeConv?.username || 'Syncing...'}</h4>
+                        <h4 className="font-bold text-lg">{activeConv?.name || activeConv?.username || say('Please wait...', 'ثواني...')}</h4>
                         <div className="flex items-center gap-2">
                             <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                            <span className="text-[10px] uppercase font-black tracking-wide lg:tracking-widest text-foreground/30">Secure Neural Link Established</span>
+                            <span className="text-xs font-extrabold text-foreground/65">{say('Private chat', 'محادثة خاصة')}</span>
                         </div>
                     </div>
                 </div>
-                <Button variant="outline" className="max-sm:hidden rounded-xl border-border hover:bg-white/5">View Profile</Button>
+                <Button variant="outline" className="max-sm:hidden rounded-xl border-border hover:bg-white/5">{say('See profile', 'شوف البروفايل')}</Button>
             </header>
 
             <ScrollArea className="flex-1 max-lg:min-h-[35dvh] lg:px-4 mb-6 [&>[data-slot=scroll-area-viewport]>div]:block!">
@@ -490,9 +498,9 @@ const DirectMessagesView = ({ selectedUserId }: { selectedUserId: number | null 
                                         ? 'bg-purple-600 text-white rounded-tr-none shadow-lg shadow-purple-500/20' 
                                         : 'bg-card/40 border border-border/50 text-foreground/80 rounded-tl-none backdrop-blur-xl'
                                 }`}>
-                                    <p className="text-sm leading-relaxed wrap-anywhere">{msg.content}</p>
-                                    <p className={`text-[9px] font-black uppercase tracking-widest mt-2 ${isOwn ? 'text-foreground/40' : 'text-foreground/20'}`}>
-                                        {new Date(msg.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                    <p className="text-sm leading-relaxed wrap-anywhere" dir="auto">{msg.content}</p>
+                                    <p className={`text-xs font-extrabold mt-2 ${isOwn ? 'text-foreground/70' : 'text-foreground/60'}`}>
+                                        {new Date(msg.createdAt).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })}
                                     </p>
                                 </div>
                             </motion.div>
@@ -504,8 +512,8 @@ const DirectMessagesView = ({ selectedUserId }: { selectedUserId: number | null 
             <div className="max-lg:sticky max-lg:bottom-3 max-lg:bg-[#16161f] p-3 lg:p-4 rounded-[2.5rem] bg-card/30 border border-border/50 backdrop-blur-3xl group focus-within:border-purple-500/30 transition-all">
                 <div className="flex items-center gap-4">
                     <Input 
-                        placeholder="Type a neural message..." 
-                        className="bg-transparent border-none focus-visible:ring-0 text-white placeholder:text-foreground/20"
+                        placeholder={say('Write a message...', 'اكتب رسالة...')} 
+                        className="bg-transparent border-none focus-visible:ring-0 text-white placeholder:text-foreground/60"
                         value={message}
                         onChange={(e) => setMessage(e.target.value)}
                         onKeyDown={(e) => e.key === 'Enter' && message.trim() && sendMessage.mutate({ receiverId: selectedUserId, content: message })}
@@ -526,17 +534,18 @@ const DirectMessagesView = ({ selectedUserId }: { selectedUserId: number | null 
 // --- CREATE GROUP MODAL ---
 
 const CreateGroupModal = ({ onClose, onCreated }: { onClose: () => void, onCreated: () => void }) => {
+    const { say } = useLanguage();
     const [name, setName] = useState('');
     const [description, setDescription] = useState('');
     const [isPublic, setIsPublic] = useState(true);
     
     const createGroup = trpc.groups.create.useMutation({
         onSuccess: () => {
-            toast.success("Study Group initialized!");
+            toast.success(say('Your group is ready!', 'مجموعتك جاهزة!'));
             onCreated();
         },
         onError: (err) => {
-            toast.error(err.message || "Failed to initialize collective. Check encryption links.");
+            toast.error(err.message ? serverText(err.message) : say("We couldn't make the group. Try again.", 'المجموعة ماتعملتش. جرب تاني.'));
         }
     });
 
@@ -550,17 +559,17 @@ const CreateGroupModal = ({ onClose, onCreated }: { onClose: () => void, onCreat
             <motion.div 
                 initial={{ scale: 0.9, y: 20 }}
                 animate={{ scale: 1, y: 0 }}
-                className="w-full max-w-xl max-h-full overflow-y-auto bg-[#0D0D14] border border-border p-6 sm:p-10 rounded-[2rem] sm:rounded-[3rem] shadow-2xl shadow-purple-500/10"
+                className="dark text-foreground w-full max-w-xl max-h-full overflow-y-auto bg-[#0D0D14] border border-border p-6 sm:p-10 rounded-[2rem] sm:rounded-[3rem] shadow-2xl shadow-purple-500/10"
             >
-                <h2 className="text-3xl sm:text-4xl font-black italic tracking-tighter mb-6 sm:mb-8 bg-gradient-to-r from-purple-400 to-blue-400 bg-clip-text text-transparent">
-                    INITIALIZE GROUP
+                <h2 className="text-3xl sm:text-4xl font-extrabold mb-6 sm:mb-8 bg-gradient-to-r from-purple-400 to-blue-400 bg-clip-text text-transparent">
+                    {say('New group', 'مجموعة جديدة')}
                 </h2>
                 
                 <div className="space-y-6">
                     <div>
-                        <p className="text-[10px] font-black uppercase tracking-widest text-foreground/30 mb-3">Group Designation</p>
+                        <p className="text-xs font-extrabold text-foreground/65 mb-3">{say('Group name', 'اسم المجموعة')}</p>
                         <Input 
-                            placeholder="e.g. Quantum Physics Deep Dive" 
+                            placeholder={say('For example: Physics, chapter 3', 'مثلًا: فيزيا، الباب التالت')} 
                             className="h-14 bg-white/5 border-border/50 rounded-2xl px-6 focus:ring-purple-500/50"
                             value={name}
                             onChange={(e) => setName(e.target.value)}
@@ -568,21 +577,25 @@ const CreateGroupModal = ({ onClose, onCreated }: { onClose: () => void, onCreat
                     </div>
                     
                     <div>
-                        <p className="text-[10px] font-black uppercase tracking-widest text-foreground/30 mb-3">Mission Statement</p>
+                        <p className="text-xs font-extrabold text-foreground/65 mb-3">{say('About the group', 'عن المجموعة')}</p>
                         <textarea 
-                            placeholder="What are the core goals of this collective?"
+                            placeholder={say('What do you want to study together?', 'عايزين تذاكروا إيه سوا؟')}
                             className="w-full h-32 bg-white/5 border border-border/50 rounded-3xl p-6 text-sm focus:outline-none focus:border-purple-500/30 transition-all resize-none"
                             value={description}
                             onChange={(e) => setDescription(e.target.value)}
                         />
                     </div>
 
-                    <div className="flex items-center justify-between p-6 rounded-[2rem] bg-white/[0.02] border border-border/50">
+                    <div className="flex items-center justify-between gap-4 p-6 rounded-[2rem] bg-white/[0.02] border border-border/50">
                         <div>
-                            <p className="font-bold">Public Discovery</p>
-                            <p className="text-xs text-foreground/30">Allow others to find and request to join.</p>
+                            <p className="font-bold">{say('Open to everyone', 'مفتوحة للكل')}</p>
+                            <p className="text-xs text-foreground/65">{say('Other students can find the group and ask to join.', 'باقي الطلبة يقدروا يلاقوها ويطلبوا ينضموا.')}</p>
                         </div>
                         <button 
+                            dir="ltr"
+                            role="switch"
+                            aria-checked={isPublic}
+                            aria-label={say('Open to everyone', 'مفتوحة للكل')}
                             onClick={() => setIsPublic(!isPublic)}
                             className={`w-14 h-8 shrink-0 rounded-full p-1 transition-colors ${isPublic ? 'bg-purple-600' : 'bg-white/10'}`}
                         >
@@ -592,13 +605,13 @@ const CreateGroupModal = ({ onClose, onCreated }: { onClose: () => void, onCreat
                 </div>
 
                 <div className="flex gap-2 sm:gap-4 mt-6 sm:mt-10">
-                    <Button onClick={onClose} variant="ghost" className="flex-1 h-14 rounded-2xl font-bold">Abort</Button>
+                    <Button onClick={onClose} variant="ghost" className="flex-1 h-14 rounded-2xl font-bold">{say('Cancel', 'إلغاء')}</Button>
                     <Button 
                         onClick={() => createGroup.mutate({ name, description, isPublic })}
                         disabled={!name || createGroup.isPending}
                         className="flex-1 h-14 bg-purple-600 hover:bg-purple-700 rounded-2xl font-bold shadow-lg shadow-purple-500/20"
                     >
-                        Create Collective
+                        {say('Make group', 'اعمل المجموعة')}
                     </Button>
                 </div>
             </motion.div>
@@ -609,6 +622,7 @@ const CreateGroupModal = ({ onClose, onCreated }: { onClose: () => void, onCreat
 // --- GROUP CHAT ---
 
 const GroupChat = ({ groupId }: { groupId: number }) => {
+    const { say, locale } = useLanguage();
     const [message, setMessage] = useState('');
     const utils = trpc.useUtils();
     
@@ -636,9 +650,9 @@ const GroupChat = ({ groupId }: { groupId: number }) => {
                             <div>
                                 <div className="flex items-center gap-3 mb-1">
                                     <span className="font-bold text-foreground/80 group-hover:text-purple-400 transition-colors">{msg.authorName || msg.authorUsername}</span>
-                                    <span className="text-[10px] font-black uppercase tracking-widest text-foreground/20">{new Date(msg.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                                    <span className="text-xs font-extrabold text-foreground/60">{new Date(msg.createdAt).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })}</span>
                                 </div>
-                                <p className="text-sm text-white/50 leading-relaxed wrap-anywhere">{msg.content}</p>
+                                <p className="text-sm text-white/75 leading-relaxed wrap-anywhere" dir="auto">{msg.content}</p>
                             </div>
                         </div>
                     ))}
@@ -648,7 +662,7 @@ const GroupChat = ({ groupId }: { groupId: number }) => {
             <div className="p-3 lg:p-6 border-t border-border/50">
                 <div className="flex items-center gap-2 lg:gap-4 bg-white/5 rounded-2xl px-3 lg:px-6 py-2 focus-within:ring-2 focus-within:ring-purple-500/50 transition-all">
                     <Input 
-                        placeholder="Neural sync..." 
+                        placeholder={say('Write a message...', 'اكتب رسالة...')} 
                         className="bg-transparent border-none focus-visible:ring-0"
                         value={message}
                         onChange={(e) => setMessage(e.target.value)}
@@ -670,6 +684,7 @@ const GroupChat = ({ groupId }: { groupId: number }) => {
 // --- GROUP ENVIRONMENT ---
 
 const GroupEnvironment = ({ groupId }: { groupId: number }) => {
+    const { say, locale } = useLanguage();
     const [, setLocation] = useLocation();
     const utils = trpc.useUtils();
     const { data: thisGroup } = trpc.groups.getGroup.useQuery(groupId); 
@@ -679,7 +694,7 @@ const GroupEnvironment = ({ groupId }: { groupId: number }) => {
     const [newTask, setNewTask] = useState('');
     const onTaskSaved = {
         onSuccess: () => groupTasks.refetch(),
-        onError: (error: { message: string }) => toast.error(error.message),
+        onError: (error: { message: string }) => toast.error(serverText(error.message)),
     };
     const addTask = trpc.groupContent.addTask.useMutation(onTaskSaved);
     const setTaskDone = trpc.groupContent.setTaskDone.useMutation(onTaskSaved);
@@ -695,7 +710,7 @@ const GroupEnvironment = ({ groupId }: { groupId: number }) => {
 
     const handleJoinRequest = trpc.groups.handleJoinRequest.useMutation({
         onSuccess: () => {
-            toast.success("Neural sync permission updated.");
+            toast.success(say('Saved.', 'اتحفظ.'));
             utils.groups.getJoinRequests.invalidate(groupId);
             utils.leaderboards.getGroupMembers.invalidate(groupId);
         }
@@ -703,7 +718,7 @@ const GroupEnvironment = ({ groupId }: { groupId: number }) => {
 
     const requestJoin = trpc.groups.requestJoin.useMutation({
         onSuccess: () => {
-            toast.success("Sync request transmitted.");
+            toast.success(say('Your request is sent.', 'طلبك اتبعت.'));
             utils.groups.getGroup.invalidate(groupId);
         }
     });
@@ -711,12 +726,12 @@ const GroupEnvironment = ({ groupId }: { groupId: number }) => {
     const joinViaInvite = trpc.groups.joinViaInvite.useMutation({
         onSuccess: (data) => {
             if (data.alreadyMember) return;
-            toast.success("Neural link established via uplink invitation.");
+            toast.success(say('You are in the group!', 'دخلت المجموعة!'));
             utils.groupContent.getFeed.invalidate(groupId); // fetched as empty before joining
             utils.groups.getGroup.invalidate(groupId);
             utils.groups.listMyGroups.invalidate();
         },
-        onError: (err) => toast.error(err.message)
+        onError: (err) => toast.error(serverText(err.message))
     });
 
     const createInvite = trpc.groups.createInvite.useMutation();
@@ -725,9 +740,9 @@ const GroupEnvironment = ({ groupId }: { groupId: number }) => {
         try {
             const { token } = await createInvite.mutateAsync(groupId);
             await navigator.clipboard.writeText(`${window.location.origin}/groups/${groupId}?invite=${token}`);
-            toast.success("Invite link copied! It works for 7 days.");
+            toast.success(say('Link copied! It works for 7 days.', 'اللينك اتنسخ! شغال 7 أيام.'));
         } catch {
-            toast.error("Couldn't copy the invite link. Please try again.");
+            toast.error(say("We couldn't copy the link. Please try again.", 'اللينك ماتنسخش. جرب تاني.'));
         }
     };
 
@@ -745,44 +760,44 @@ const GroupEnvironment = ({ groupId }: { groupId: number }) => {
                 <div className="px-5 py-10 lg:p-12 rounded-[2.5rem] lg:rounded-[3.5rem] bg-gradient-to-br from-purple-900/20 to-blue-900/20 border border-border backdrop-blur-3xl text-center relative overflow-hidden">
                     <div className="absolute inset-0 bg-grid-white/[0.02] bg-[size:40px_40px]" />
                     <div className="relative z-10">
-                        <div className="w-24 h-24 rounded-[2rem] bg-gradient-to-br from-purple-600 to-blue-600 flex items-center justify-center text-4xl font-black italic mx-auto mb-8 shadow-2xl shadow-purple-500/20">
+                        <div className="w-24 h-24 rounded-[2rem] bg-gradient-to-br from-purple-600 to-blue-600 flex items-center justify-center text-4xl font-extrabold mx-auto mb-8 shadow-2xl shadow-purple-500/20">
                             {thisGroup.name[0]}
                         </div>
-                        <h1 className="text-3xl lg:text-5xl font-black tracking-tighter mb-4">{thisGroup.name}</h1>
-                        <p className="text-base lg:text-xl text-foreground/40 mb-8 lg:mb-12 max-w-xl mx-auto leading-relaxed">{thisGroup.description || 'This collective is currently encrypted. Request a neural link to participate.'}</p>
+                        <h1 className="text-3xl lg:text-5xl font-extrabold mb-4">{thisGroup.name}</h1>
+                        <p className="text-base lg:text-xl text-foreground/70 mb-8 lg:mb-12 max-w-xl mx-auto leading-relaxed">{thisGroup.description || say('This group is private. Ask to join it.', 'المجموعة دي خاصة. اطلب تنضم لها.')}</p>
                         
                         <div className="flex flex-col items-center gap-6">
                             {thisGroup.status === 'pending' ? (
                                 <div className="p-6 rounded-3xl bg-orange-500/10 border border-orange-500/20 text-orange-400 font-bold flex items-center gap-3">
-                                    <Clock size={20} /> SYNC REQUEST PENDING OVERSEER APPROVAL
+                                    <Clock size={20} /> {say('Waiting for the group admin', 'مستنيين موافقة الأدمن')}
                                 </div>
                             ) : (
                                 <Button 
                                     onClick={() => requestJoin.mutate(groupId)}
                                     disabled={requestJoin.isPending || joinViaInvite.isPending}
-                                    className="bg-white text-black hover:bg-white/90 rounded-[2rem] h-16 lg:h-20 px-6 lg:px-12 font-black text-base lg:text-xl shadow-2xl shadow-white/10 group overflow-hidden"
+                                    className="bg-white text-black hover:bg-white/90 rounded-[2rem] h-16 lg:h-20 px-6 lg:px-12 font-extrabold text-base lg:text-xl shadow-2xl shadow-white/10 group overflow-hidden"
                                 >
                                     <span className="relative z-10 flex items-center gap-3">
-                                        INITIATE NEURAL SYNC <ChevronRight size={24} />
+                                        {say('Ask to join', 'اطلب تنضم')} <ChevronRight className="rtl:-scale-x-100" size={24} />
                                     </span>
                                 </Button>
                             )}
                             
-                            <div className="flex flex-wrap justify-center items-center gap-x-6 gap-y-3 lg:gap-12 text-foreground/20 font-black uppercase tracking-[0.15em] lg:tracking-[0.3em] text-[10px]">
+                            <div className="flex flex-wrap justify-center items-center gap-x-6 gap-y-3 lg:gap-12 text-foreground/60 font-extrabold text-xs">
                                 <div className="flex items-center gap-2">
-                                    <Users size={14} /> {thisGroup.memberCount} PEERS
+                                    <Users size={14} /> {thisGroup.memberCount} {say('members', 'عضو')}
                                 </div>
                                 <div className="flex items-center gap-2">
-                                    <Shield size={14} /> {thisGroup.isPrivate ? 'ENCRYPTED' : 'PUBLIC'}
+                                    <Shield size={14} /> {thisGroup.isPrivate ? say('Private', 'خاصة') : say('Open', 'مفتوحة')}
                                 </div>
                                 {leaderboardQuery.data && leaderboardQuery.data.length > 0 && (
                                     <div className="flex items-center -space-x-2">
                                         {leaderboardQuery.data.slice(0, 3).map((m: any) => (
                                             <div key={m.id} className="w-6 h-6 rounded-full border-2 border-black overflow-hidden bg-white/10">
-                                                {m.avatar ? <img src={m.avatar} className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center text-[8px]">{m.name[0]}</div>}
+                                                {m.avatar ? <img src={m.avatar} className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center text-xs">{m.name[0]}</div>}
                                             </div>
                                         ))}
-                                        <span className="ml-4">Top Overseers</span>
+                                        <span className="ms-4">{say('Group admins', 'أدمنز المجموعة')}</span>
                                     </div>
                                 )}
                             </div>
@@ -797,23 +812,23 @@ const GroupEnvironment = ({ groupId }: { groupId: number }) => {
         <motion.div initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} className="lg:py-12">
             <header className="mb-6 lg:mb-12">
                 <div className="flex items-center gap-4 mb-6">
-                    <span className="px-3 py-1 rounded-full bg-purple-500/10 text-purple-400 text-[10px] font-black uppercase tracking-[0.2em] border border-purple-500/20">Active Group</span>
-                    <span className="text-foreground/20">•</span>
-                    <span className="text-foreground/40 text-sm font-medium">{thisGroup?.memberCount || 1} Members Syncing</span>
+                    <span className="px-3 py-1 rounded-full bg-purple-500/10 text-purple-400 text-xs font-extrabold border border-purple-500/20">{say('Group is open', 'المجموعة شغالة')}</span>
+                    <span className="text-foreground/60">•</span>
+                    <span className="text-foreground/70 text-sm font-medium">{thisGroup?.memberCount || 1} {say('members', 'عضو')}</span>
                 </div>
-                <h1 className="text-4xl lg:text-6xl font-black tracking-tighter mb-3 lg:mb-4 wrap-anywhere">{thisGroup?.name || 'Loading Neural Hub...'}</h1>
-                <p className="text-base lg:text-xl text-foreground/40 max-w-3xl leading-relaxed">{thisGroup?.description}</p>
+                <h1 className="text-4xl lg:text-6xl font-extrabold mb-3 lg:mb-4 wrap-anywhere">{thisGroup?.name || say('Loading the group...', 'بنفتح المجموعة...')}</h1>
+                <p className="text-base lg:text-xl text-foreground/70 max-w-3xl leading-relaxed">{thisGroup?.description}</p>
                 
                 <div className="flex gap-1 lg:gap-2 mt-6 lg:mt-8 max-lg:-mx-4 max-lg:px-4 overflow-x-auto pb-2 max-lg:[scrollbar-width:none]">
-                    {['feed', 'tasks', 'chat', 'sessions', 'leaderboard'].map((tab) => (
+                    {([['feed', say('Posts', 'البوستات')], ['tasks', say('Tasks', 'المهام')], ['chat', say('Chat', 'الشات')], ['sessions', say('Study together', 'ذاكروا سوا')], ['leaderboard', say('Ranking', 'الترتيب')]] as const).map(([tab, label]) => (
                         <button 
                             key={tab}
-                            onClick={() => setSubTab(tab as any)}
-                            className={`px-4 lg:px-6 py-3 rounded-2xl text-sm font-bold capitalize transition-all whitespace-nowrap ${
-                                subTab === tab ? 'bg-white text-black shadow-lg shadow-white/10' : 'text-foreground/40 hover:text-white hover:bg-white/5'
+                            onClick={() => setSubTab(tab)}
+                            className={`px-4 lg:px-6 py-3 rounded-2xl text-sm font-bold transition-all whitespace-nowrap ${
+                                subTab === tab ? 'bg-white text-black shadow-lg shadow-white/10' : 'text-foreground/70 hover:text-white hover:bg-white/5'
                             }`}
                         >
-                            {tab}
+                            {label}
                         </button>
                     ))}
                 </div>
@@ -825,8 +840,8 @@ const GroupEnvironment = ({ groupId }: { groupId: number }) => {
                         <div className="space-y-8">
                             <PostCreator groupId={groupId} />
                             {groupData.data?.length === 0 ? (
-                                <div className="py-20 text-center text-foreground/20 font-bold uppercase tracking-widest bg-white/[0.01] rounded-[2.5rem] border border-dashed border-border/50">
-                                    Primary Feed Empty. Initialize a transmission.
+                                <div className="py-20 text-center text-foreground/60 font-bold bg-white/[0.01] rounded-[2.5rem] border border-dashed border-border/50">
+                                    {say('No posts yet. Write the first one.', 'مفيش بوستات لسه. اكتب أول واحد.')}
                                 </div>
                             ) : (
                                 groupData.data?.map(post => <PostItem key={post.id} post={post} type="group" />)
@@ -837,8 +852,8 @@ const GroupEnvironment = ({ groupId }: { groupId: number }) => {
                         <div className="space-y-6">
                             <div className="flex flex-wrap justify-between items-center gap-4 p-5 lg:p-8 rounded-[2rem] bg-card/30 border border-border/50">
                                 <div>
-                                    <h3 className="text-xl font-bold mb-2">Group Tasks</h3>
-                                    <p className="text-sm text-foreground/40">Collaborative goals for this week.</p>
+                                    <h3 className="text-xl font-bold mb-2">{say('Group tasks', 'مهام المجموعة')}</h3>
+                                    <p className="text-sm text-foreground/70">{say('What we want to do this week.', 'عايزين نعمل إيه الأسبوع ده.')}</p>
                                 </div>
                                 <form onSubmit={submitTask} className="flex gap-2 w-full sm:w-auto sm:flex-1 sm:max-w-md">
                                     <input
@@ -846,11 +861,11 @@ const GroupEnvironment = ({ groupId }: { groupId: number }) => {
                                         value={newTask}
                                         onChange={(e) => setNewTask(e.target.value)}
                                         maxLength={200}
-                                        aria-label="New task"
-                                        placeholder="What should the group do?"
+                                        aria-label={say('New task', 'مهمة جديدة')}
+                                        placeholder={say('What should the group do?', 'المجموعة تعمل إيه؟')}
                                         className="flex-1 min-w-0 h-10 px-4 rounded-xl bg-white/5 border border-border focus:outline-none focus:border-purple-500/60"
                                     />
-                                    <Button type="submit" disabled={!newTask.trim() || addTask.isPending} className="h-10 bg-purple-600 hover:bg-purple-700 text-white rounded-xl">Add Task</Button>
+                                    <Button type="submit" disabled={!newTask.trim() || addTask.isPending} className="h-10 bg-purple-600 hover:bg-purple-700 text-white rounded-xl">{say('Add task', 'ضيف مهمة')}</Button>
                                 </form>
                             </div>
                             <div className="grid gap-4">
@@ -868,15 +883,15 @@ const GroupEnvironment = ({ groupId }: { groupId: number }) => {
                                                 {t.status === 'completed' ? <CheckCircle2 className="text-emerald-400" size={18} /> : <div className="w-2 h-2 rounded-full bg-white/20" />}
                                             </button>
                                             <div>
-                                                <span className={`font-bold ${t.status === 'completed' ? 'line-through text-foreground/20' : ''}`}>{t.title}</span>
-                                                <p className="text-[10px] text-foreground/20 uppercase font-black tracking-widest mt-1">Assigned: Collective</p>
+                                                <span className={`font-bold ${t.status === 'completed' ? 'line-through text-foreground/60' : ''}`}>{t.title}</span>
+                                                <p className="text-xs text-foreground/60 font-extrabold mt-1">{say('For everyone', 'للكل')}</p>
                                             </div>
                                         </div>
-                                        <span className="text-foreground/20 text-xs font-bold">{t.dueDate ? new Date(t.dueDate).toLocaleDateString() : 'NO DEADLINE'}</span>
+                                        <span className="text-foreground/60 text-xs font-bold">{t.dueDate ? new Date(t.dueDate).toLocaleDateString(locale) : say('No end date', 'من غير ميعاد')}</span>
                                     </div>
                                 ))}
                                 {groupTasks.data?.length === 0 && (
-                                    <div className="py-10 text-center text-foreground/20 text-sm font-bold uppercase tracking-widest">No active objectives.</div>
+                                    <div className="py-10 text-center text-foreground/60 text-sm font-bold ">{say('No tasks yet.', 'مفيش مهام لسه.')}</div>
                                 )}
                             </div>
                         </div>
@@ -889,17 +904,17 @@ const GroupEnvironment = ({ groupId }: { groupId: number }) => {
                             <div className="w-20 h-20 rounded-full bg-purple-500/10 flex items-center justify-center mx-auto mb-8 shadow-2xl shadow-purple-500/20">
                                 <Clock size={32} className="text-purple-400 animate-pulse" />
                             </div>
-                            <h3 className="text-3xl font-black italic tracking-tighter mb-4">Neural Study Session</h3>
-                            <p className="text-foreground/40 mb-10 max-w-sm mx-auto">Sync your biometrics with the collective. All time spent studying together adds to group XP.</p>
+                            <h3 className="text-3xl font-extrabold mb-4">{say('Study together', 'ذاكروا سوا')}</h3>
+                            <p className="text-foreground/70 mb-10 max-w-sm mx-auto">{say('Start a session with your group. The time you study here gives XP to the group.', 'ابدأ جلسة مع مجموعتك. الوقت اللي بتذاكره هنا بيزود XP المجموعة.')}</p>
                             <Button 
                                 onClick={() => {
                                     // Trigger global study session
-                                    toast.success("Synchronizing session across all group members...");
+                                    toast.success(say('Starting the group session...', 'بنبدأ الجلسة الجماعية...'));
                                     setLocation('/study-session/group-' + groupId);
                                 }}
-                                className="bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 rounded-2xl h-14 lg:h-16 px-6 lg:px-12 font-black shadow-xl shadow-purple-500/30"
+                                className="bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 rounded-2xl h-14 lg:h-16 px-6 lg:px-12 font-extrabold shadow-xl shadow-purple-500/30"
                             >
-                                Start Collective Session
+                                {say('Start group session', 'ابدأ جلسة جماعية')}
                             </Button>
                         </div>
                     )}
@@ -907,11 +922,11 @@ const GroupEnvironment = ({ groupId }: { groupId: number }) => {
                         <div className="space-y-4">
                             <div className="flex justify-between items-end p-5 lg:p-8 rounded-[2rem] bg-gradient-to-r from-purple-900/40 to-blue-900/40 border border-purple-500/20 shadow-2xl shadow-purple-500/10 mb-8">
                                 <div>
-                                    <h3 className="text-2xl lg:text-3xl font-black mb-2 flex items-center gap-3">
+                                    <h3 className="text-2xl lg:text-3xl font-extrabold mb-2 flex items-center gap-3">
                                        <Award className="w-8 h-8 text-yellow-400" /> 
-                                       In-Group Rankings
+                                       {say('Group ranking', 'ترتيب المجموعة')}
                                     </h3>
-                                    <p className="text-foreground/60 font-medium">Rankings refresh in real-time. Lead your squad.</p>
+                                    <p className="text-foreground/75 font-medium">{say('See who has the most XP in the group.', 'شوف مين معاه أكتر XP في المجموعة.')}</p>
                                 </div>
                             </div>
                             
@@ -923,7 +938,7 @@ const GroupEnvironment = ({ groupId }: { groupId: number }) => {
                                 <div className="space-y-3 lg:space-y-4 bg-card/20 p-3 lg:p-8 rounded-[2rem] lg:rounded-[2.5rem] border border-border/50">
                                     {leaderboardQuery.data?.map((member, idx) => (
                                         <div key={member.id} className="flex items-center gap-3 lg:gap-6 p-3 lg:p-4 rounded-2xl bg-white/5 border border-border/50 hover:bg-white/10 transition-colors">
-                                            <div className="w-8 text-center font-black text-lg lg:text-2xl text-foreground/40">
+                                            <div className="w-8 text-center font-extrabold text-lg lg:text-2xl text-foreground/70">
                                                 #{idx + 1}
                                             </div>
                                             
@@ -936,22 +951,22 @@ const GroupEnvironment = ({ groupId }: { groupId: number }) => {
                                                 <div className="font-bold lg:text-lg flex flex-wrap items-center gap-x-2">
                                                     {member.name}
                                                     {member.role === 'admin' && (
-                                                        <span className="px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-400 text-[9px] font-black uppercase">Admin</span>
+                                                        <span className="px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-400 text-xs font-extrabold ">{say('Admin', 'أدمن')}</span>
                                                     )}
                                                 </div>
-                                                <div className="text-xs lg:text-sm text-foreground/40 truncate">@{member.username} • Level {member.level}</div>
+                                                <div className="text-xs lg:text-sm text-foreground/70 truncate">@{member.username} {say('• Level', '• مستوى')} {member.level}</div>
                                             </div>
 
-                                            <div className="text-right">
-                                                <div className="font-black text-lg lg:text-2xl text-purple-400 flex items-center gap-2">
+                                            <div className="text-end">
+                                                <div className="font-extrabold text-lg lg:text-2xl text-purple-400 flex items-center gap-2">
                                                     {member.xp?.toLocaleString()} <Zap className="w-5 h-5 text-purple-500" />
                                                 </div>
-                                                <div className="text-[10px] uppercase tracking-widest text-foreground/20 font-bold">Total XP</div>
+                                                <div className="text-xs text-foreground/60 font-bold">{say('Total XP', 'مجموع الـXP')}</div>
                                             </div>
                                         </div>
                                     ))}
                                     {leaderboardQuery.data?.length === 0 && (
-                                        <div className="text-center py-10 text-foreground/40 font-bold uppercase tracking-widest">No members found.</div>
+                                        <div className="text-center py-10 text-foreground/70 font-bold ">{say('No members yet.', 'مفيش أعضاء لسه.')}</div>
                                     )}
                                 </div>
                             )}
@@ -961,33 +976,33 @@ const GroupEnvironment = ({ groupId }: { groupId: number }) => {
 
                 <aside className="space-y-8">
                     <div className="p-8 rounded-[2.5rem] bg-gradient-to-br from-purple-600/20 to-blue-600/20 border border-border relative overflow-hidden group">
-                        <UserPlus className="absolute -right-4 -bottom-4 text-white/5 group-hover:scale-110 transition-transform" size={120} />
-                        <h4 className="text-lg font-black italic mb-4">Invite Peers</h4>
-                        <p className="text-sm text-foreground/60 mb-6">Level up together. Share this group link with your study mates.</p>
+                        <UserPlus className="absolute -end-4 -bottom-4 text-white/5 group-hover:scale-110 transition-transform" size={120} />
+                        <h4 className="text-lg font-extrabold mb-4">{say('Invite friends', 'اعزم صحابك')}</h4>
+                        <p className="text-sm text-foreground/75 mb-6">{say('Study is better with friends. Send them this link.', 'المذاكرة أحلى مع الصحاب. ابعتلهم اللينك.')}</p>
                         <Button 
                             onClick={copyInviteLink}
                             disabled={createInvite.isPending}
                             className="w-full bg-white text-black rounded-2xl font-bold hover:bg-white/90"
                         >
-                            Copy Invite Link
+                            {say('Copy link', 'انسخ اللينك')}
                         </Button>
                     </div>
 
                     <div className="p-8 rounded-[2.5rem] bg-white/5 border border-border/50">
-                        <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-foreground/30 mb-6">Group Admins</h4>
+                        <h4 className="text-xs font-extrabold text-foreground/65 mb-6">{say('Group admins', 'أدمنز المجموعة')}</h4>
                         <div className="space-y-4">
                             <div className="flex items-center gap-3">
                                 <Avatar className="w-8 h-8">
-                                    <AvatarFallback className="text-[10px]">A</AvatarFallback>
+                                    <AvatarFallback className="text-xs">A</AvatarFallback>
                                 </Avatar>
-                                <span className="text-sm font-bold">Admin Prime</span>
+                                <span className="text-sm font-bold">{say('The admin', 'الأدمن')}</span>
                             </div>
                         </div>
                     </div>
 
                     {thisGroup?.role === 'admin' && (
                         <div className="p-8 rounded-[2.5rem] bg-emerald-500/5 border border-emerald-500/10">
-                            <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-emerald-400 mb-6">Pending Requests</h4>
+                            <h4 className="text-xs font-extrabold text-emerald-400 mb-6">{say('People who want to join', 'ناس عايزة تنضم')}</h4>
                             <div className="space-y-4">
                                 {pendingRequests.data?.map(req => (
                                     <div key={req.id} className="flex items-center justify-between p-3 rounded-2xl bg-white/5 border border-border/50">
@@ -998,7 +1013,7 @@ const GroupEnvironment = ({ groupId }: { groupId: number }) => {
                                             </Avatar>
                                             <div className="overflow-hidden">
                                                 <p className="text-xs font-bold truncate">{req.name}</p>
-                                                <p className="text-[9px] text-foreground/30 tracking-tight">@{req.username}</p>
+                                                <p className="text-xs text-foreground/65 ">@{req.username}</p>
                                             </div>
                                         </div>
                                         <div className="flex gap-1">
@@ -1018,7 +1033,7 @@ const GroupEnvironment = ({ groupId }: { groupId: number }) => {
                                     </div>
                                 ))}
                                 {pendingRequests.data?.length === 0 && (
-                                    <p className="text-xs text-foreground/20 text-center py-4">No pending neural sync requests.</p>
+                                    <p className="text-xs text-foreground/60 text-center py-4">{say('No one is waiting.', 'مفيش حد مستني.')}</p>
                                 )}
                             </div>
                         </div>
@@ -1032,6 +1047,7 @@ const GroupEnvironment = ({ groupId }: { groupId: number }) => {
 // --- POST HELPERS ---
 
  const PostItem = ({ post, type = 'community' }: { post: any, type?: 'community' | 'group' }) => {
+    const { say, locale } = useLanguage();
     const { user } = useAuth();
     const [isLiked, setIsLiked] = useState(post.hasLiked || false); 
     const [showComments, setShowComments] = useState(false);
@@ -1052,7 +1068,7 @@ const GroupEnvironment = ({ groupId }: { groupId: number }) => {
             setCommentText('');
             utils.groupContent.getComments.invalidate(post.id);
             utils.groupContent.getFeed.invalidate();
-            toast.success("Intelligence shared with group.");
+            toast.success(say('Your post is in the group now.', 'البوست نزل في المجموعة.'));
         }
     });
 
@@ -1060,7 +1076,7 @@ const GroupEnvironment = ({ groupId }: { groupId: number }) => {
         onSuccess: () => {
             setCommentText('');
             utils.community.getComments.invalidate(post.id);
-            toast.success("Transmission broadcasted globally.");
+            toast.success(say('Your post is live!', 'البوست نزل!'));
         }
     });
 
@@ -1072,7 +1088,7 @@ const GroupEnvironment = ({ groupId }: { groupId: number }) => {
     const deletePost = trpc.community.deletePost.useMutation({
         onSuccess: () => {
             utils.community.getPosts.invalidate();
-            toast.success("Post deleted successfully.");
+            toast.success(say('Post deleted.', 'البوست اتمسح.'));
         }
     });
 
@@ -1100,24 +1116,24 @@ const GroupEnvironment = ({ groupId }: { groupId: number }) => {
             
             <div className="flex items-center gap-3 lg:gap-4 mb-5 lg:mb-8">
                 <Avatar className="w-12 h-12 lg:w-14 lg:h-14 border-2 border-border/50 ring-4 ring-purple-500/5">
-                    <AvatarFallback className="bg-gradient-to-br from-purple-600 to-blue-600 text-lg font-black">{post.authorName?.[0] || 'U'}</AvatarFallback>
+                    <AvatarFallback className="bg-gradient-to-br from-purple-600 to-blue-600 text-lg font-extrabold">{post.authorName?.[0] || 'U'}</AvatarFallback>
                 </Avatar>
                 <div>
-                    <h4 className="font-black text-xl tracking-tight text-white/90">{post.authorName || 'Student Alpha'}</h4>
-                    <p className="text-[10px] text-foreground/30 font-black uppercase tracking-[0.2em] flex items-center gap-2">
-                        <Clock size={10} /> {new Date(post.createdAt || new Date()).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+                    <h4 className="font-extrabold text-xl text-white/90">{post.authorName || say('Student', 'طالب')}</h4>
+                    <p className="text-xs text-foreground/65 font-extrabold flex items-center gap-2">
+                        <Clock size={10} /> {new Date(post.createdAt || new Date()).toLocaleDateString(locale, { month: 'short', day: 'numeric' })}
                     </p>
                 </div>
             </div>
 
-            <h3 className="text-2xl lg:text-3xl font-black tracking-tighter mb-3 lg:mb-4 wrap-anywhere group-hover:text-purple-400 transition-colors leading-tight">{post.title}</h3>
-            <p className="text-foreground/60 leading-relaxed lg:text-lg mb-5 lg:mb-8 font-medium wrap-anywhere">{post.content}</p>
+            <h3 dir="auto" className="text-2xl lg:text-3xl font-extrabold mb-3 lg:mb-4 wrap-anywhere group-hover:text-purple-400 transition-colors leading-tight">{post.title}</h3>
+            <p className="text-foreground/75 leading-relaxed lg:text-lg mb-5 lg:mb-8 font-medium wrap-anywhere" dir="auto">{post.content}</p>
             
             <div className="flex flex-wrap gap-3 lg:gap-6 pt-5 lg:pt-8 border-t border-border/50 items-center">
                 <button 
                     onClick={handleLike}
-                    className={`flex items-center gap-2 lg:gap-3 px-4 lg:px-6 py-3 rounded-2xl transition-all font-black text-sm ${
-                        isLiked ? 'bg-red-500 text-white shadow-lg shadow-red-500/20' : 'bg-white/5 text-foreground/30 hover:bg-white/10 hover:text-red-400'
+                    className={`flex items-center gap-2 lg:gap-3 px-4 lg:px-6 py-3 rounded-2xl transition-all font-extrabold text-sm ${
+                        isLiked ? 'bg-red-500 text-white shadow-lg shadow-red-500/20' : 'bg-white/5 text-foreground/65 hover:bg-white/10 hover:text-red-400'
                     }`}
                 >
                     <Heart size={20} fill={isLiked ? "currentColor" : "none"} /> 
@@ -1126,7 +1142,7 @@ const GroupEnvironment = ({ groupId }: { groupId: number }) => {
                 
                 <button 
                     onClick={() => setShowComments(!showComments)}
-                    className="flex items-center gap-2 lg:gap-3 px-4 lg:px-6 py-3 rounded-2xl bg-white/5 text-foreground/30 hover:bg-white/10 hover:text-blue-400 transition-all font-black text-sm"
+                    className="flex items-center gap-2 lg:gap-3 px-4 lg:px-6 py-3 rounded-2xl bg-white/5 text-foreground/65 hover:bg-white/10 hover:text-blue-400 transition-all font-extrabold text-sm"
                 >
                     <MessageCircle size={20} /> 
                     <span>{post.commentsCount || 0}</span>
@@ -1135,14 +1151,14 @@ const GroupEnvironment = ({ groupId }: { groupId: number }) => {
                 {isOwnerOrAdmin && type === 'community' && (
                     <button 
                         onClick={() => deletePost.mutate({ postId: post.id })}
-                        className="flex items-center gap-2 lg:gap-3 px-4 lg:px-6 py-3 rounded-2xl bg-white/5 text-foreground/30 hover:bg-red-500 hover:text-white transition-all font-black text-sm"
+                        className="flex items-center gap-2 lg:gap-3 px-4 lg:px-6 py-3 rounded-2xl bg-white/5 text-foreground/65 hover:bg-red-500 hover:text-white transition-all font-extrabold text-sm"
                     >
-                        Delete
+                        {say('Delete', 'امسح')}
                     </button>
                 )}
 
-                <div className="max-sm:hidden ml-auto flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-foreground/10">
-                    <Hash size={12} /> SECURE TRANSMISSION
+                <div className="max-sm:hidden ms-auto flex items-center gap-2 text-xs font-extrabold text-foreground/10">
+                    <Hash size={12} /> {say('Post', 'بوست')}
                 </div>
             </div>
 
@@ -1157,7 +1173,7 @@ const GroupEnvironment = ({ groupId }: { groupId: number }) => {
                         <div className="mt-8 space-y-4 pt-8 border-t border-border/50">
                             <div className="flex gap-2 lg:gap-4">
                                 <Input 
-                                    placeholder="Add a neural comment..." 
+                                    placeholder={say('Write a comment...', 'اكتب كومنت...')} 
                                     className="h-12 bg-white/5 border-border/50 rounded-2xl px-6 focus:ring-purple-500/50"
                                     value={commentText}
                                     onChange={(e) => setCommentText(e.target.value)}
@@ -1176,14 +1192,14 @@ const GroupEnvironment = ({ groupId }: { groupId: number }) => {
                                 {comments.data?.map((comment: any) => (
                                     <div key={comment.id} className="flex gap-4 p-4 rounded-3xl bg-white/[0.02] border border-border/50">
                                         <Avatar className="w-8 h-8">
-                                            <AvatarFallback className="text-[10px]">{comment.authorName?.[0]}</AvatarFallback>
+                                            <AvatarFallback className="text-xs">{comment.authorName?.[0]}</AvatarFallback>
                                         </Avatar>
                                         <div>
                                             <div className="flex items-center gap-2 mb-1">
-                                                <span className="text-xs font-black text-foreground/80">{comment.authorName}</span>
-                                                <span className="text-[9px] text-foreground/20 uppercase font-black">{new Date(comment.createdAt).toLocaleDateString()}</span>
+                                                <span className="text-xs font-extrabold text-foreground/80">{comment.authorName}</span>
+                                                <span className="text-xs text-foreground/60 font-extrabold">{new Date(comment.createdAt).toLocaleDateString(locale)}</span>
                                             </div>
-                                            <p className="text-sm text-foreground/60 font-medium wrap-anywhere">{comment.content}</p>
+                                            <p className="text-sm text-foreground/75 font-medium wrap-anywhere" dir="auto">{comment.content}</p>
                                         </div>
                                     </div>
                                 ))}
@@ -1197,6 +1213,7 @@ const GroupEnvironment = ({ groupId }: { groupId: number }) => {
 };
 
 const PostCreator = ({ groupId }: { groupId?: number }) => {
+    const { say } = useLanguage();
     const [title, setTitle] = useState('');
     const [content, setContent] = useState('');
     const utils = trpc.useUtils();
@@ -1206,7 +1223,7 @@ const PostCreator = ({ groupId }: { groupId?: number }) => {
             setTitle('');
             setContent('');
             utils.groupContent.getFeed.invalidate(groupId);
-            toast.success("Intelligence transmission broadcasting.");
+            toast.success(say('Your post is in the group now.', 'البوست نزل في المجموعة.'));
         }
     });
 
@@ -1214,17 +1231,17 @@ const PostCreator = ({ groupId }: { groupId?: number }) => {
         <div className="p-5 lg:p-10 rounded-[2rem] lg:rounded-[3rem] bg-gradient-to-br from-white/10 to-white/5 border border-border backdrop-blur-3xl shadow-2xl shadow-purple-500/5 group focus-within:border-purple-500/40 transition-all">
             <div className="flex items-center gap-3 mb-6">
                 <div className="w-2 h-8 bg-purple-500 rounded-full animate-pulse" />
-                <span className="text-xs font-black uppercase tracking-[0.15em] lg:tracking-[0.3em] text-foreground/40">Broadcasting to Collective</span>
+                <span className="text-xs font-extrabold text-foreground/70">{say('New group post', 'بوست جديد في المجموعة')}</span>
             </div>
             <Input 
-                placeholder="Post Designation (Title)" 
-                className="bg-transparent border-none text-xl lg:text-2xl font-black p-0 mb-6 focus-visible:ring-0 placeholder:text-foreground/10 h-auto"
+                placeholder={say('Title', 'العنوان')} 
+                className="bg-transparent border-none text-xl lg:text-2xl font-extrabold p-0 mb-6 focus-visible:ring-0 placeholder:text-foreground/60 h-auto"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
             />
             <textarea 
-                placeholder="Synchronize your study insights or results with the group..."
-                className="w-full bg-transparent border-none resize-none min-h-[120px] text-lg text-foreground/60 focus:outline-none placeholder:text-foreground/10 font-medium leading-relaxed"
+                placeholder={say('Share an idea, a question or your results with the group...', 'شارك فكرة أو سؤال أو نتيجتك مع المجموعة...')}
+                className="w-full bg-transparent border-none resize-none min-h-[120px] text-lg text-foreground/75 focus:outline-none placeholder:text-foreground/60 font-medium leading-relaxed"
                 value={content}
                 onChange={(e) => setContent(e.target.value)}
             />
@@ -1232,9 +1249,9 @@ const PostCreator = ({ groupId }: { groupId?: number }) => {
                 <Button 
                     onClick={() => createPost.mutate({ groupId: groupId!, title, content })}
                     disabled={!title || !content || createPost.isPending}
-                    className="bg-purple-600 hover:bg-purple-700 text-white max-sm:w-full rounded-2xl h-14 px-6 lg:px-10 font-black shadow-xl shadow-purple-500/20 active:scale-95 transition-all flex items-center gap-3"
+                    className="bg-purple-600 hover:bg-purple-700 text-white max-sm:w-full rounded-2xl h-14 px-6 lg:px-10 font-extrabold shadow-xl shadow-purple-500/20 active:scale-95 transition-all flex items-center gap-3"
                 >
-                    INITIATE BROADCAST <Send size={20} />
+                    {say('Share post', 'انشر')} <Send size={20} />
                 </Button>
             </div>
         </div>
