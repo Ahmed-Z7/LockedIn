@@ -5,7 +5,6 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { trpc } from '@/lib/trpc';
 import logoLight from '../onboarding/logo-light.png';
-import logoDark from './logo-dark.png';
 import { TEXT } from './text';
 
 export default function LandingNav({ isSignedIn }: { isSignedIn: boolean }) {
@@ -18,7 +17,7 @@ export default function LandingNav({ isSignedIn }: { isSignedIn: boolean }) {
   return (
     <header className={`lp-nav ${isOpen ? 'is-open' : ''}`}>
       <Link href="/" className="lp-logo" aria-label="LockedIn">
-        <img src={theme === 'dark' ? logoLight : logoDark} alt="" />
+        <img src={logoLight} alt="" />
       </Link>
       <nav id="lp-menu">
         {text.menu.map(({ label, path }) => (

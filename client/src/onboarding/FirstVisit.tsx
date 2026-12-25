@@ -2,17 +2,14 @@ import { Component, lazy, Suspense, useState, type ReactNode } from 'react';
 
 const Onboarding = lazy(() => import('./Onboarding'));
 
-const SEEN_KEY = 'lockedin-onboarding-seen';
-
-const hasSeen = () => {
-  // Any address ending in ?onboarding shows it again.
-  if (new URLSearchParams(window.location.search).has('onboarding')) return false;
-  try {
-    return localStorage.getItem(SEEN_KEY) !== null;
-  } catch {
-    return false;
-  }
+/** Whether the site was opened on another page, such as /auth on the way back from Google, or reached with the back button. */
+const startedInside = () => {
+  const [visit] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[];
+  return window.location.pathname !== '/' || visit?.type === 'back_forward';
 };
+
+/** Lasts until the page is loaded again, so moving around the site never brings the onboarding back. */
+let isOver = startedInside();
 
 /** If the onboarding fails to load, the visitor still gets the page. */
 class Fallback extends Component<{ page: ReactNode; children: ReactNode }, { hasFailed: boolean }> {
@@ -23,17 +20,13 @@ class Fallback extends Component<{ page: ReactNode; children: ReactNode }, { has
   }
 }
 
-/** Shows the onboarding once on this browser, then the page inside it. */
+/** Shows the onboarding every time the site is opened, then the page inside it. */
 export default function FirstVisit({ children }: { children: ReactNode }) {
-  const [isDone, setIsDone] = useState(hasSeen);
+  const [isDone, setIsDone] = useState(isOver);
   if (isDone) return children;
 
   const finish = () => {
-    try {
-      localStorage.setItem(SEEN_KEY, '1');
-    } catch {
-      // Without storage the onboarding shows again next time.
-    }
+    isOver = true;
     window.history.replaceState(null, '', window.location.pathname);
     window.scrollTo(0, 0);
     setIsDone(true);

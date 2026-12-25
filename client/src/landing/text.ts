@@ -1,4 +1,5 @@
 import type { IconName } from '../onboarding/paint';
+import type { Tip } from './Octopus';
 import done from './screens/done.webp';
 import focus from './screens/focus.webp';
 import pick from './screens/pick.webp';
@@ -17,11 +18,15 @@ type Text = {
   profile: string;
   signIn: string;
   dashboard: string;
-  title: string;
+  /** The middle part is the coloured one. */
+  title: [string, string, string];
   intro: string;
   lockIn: string;
   seeSession: string;
   octopus: string;
+  /** The hexagons around the octopus, in the order top start, top end, bottom start, bottom end. */
+  hexes: { icon: IconName; name: string; path: string }[];
+  tips: Record<'hero' | 'survey' | 'session' | 'zed' | 'more' | 'end', Tip[]>;
   surveyTitle: string;
   survey: { percent: number; text: string }[];
   surveyNote: string;
@@ -57,12 +62,42 @@ export const TEXT: Record<'en' | 'ar', Text> = {
     profile: 'Profile',
     signIn: 'Sign in',
     dashboard: 'Dashboard',
-    title: 'Your focus kicks in the moment you are locked in.',
+    title: ['Your focus kicks in the moment you are ', 'locked in', '.'],
     intro:
       'Pick a lesson and study it in a full-screen session that notices every time you leave. A short quiz at the end shows what actually stuck.',
     lockIn: 'Lock in',
     seeSession: 'See a session',
-    octopus: 'The LockedIn octopus, with an open padlock hanging from one arm',
+    octopus: 'The LockedIn octopus',
+    hexes: [
+      { icon: 'calendar', name: 'Schedule', path: '/schedule' },
+      { icon: 'bolt', name: 'Challenges', path: '/challenges' },
+      { icon: 'brain', name: 'AI coach', path: '/ai-coach' },
+      { icon: 'people', name: 'Groups', path: '/groups' },
+    ],
+    tips: {
+      hero: [
+        { target: 'lp-start', text: 'Start here. One session is 25 minutes.' },
+        { target: 'lp-hex-0', text: 'Your whole study plan is in here.' },
+        { target: 'lp-hex-1', text: 'Want some competition? Press this.' },
+        { target: 'lp-hex-2', text: 'Stuck on something? Ask the coach.' },
+        { target: 'lp-hex-3', text: 'Bring your friends and study together.' },
+      ],
+      survey: [
+        { target: 'lp-fact-0', text: 'Press a number and watch the dots.' },
+        { target: 'lp-fact-2', text: 'This is why we built LockedIn.' },
+      ],
+      session: [
+        { target: 'lp-step-0', text: 'Press a step to see its screen.' },
+        { target: 'lp-step-2', text: 'No quiz, no way out.' },
+      ],
+      zed: [{ target: 'lp-ask', text: 'Ask ZED anything from here.' }],
+      more: [
+        { target: 'lp-more-0', text: 'Big subject? Start with this one.' },
+        { target: 'lp-more-2', text: 'Exam soon? Make some cards.' },
+        { target: 'lp-more-3', text: 'See who is on top right now.' },
+      ],
+      end: [{ target: 'lp-end-start', text: 'Your turn. Press it.' }],
+    },
     surveyTitle: 'We asked 60 students. Most of them are losing the same fight.',
     survey: [
       { percent: 83, text: 'struggle to stay focused' },
@@ -114,11 +149,41 @@ export const TEXT: Record<'en' | 'ar', Text> = {
     profile: 'البروفايل',
     signIn: 'دخول',
     dashboard: 'لوحة التحكم',
-    title: 'تركيزك بيبدأ لحظة ما تقفل على التشتيت.',
+    title: ['تركيزك بيبدأ لحظة ما ', 'تقفل على التشتيت', '.'],
     intro: 'اختار درس، وذاكره في جلسة بشاشة كاملة بتلاحظ كل مرة تخرج منها. وفي الآخر اختبار قصير يوريك إيه اللي ثبت فعلًا.',
     lockIn: 'اقفل وابدأ',
     seeSession: 'شوف شكل الجلسة',
-    octopus: 'أخطبوط LockedIn وفي طرف دراعه قفل مفتوح',
+    octopus: 'أخطبوط LockedIn',
+    hexes: [
+      { icon: 'calendar', name: 'الجدول', path: '/schedule' },
+      { icon: 'bolt', name: 'التحديات', path: '/challenges' },
+      { icon: 'brain', name: 'المدرب زِد', path: '/ai-coach' },
+      { icon: 'people', name: 'المجموعات', path: '/groups' },
+    ],
+    tips: {
+      hero: [
+        { target: 'lp-start', text: 'ابدأ من هنا. الجلسة 25 دقيقة.' },
+        { target: 'lp-hex-0', text: 'خطة مذاكرتك كلها هنا.' },
+        { target: 'lp-hex-1', text: 'بتحب المنافسة؟ دوس هنا.' },
+        { target: 'lp-hex-2', text: 'وقفت في حاجة؟ اسأل المدرب.' },
+        { target: 'lp-hex-3', text: 'هات صحابك وذاكروا سوا.' },
+      ],
+      survey: [
+        { target: 'lp-fact-0', text: 'دوس على رقم وبص على النقط.' },
+        { target: 'lp-fact-2', text: 'عشان كده عملنا LockedIn.' },
+      ],
+      session: [
+        { target: 'lp-step-0', text: 'دوس على خطوة وشوف شاشتها.' },
+        { target: 'lp-step-2', text: 'من غير الاختبار مفيش خروج.' },
+      ],
+      zed: [{ target: 'lp-ask', text: 'اسأل زِد أي حاجة من هنا.' }],
+      more: [
+        { target: 'lp-more-0', text: 'المادة كبيرة؟ ابدأ بدي.' },
+        { target: 'lp-more-2', text: 'الامتحان قرب؟ اعمل كروت.' },
+        { target: 'lp-more-3', text: 'شوف مين في الصدارة دلوقتي.' },
+      ],
+      end: [{ target: 'lp-end-start', text: 'دورك. دوس.' }],
+    },
     surveyTitle: 'سألنا 60 طالب. أغلبهم بيخسروا نفس المعركة.',
     survey: [
       { percent: 83, text: 'بيعانوا عشان يركزوا' },
