@@ -7,7 +7,7 @@ import {
   Send, Loader2, X, Zap, Map, Sparkles, ArrowLeft, Layout,
   SlidersHorizontal, Lock, Coffee, ChevronUp, ChevronDown
 } from "lucide-react";
-import { useRoute } from "wouter";
+import { useLocation, useRoute } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ui/button";
@@ -15,6 +15,10 @@ import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { QuizValidation } from "@/components/QuizValidation";
 import { OctopusCelebration } from "@/components/OctopusCelebration";
+import { useDMChat } from "@/components/DMChat";
+import { coverScreen, uncoverScreen, useFocusLock } from "@/focus/useFocusLock";
+import { EmergencyExit, LockHoldScreen } from "@/focus/LockScreens";
+import { LOCK_KEY, clearLock, parseLock, readLock, saveLock } from "@/focus/savedLock";
 
 type StudyMethod = "pomodoro" | "52/17" | "feynman" | "spaced" | "custom";
 
@@ -26,7 +30,9 @@ const STUDY_METHODS = [
 ];
 
 export default function StudySessionPage() {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
+  const [path, setLocation] = useLocation();
+  const { closeChat } = useDMChat();
   const [, params] = useRoute("/study-session/:id");
   const sessionId = parseInt(params?.id || "0");
 
@@ -50,8 +56,11 @@ export default function StudySessionPage() {
   const [sessionWorkMins, setSessionWorkMins] = useState(25);
   const [sessionBreakMins, setSessionBreakMins] = useState(5);
 
-  // Hardcore lock overlay
-  const [fullscreenExited, setFullscreenExited] = useState(false);
+  // Focus lock: chosen for this session, and whether the exam can be taken yet
+  const [lockEnabled, setLockEnabled] = useState(true);
+  const [examReady, setExamReady] = useState(false);
+  const [isLeaving, setIsLeaving] = useState(false);
+  const [tabId] = useState(() => Math.random().toString(36).slice(2));
 
   // State
   const [method, setMethod] = useState<StudyMethod | null>(null);
@@ -105,44 +114,6 @@ export default function StudySessionPage() {
   const [clickerTargetPos, setClickerTargetPos] = useState({ top: '50%', left: '50%' });
   const [rhythmScale, setRhythmScale] = useState(1);
   const [rhythmTiming, setRhythmTiming] = useState(0);
-  const audioContext = useRef<AudioContext | null>(null);
-  const oscillator = useRef<OscillatorNode | null>(null);
-
-  const startBuzzer = () => {
-    try {
-      if (!audioContext.current) {
-        audioContext.current = new (window.AudioContext || (window as any).webkitAudioContext)();
-      }
-      if (oscillator.current) return;
-      
-      const osc = audioContext.current.createOscillator();
-      const gain = audioContext.current.createGain();
-      
-      osc.type = 'square';
-      osc.frequency.setValueAtTime(800, audioContext.current.currentTime);
-      osc.connect(gain);
-      gain.connect(audioContext.current.destination);
-      
-      const now = audioContext.current.currentTime;
-      for (let i = 0; i < 200; i++) {
-        gain.gain.setValueAtTime(0.15, now + i * 0.3);
-        gain.gain.setValueAtTime(0, now + i * 0.3 + 0.15);
-      }
-      
-      osc.start();
-      oscillator.current = osc;
-    } catch(e) {}
-  };
-
-  const stopBuzzer = () => {
-    if (oscillator.current) {
-      try {
-        oscillator.current.stop();
-        oscillator.current.disconnect();
-      } catch(e) {}
-      oscillator.current = null;
-    }
-  };
 
   const nextBreakGame = () => {
     const games: ('memory' | 'clicker' | 'rhythm' | 'snake' | 'dodge3d')[] = ['memory', 'clicker', 'rhythm', 'snake', 'dodge3d'];
@@ -221,130 +192,111 @@ export default function StudySessionPage() {
     }
   }, [activeTool, isActive, isBreak]);
   
+  // The lock holds during focus time and the exam, and lifts for breaks and temporary access
+  const lockRunning = lockEnabled && isLocked && !isCompleted;
+  const lockEngaged = lockRunning && !isBreak && exceptionTimeLeft === 0;
+  const { hold, armAlarm, stopAlarm, lockBackIn } = useFocusLock(lockEngaged, () =>
+    setDistractions(prev => prev + 1)
+  );
+
   // Timer logic
   useEffect(() => {
-    let interval: any = null;
-    if (isActive) {
-      interval = setInterval(() => {
-        // Phase timer
-        if (blockTimeLeft > 0) {
-            setBlockTimeLeft((prev) => prev - 1);
-        } else {
-            handlePhaseComplete();
-        }
+    if (hold || (!isActive && exceptionTimeLeft === 0)) return;
+    const startedAt = Date.now();
+    const interval = setInterval(() => {
+      // Browsers slow timers down in hidden tabs, so free time follows the clock
+      const passed = Math.max(1, Math.round((Date.now() - startedAt) / 1000));
 
-        // Global session work timer
-        if (!isBreak && !exceptionTimeLeft) {
-            setTotalSessionTime(prev => prev + 1);
-        }
-        
-        if (exceptionTimeLeft > 0) setExceptionTimeLeft(prev => prev - 1);
-      }, 1000);
-    }
-    return () => clearInterval(interval);
-  }, [isActive, blockTimeLeft, isBreak, exceptionTimeLeft]);
-
-  // ═══════════════════════════════════════════
-  // HARDCORE FOCUS LOCK — ALL EXITS BLOCKED
-  // ═══════════════════════════════════════════
-  useEffect(() => {
-    if (!isLocked || isBreak || exceptionTimeLeft) return;
-
-    // 1. Block ALL keyboard escape routes
-    const handleKeyDown = (e: KeyboardEvent) => {
-      const blockedKeys = ['Escape', 'F1','F2','F3','F4','F5','F6','F7','F8','F9','F10','F11','F12'];
-      if (blockedKeys.includes(e.key)) { e.preventDefault(); e.stopPropagation(); return false; }
-      // Block Ctrl+W/T/N/R/L/Tab/Shift+I (devtools)
-      if (e.ctrlKey && ['w','W','t','T','n','N','r','R','l','L'].includes(e.key)) {
-        e.preventDefault(); e.stopPropagation(); return false;
+      // Temporary access freezes the session
+      if (exceptionTimeLeft > 0) {
+        setExceptionTimeLeft(prev => Math.max(0, prev - passed));
+        return;
       }
-      if (e.ctrlKey && e.shiftKey && ['i','I','j','J','c','C'].includes(e.key)) {
-        e.preventDefault(); e.stopPropagation(); return false;
-      }
-      // Block Alt+F4 / Alt+Tab
-      if (e.altKey && (e.key === 'F4' || e.key === 'Tab' || e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
-        e.preventDefault(); e.stopPropagation(); return false;
-      }
-      // Block Ctrl+Tab (switch tabs)
-      if (e.ctrlKey && e.key === 'Tab') { e.preventDefault(); e.stopPropagation(); return false; }
-    };
 
-    // 2. Block right-click
-    const handleContextMenu = (e: MouseEvent) => { e.preventDefault(); };
-
-    // 3. Block drag (to prevent dragging URL bar)
-    const handleDragStart = (e: DragEvent) => { e.preventDefault(); };
-
-    // 4. Detect tab visibility change
-    const handleVisibility = () => {
-      if (document.hidden) {
-        setDistractions(prev => prev + 1);
-        toast.error("⚠️ FOCUS BREACH — TAB SWITCH DETECTED", { duration: 4000 });
-      }
-    };
-
-    // 5. Detect window blur (alt-tab / another app)
-    const handleBlur = () => {
-      setDistractions(prev => prev + 1);
-      // Try to reclaim focus
-      setTimeout(() => window.focus(), 100);
-    };
-
-    // 6. Block page unload
-    const preventExit = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ''; };
-
-    // 7. Fullscreen exit — show brutal overlay + re-enter fullscreen immediately
-    const handleFullscreenChange = () => {
-      if (!document.fullscreenElement) {
-        setFullscreenExited(true);
-        setDistractions(prev => prev + 1);
-        startBuzzer();
-        // Immediately try to re-enter fullscreen
-        document.documentElement.requestFullscreen().catch(() => {});
+      if (blockTimeLeft > 0) {
+        setBlockTimeLeft(prev => Math.max(0, prev - (isBreak ? passed : 1)));
       } else {
-        setFullscreenExited(false);
-        stopBuzzer();
+        handlePhaseComplete();
       }
-    };
+      if (!isBreak) setTotalSessionTime(prev => prev + 1);
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [isActive, blockTimeLeft, isBreak, exceptionTimeLeft, hold]);
 
-    // 8. Capture ANY click or touch on window to immediately trigger fullscreen
-    const handleWindowClick = () => {
-      if (!document.fullscreenElement) {
-        document.documentElement.requestFullscreen()
-          .then(() => {
-            setFullscreenExited(false);
-            stopBuzzer();
-            if ('keyboard' in navigator && (navigator.keyboard as any).lock) {
-              (navigator.keyboard as any).lock(['Escape', 'Tab', 'MetaLeft', 'MetaRight']).catch(() => {});
-            }
-          })
-          .catch(() => {});
-      }
-    };
+  // Direct messages would sit on top of the lock
+  useEffect(() => {
+    if (lockEngaged) closeChat();
+  }, [lockEngaged]);
 
-    // Register all with capture phase for max priority
-    document.addEventListener('keydown', handleKeyDown, { capture: true });
-    document.addEventListener('contextmenu', handleContextMenu, { capture: true });
-    document.addEventListener('dragstart', handleDragStart, { capture: true });
-    document.addEventListener('visibilitychange', handleVisibility);
-    document.addEventListener('fullscreenchange', handleFullscreenChange);
-    window.addEventListener('blur', handleBlur);
-    window.addEventListener('beforeunload', preventExit);
-    window.addEventListener('click', handleWindowClick, { capture: true });
-    window.addEventListener('touchstart', handleWindowClick, { capture: true });
+  // Keep the running lock, so that closing or reloading the tab does not end it
+  useEffect(() => {
+    if (!lockRunning || !method || !user) return;
+    saveLock({
+      owner: tabId, userId: user.id, path, method,
+      rounds: totalRounds, round: currentRound,
+      workMins: sessionWorkMins, breakMins: sessionBreakMins,
+      left: blockTimeLeft, worked: totalSessionTime, access: exceptionTimeLeft,
+      distractions, onBreak: isBreak, examReady,
+      content: topicExpandedContent, savedAt: Date.now(),
+    });
+  }, [lockRunning, method, user?.id, path, currentRound, blockTimeLeft, exceptionTimeLeft, distractions, isBreak, examReady, topicExpandedContent]);
 
-    return () => {
-      document.removeEventListener('keydown', handleKeyDown, { capture: true });
-      document.removeEventListener('contextmenu', handleContextMenu, { capture: true });
-      document.removeEventListener('dragstart', handleDragStart, { capture: true });
-      document.removeEventListener('visibilitychange', handleVisibility);
-      document.removeEventListener('fullscreenchange', handleFullscreenChange);
-      window.removeEventListener('blur', handleBlur);
-      window.removeEventListener('beforeunload', preventExit);
-      window.removeEventListener('click', handleWindowClick, { capture: true });
-      window.removeEventListener('touchstart', handleWindowClick, { capture: true });
+  // Pick a kept lock up again
+  useEffect(() => {
+    const saved = readLock(user?.id);
+    if (!saved || saved.path !== path || method) return;
+    const away = Math.round((Date.now() - saved.savedAt) / 1000);
+    const wasFree = saved.onBreak || saved.access > 0;
+    setMethod(saved.method as StudyMethod);
+    setTotalRounds(saved.rounds);
+    setCurrentRound(saved.round);
+    setSessionWorkMins(saved.workMins);
+    setSessionBreakMins(saved.breakMins);
+    setBlockTimeLeft(saved.onBreak ? Math.max(0, saved.left - away) : saved.left);
+    setTotalSessionTime(saved.worked);
+    setExceptionTimeLeft(Math.max(0, saved.access - away));
+    setDistractions(saved.distractions + (wasFree ? 0 : 1));
+    setIsBreak(saved.onBreak);
+    if (saved.onBreak) initializeMemoryGame();
+    setExamReady(saved.examReady);
+    setTopicExpandedContent(saved.content);
+    setLockEnabled(true);
+    setIsLocked(true);
+    setIsActive(!saved.examReady);
+  }, [user?.id, path]);
+
+  const resetSession = () => {
+    setIsLocked(false);
+    setIsActive(false);
+    setIsBreak(false);
+    setIsQuizActive(false);
+    setIsExceptionAsking(false);
+    setExceptionTimeLeft(0);
+    setIsLeaving(false);
+    setMethod(null);
+    uncoverScreen();
+  };
+
+  // Another tab took the session over or ended it
+  useEffect(() => {
+    if (!lockRunning) return;
+    const handleStorage = (e: StorageEvent) => {
+      if (e.key === LOCK_KEY && parseLock(e.newValue)?.owner !== tabId) resetSession();
     };
-  }, [isLocked, isBreak, exceptionTimeLeft]);
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
+  }, [lockRunning]);
+
+  const openExit = () => {
+    stopAlarm();
+    setIsLeaving(true);
+  };
+
+  const leaveSession = () => {
+    clearLock();
+    resetSession();
+    setLocation('/schedule');
+  };
 
   const handlePhaseComplete = () => {
     setIsActive(false);
@@ -360,6 +312,7 @@ export default function StudySessionPage() {
         if (method === 'feynman') setActiveTool('feynman');
       } else {
         // ALL ROUNDS DONE — trigger final exam
+        setExamReady(true);
         toast.success('All rounds complete! Time for the final validation.', { duration: 3000 });
         setTimeout(() => initiateQuiz(), 1200);
       }
@@ -371,11 +324,10 @@ export default function StudySessionPage() {
       setIsBreak(false);
       setBlockTimeLeft(sessionWorkMins * 60);
       setIsActive(true);
-      setIsLocked(true);
     }
   };
 
-  const startSession = async (m: any, rounds: number = 1) => {
+  const startSession = async (m: any, rounds: number = 1, withLock: boolean = true) => {
     setMethod(m.id as StudyMethod);
     setBlockTimeLeft(m.work * 60);
     setTargetSessionTime(session?.duration || m.work * rounds);
@@ -383,21 +335,21 @@ export default function StudySessionPage() {
     setCurrentRound(1);
     setSessionWorkMins(m.work);
     setSessionBreakMins(m.break);
-    setFullscreenExited(false);
+    setTotalSessionTime(0);
+    setDistractions(0);
+    setExamReady(false);
+    setLockEnabled(withLock);
     
     // Trigger "Focus Kicking In" Animation
     setIsFocusKickingIn(true);
     
-    // Auto-enter Fullscreen (Strict Focus Lock)
-    try {
-        if (document.documentElement.requestFullscreen) {
-            await document.documentElement.requestFullscreen();
-            if ('keyboard' in navigator && (navigator.keyboard as any).lock) {
-                await (navigator.keyboard as any).lock(['Escape', 'Tab', 'MetaLeft', 'MetaRight']);
-            }
-        }
-    } catch (err) {
-        console.error("Neural link fullscreen failed:", err);
+    if (withLock) {
+      armAlarm();
+      await coverScreen();
+      // Chrome can tell that there is a second screen, which full screen can't cover
+      if ((window.screen as any).isExtended) {
+        toast.warning("Second screen detected. The lock only covers this one, so turn the other one off.", { duration: 9000 });
+      }
     }
 
     // Sequence the high-impact intro
@@ -408,7 +360,7 @@ export default function StudySessionPage() {
             setShowStartCelebration(false);
             setIsActive(true);
             setIsLocked(true);
-            setChatMessages([{ role: 'ai', content: `Neural link established. ${rounds} round${rounds > 1 ? 's' : ''} of ${m.work}min focus. Focus Lock: ACTIVE. No escape until completion.` }]);
+            setChatMessages([{ role: 'ai', content: `Neural link established. ${rounds} round${rounds > 1 ? 's' : ''} of ${m.work}min focus. ${withLock ? "You're locked in: the timer stops whenever you leave." : 'Focus Lock is off for this session.'}` }]);
         }, 4000);
     }, 5500);
   };
@@ -419,7 +371,7 @@ export default function StudySessionPage() {
         const res = await chatMutation.mutateAsync({ 
             message: `URGENT FOCUS EXCEPTION REQUEST: "${reason}". Evaluate if this is a valid emergency. Reply ONLY with "APPROVED" or "REJECTED: [reason]".` 
         });
-        if (res.response.includes("APPROVED")) {
+        if (res.response.includes("APPROVED") && !res.response.includes("REJECTED")) {
             setIsExceptionAsking(false);
             setExceptionTimeLeft(7 * 60);
             toast.success("AI EVALUATION: REASON ACCEPTED. 7 MINUTES REMAINING.");
@@ -492,12 +444,8 @@ export default function StudySessionPage() {
   const completeSession = (finalScore: number) => {
     setIsQuizActive(false);
     setIsLocked(false);
-    if ('keyboard' in navigator && (navigator.keyboard as any).unlock) {
-        try { (navigator.keyboard as any).unlock(); } catch(e) {}
-    }
-    if (document.exitFullscreen) {
-        try { document.exitFullscreen(); } catch(e) {}
-    }
+    clearLock();
+    uncoverScreen();
     
     // Check for level completion
     if (fullSchedule && session) {
@@ -516,7 +464,7 @@ export default function StudySessionPage() {
       sessionId, 
       completed: 1,
       distractions: distractions,
-      isLocked: isLocked 
+      isLocked: lockEnabled 
     });
     setIsCompleted(true);
     toast.success("Session synchronized with network.");
@@ -791,7 +739,7 @@ export default function StudySessionPage() {
                       <div className={cn("font-bold text-sm", customFocusLock ? "text-red-400" : "text-foreground/40")}>
                         {customFocusLock ? "HARDCORE LOCK-IN ACTIVE" : "Focus Lock Disabled"}
                       </div>
-                      <div className="text-xs text-foreground/30">No exits. No tabs. No escape until done.</div>
+                      <div className="text-xs text-foreground/30">Full screen, keyboard locked, and the timer stops if you leave.</div>
                     </div>
                   </div>
                   <div className={cn("w-12 h-6 rounded-full transition-all relative", customFocusLock ? "bg-red-500" : "bg-white/10")}>
@@ -823,7 +771,7 @@ export default function StudySessionPage() {
                 <Button
                   onClick={() => {
                     setShowCustomConfig(false);
-                    startSession({ id: 'custom', title: `Custom ${customWork}m×${customRounds}`, desc: '', icon: SlidersHorizontal, work: customWork, break: customBreak }, customRounds);
+                    startSession({ id: 'custom', title: `Custom ${customWork}m×${customRounds}`, desc: '', icon: SlidersHorizontal, work: customWork, break: customBreak }, customRounds, customFocusLock);
                   }}
                   className="w-full h-16 rounded-2xl bg-gradient-to-r from-cyan-500 to-indigo-500 hover:from-cyan-400 hover:to-indigo-400 text-white font-black text-lg shadow-xl shadow-cyan-500/20 transition-all"
                 >
@@ -841,58 +789,14 @@ export default function StudySessionPage() {
   // Session UI (To be expanded in next steps)
   // Session UI
   return (
-    <div className="min-h-screen bg-background text-foreground overflow-hidden flex flex-col">
-        {/* Hardcore Fullscreen Guard — only shows if user escapes fullscreen */}
-        <AnimatePresence>
-          {fullscreenExited && isLocked && !isBreak && (
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="fixed inset-0 z-[9999] bg-[#09090E] w-screen h-screen flex flex-col items-center justify-center cursor-none select-none overflow-hidden"
-            >
-              <div className="absolute inset-0">
-                <motion.div animate={{ scale: [1,1.3,1], opacity: [0.3,0.7,0.3] }} transition={{ duration: 1.5, repeat: Infinity }} className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[90vw] h-[90vw] bg-red-600/30 rounded-full blur-[140px]" />
-              </div>
-              <div className="relative z-10 text-center space-y-8 max-w-lg p-8">
-                <motion.div animate={{ scale: [1, 1.1, 1], rotate: [0, -8, 8, 0] }} transition={{ duration: 0.4, repeat: Infinity }} className="w-28 h-28 rounded-3xl bg-red-500/10 border-2 border-red-500/40 flex items-center justify-center mx-auto shadow-[0_0_30px_rgba(239,68,68,0.3)]">
-                  <Lock className="w-14 h-14 text-red-500" />
-                </motion.div>
-                <div>
-                  <p className="text-red-500 font-black tracking-[0.4em] uppercase text-sm mb-2 animate-pulse">⚠ FOCUS BREACH DETECTED</p>
-                  <h2 className="text-5xl md:text-6xl font-black tracking-tighter text-white">Focus Lock Active 🔒</h2>
-                  <p className="text-foreground/60 mt-6 text-lg leading-relaxed font-bold">
-                    You are locked in until the session timer expires. There is no escape.<br/>
-                    <span className="text-red-400">Click anywhere on the screen immediately</span> to restore Fullscreen.
-                  </p>
-                  <div className="mt-6 text-red-500/80 font-mono font-black text-lg bg-red-500/10 border border-red-500/20 py-2 px-4 rounded-xl inline-block">
-                    DISTRACTION #{distractions} LOGGED
-                  </div>
-                </div>
-                <button
-                  onClick={() => {
-                    stopBuzzer();
-                    document.documentElement.requestFullscreen().then(() => {
-                      setFullscreenExited(false);
-                      if ('keyboard' in navigator && (navigator.keyboard as any).lock) {
-                        (navigator.keyboard as any).lock(['Escape', 'Tab', 'MetaLeft', 'MetaRight']).catch(() => {});
-                      }
-                    }).catch(() => setFullscreenExited(false));
-                  }}
-                  className="w-full h-18 rounded-2xl bg-gradient-to-r from-red-600 to-orange-500 hover:from-red-500 hover:to-orange-400 text-white font-black text-xl shadow-[0_0_40px_rgba(239,68,68,0.3)] transition-all active:scale-95 border-none"
-                >
-                  🔒 Snap Back & Lock In
-                </button>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
+    <div inert={hold !== null || isLeaving} className="min-h-screen bg-background text-foreground overflow-hidden flex flex-col">
+        <LockHoldScreen hold={hold} distractions={distractions} onLockBackIn={lockBackIn} onExit={openExit} />
+        {isLeaving && <EmergencyExit onStay={() => setIsLeaving(false)} onLeave={leaveSession} />}
 
         {/* Top Bar */}
         <header className="h-20 border-b border-border/50 px-8 flex items-center justify-between backdrop-blur-md sticky top-0 z-50">
             <div className="flex items-center gap-4">
-                <Button variant="ghost" className="rounded-full w-10 h-10 p-0" onClick={() => setMethod(null)}>
+                <Button variant="ghost" className="rounded-full w-10 h-10 p-0" aria-label="Leave session" onClick={lockRunning ? openExit : resetSession}>
                     <ArrowLeft className="w-5 h-5 text-foreground/40" />
                 </Button>
                 <div>
@@ -907,7 +811,7 @@ export default function StudySessionPage() {
                         )}
                     </div>
                 </div>
-                <Button 
+                {!lockEngaged && <Button 
                     variant="ghost" 
                     size="sm"
                     className="ml-4 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border border-cyan-500/20 rounded-xl px-4 gap-2 h-9"
@@ -915,7 +819,7 @@ export default function StudySessionPage() {
                 >
                     <Map className="w-4 h-4" />
                     <span className="text-xs font-bold">Neural Map</span>
-                </Button>
+                </Button>}
             </div>
 
             {/* Dual Timer Display */}
@@ -939,14 +843,14 @@ export default function StudySessionPage() {
                         <div className="text-[8px] uppercase tracking-[0.2em] font-black text-foreground/20">Total Work</div>
                     </div>
 
-                    <Button 
+                    {!lockRunning && <Button 
                         size="icon" 
                         variant="ghost" 
                         className="w-10 h-10 bg-white/5 border border-border rounded-xl ml-2"
                         onClick={() => setIsActive(!isActive)}
                     >
                         {isActive ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
-                    </Button>
+                    </Button>}
                 </div>
                 {isActive && !isBreak && (
                     <div className="flex items-center gap-1.5 text-[9px] font-black uppercase tracking-[0.2em] text-emerald-400 animate-pulse">
@@ -980,9 +884,9 @@ export default function StudySessionPage() {
                 <Button 
                     variant="outline" 
                     className="border-border/50 bg-white/5 hover:bg-white/10 rounded-xl px-6 text-xs font-bold"
-                    onClick={initiateQuiz}
+                    onClick={lockRunning && !examReady ? openExit : initiateQuiz}
                 >
-                    End Session
+                    {examReady ? "Take the exam" : "End Session"}
                 </Button>
             </div>
         </header>
@@ -996,6 +900,11 @@ export default function StudySessionPage() {
                     exit={{ opacity: 0 }}
                     className="fixed inset-0 z-[200] bg-background/95 backdrop-blur-3xl overflow-y-auto pt-20"
                 >
+                    {lockEngaged && (
+                        <button onClick={openExit} className="absolute top-6 right-6 p-2 text-sm font-bold text-foreground/60 hover:text-foreground underline underline-offset-4">
+                            Emergency exit
+                        </button>
+                    )}
                     {isGeneratingQuiz ? (
                         <div className="flex flex-col items-center justify-center min-h-[60vh] text-center p-6">
                             <div className="w-24 h-24 border-4 border-indigo-500/20 border-t-indigo-500 rounded-full animate-spin mb-8" />
@@ -1036,11 +945,11 @@ export default function StudySessionPage() {
         />
 
         {/* Focus Mode Indicator */}
-        {isLocked && !isBreak && !exceptionTimeLeft && (
+        {lockEngaged && (
             <motion.div 
                 initial={{ y: -20, opacity: 0 }}
                 animate={{ y: 0, opacity: 1 }}
-                className="fixed top-24 left-1/2 -translate-x-1/2 z-[100] px-4 py-2 bg-purple-600/90 backdrop-blur-md rounded-full border border-purple-500/50 shadow-[0_0_20px_rgba(168,85,247,0.4)] flex items-center gap-3"
+                className="fixed top-24 left-1/2 -translate-x-1/2 z-[100] w-max max-w-[95vw] px-4 py-2 bg-purple-600/90 backdrop-blur-md rounded-3xl border border-purple-500/50 shadow-[0_0_20px_rgba(168,85,247,0.4)] flex flex-wrap items-center justify-center gap-3"
             >
                 <div className="flex items-center gap-2">
                     <div className="w-2 h-2 rounded-full bg-white animate-pulse" />
@@ -1050,14 +959,18 @@ export default function StudySessionPage() {
                 <div className="flex items-center gap-2 text-[10px] text-white/70 font-bold">
                     <AlertCircle className="w-3 h-3" /> Distractions: {distractions}
                 </div>
-                {!exceptionTimeLeft && (
-                    <button 
-                        onClick={() => setIsExceptionAsking(true)}
-                        className="ml-2 text-[9px] font-black bg-white/10 hover:bg-white/20 px-2 py-1 rounded-lg transition-colors border border-border"
-                    >
-                        REQUEST ACCESS
-                    </button>
-                )}
+                <button 
+                    onClick={() => setIsExceptionAsking(true)}
+                    className="ml-2 text-[9px] font-black text-white bg-white/10 hover:bg-white/20 px-2 py-1 rounded-lg transition-colors border border-border"
+                >
+                    REQUEST ACCESS
+                </button>
+                <button 
+                    onClick={openExit}
+                    className="text-[9px] font-black text-white bg-white/10 hover:bg-white/20 px-2 py-1 rounded-lg transition-colors border border-border"
+                >
+                    EMERGENCY EXIT
+                </button>
             </motion.div>
         )}
 
@@ -1720,7 +1633,7 @@ export default function StudySessionPage() {
                         </div>
                         
                         <p className="text-sm text-foreground/40 leading-relaxed">
-                            Requesting temporary access will freeze your study timers and unlock the browser for <strong className="text-amber-500">7 minutes</strong>. ZED AI will evaluate your reason.
+                            Requesting temporary access will freeze your study timers and unlock the browser for <strong className="text-amber-500">7 minutes</strong>. ZED AI will evaluate your reason. In a real emergency, close this and use Emergency exit, which needs no approval.
                         </p>
 
                         <div className="space-y-4">
