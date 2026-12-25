@@ -100,7 +100,7 @@ export function QuizValidation({ quiz, onComplete, onRetry, subject }: QuizValid
             {isPassed ? <Unlock size={40} /> : <Lock size={40} />}
           </div>
 
-          <h2 className="text-4xl font-black mb-2 tracking-tight">
+          <h2 className="text-3xl sm:text-4xl font-black mb-2 tracking-tight">
             {isPassed ? "Knowledge Verified!" : "Review Required"}
           </h2>
           <p className={cn(
@@ -131,7 +131,7 @@ export function QuizValidation({ quiz, onComplete, onRetry, subject }: QuizValid
           )}
 
           {isPassed && (
-            <div className="flex justify-center gap-4 mb-2">
+            <div className="flex flex-wrap justify-center gap-3 sm:gap-4 mb-2">
                 <div className="px-4 py-2 bg-emerald-500/20 text-emerald-400 rounded-xl text-sm font-bold border border-emerald-500/30 flex items-center gap-2">
                     <Zap size={16} fill="currentColor" />
                     +450 XP Awarded
@@ -143,7 +143,7 @@ export function QuizValidation({ quiz, onComplete, onRetry, subject }: QuizValid
           )}
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
           <Button 
             variant="outline" 
             onClick={onRetry}
@@ -171,7 +171,7 @@ export function QuizValidation({ quiz, onComplete, onRetry, subject }: QuizValid
   }
 
   return (
-    <div className="max-w-3xl mx-auto p-6">
+    <div className="max-w-3xl mx-auto p-4 sm:p-6">
       <div className="flex justify-between items-end mb-4">
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1 bg-indigo-500/10 text-indigo-400 rounded-full text-xs font-bold border border-indigo-500/20 mb-3">
@@ -188,7 +188,7 @@ export function QuizValidation({ quiz, onComplete, onRetry, subject }: QuizValid
         </div>
       </div>
 
-      <h2 className="text-3xl font-black text-white mb-8 leading-tight tracking-tight">
+      <h2 className="text-2xl sm:text-3xl font-black text-white mb-6 sm:mb-8 leading-tight tracking-tight">
         {currentQuestion.question}
       </h2>
 
@@ -222,13 +222,13 @@ export function QuizValidation({ quiz, onComplete, onRetry, subject }: QuizValid
               onClick={() => handleOptionSelect(option)}
               disabled={!!selectedOption}
               className={cn(
-                "w-full p-6 text-left rounded-2xl border-2 font-bold text-lg transition-all flex items-center justify-between gap-4",
+                "w-full p-4 sm:p-6 text-left rounded-2xl border-2 font-bold text-base sm:text-lg transition-all flex items-center justify-between gap-4",
                 stateStyles
               )}
             >
               <div className="flex items-center gap-4">
                 <div className={cn(
-                    "w-8 h-8 rounded-lg flex items-center justify-center text-sm font-black border",
+                    "w-8 h-8 shrink-0 rounded-lg flex items-center justify-center text-sm font-black border",
                     isSelected ? "bg-transparent border-current" : "bg-white/5 border-border text-zinc-500"
                 )}>
                     {String.fromCharCode(65 + i)}

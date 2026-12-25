@@ -158,7 +158,7 @@ export default function NotificationsPage() {
                         styles
                     )}
                   >
-                    <div className="flex items-center gap-4">
+                    <div className="flex flex-wrap sm:flex-nowrap items-center gap-x-4 gap-y-3">
                       {/* Avatar/Icon */}
                       <div className="relative">
                           <div className={cn(
@@ -176,7 +176,7 @@ export default function NotificationsPage() {
                           )}
                       </div>
 
-                      <div className="flex-1 min-w-0">
+                      <div className="flex-1 min-w-0 max-sm:basis-[60%]">
                         <p className={cn(
                             "text-sm font-medium leading-relaxed",
                             notif.read ? "text-foreground/40" : "text-foreground"
@@ -199,7 +199,7 @@ export default function NotificationsPage() {
                         </p>
                       </div>
 
-                      <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <div className="flex items-center gap-2 max-sm:w-full max-sm:justify-end opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity">
                         {(notif.type === 'friend_request' || (notif.type as string) === 'group_join_request') && (
                             <div className="flex gap-2 mr-2">
                                 <Button 

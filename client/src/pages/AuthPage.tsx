@@ -194,7 +194,7 @@ export default function AuthPage() {
   const isHereAsGuest = isGuest(user);
 
   return (
-    <div className="min-h-screen bg-[#030014] relative flex items-center justify-center overflow-hidden w-full px-4">
+    <div className="min-h-screen bg-[#030014] relative flex items-center justify-center overflow-hidden w-full px-4 py-8">
       {/* Dynamic Background Effects */}
       <div className="absolute inset-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-20 mix-blend-overlay pointer-events-none" />
       <div className="absolute top-1/4 left-1/4 w-[500px] h-[500px] bg-purple-600/20 rounded-full blur-[120px] pointer-events-none animate-pulse duration-10000" />
@@ -319,9 +319,9 @@ export default function AuthPage() {
                           />
                           <button 
                             type="button" 
-                            onMouseDown={() => setShowPassword(true)}
-                            onMouseUp={() => setShowPassword(false)}
-                            onMouseLeave={() => setShowPassword(false)}
+                            onPointerDown={() => setShowPassword(true)}
+                            onPointerUp={() => setShowPassword(false)}
+                            onPointerLeave={() => setShowPassword(false)}
                             className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white transition-colors"
                           >
                             {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
@@ -437,9 +437,9 @@ export default function AuthPage() {
                       />
                       <button 
                         type="button" 
-                        onMouseDown={() => setShowPassword(true)}
-                        onMouseUp={() => setShowPassword(false)}
-                        onMouseLeave={() => setShowPassword(false)}
+                        onPointerDown={() => setShowPassword(true)}
+                        onPointerUp={() => setShowPassword(false)}
+                        onPointerLeave={() => setShowPassword(false)}
                         className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white transition-colors"
                       >
                         {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
@@ -463,9 +463,9 @@ export default function AuthPage() {
                         />
                         <button 
                           type="button" 
-                          onMouseDown={() => setShowConfirmPassword(true)}
-                          onMouseUp={() => setShowConfirmPassword(false)}
-                          onMouseLeave={() => setShowConfirmPassword(false)}
+                          onPointerDown={() => setShowConfirmPassword(true)}
+                          onPointerUp={() => setShowConfirmPassword(false)}
+                          onPointerLeave={() => setShowConfirmPassword(false)}
                           className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white transition-colors"
                         >
                           {showConfirmPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}

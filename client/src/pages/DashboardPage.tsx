@@ -57,7 +57,7 @@ export default function DashboardPage() {
         <motion.div
           initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1 }}
-          className="bg-card/30 backdrop-blur-3xl border border-border/50 p-12 rounded-[2.5rem] mb-12 relative overflow-hidden group border-purple-500/20 shadow-2xl shadow-purple-500/10"
+          className="bg-card/30 backdrop-blur-3xl border border-border/50 px-5 py-10 sm:p-12 rounded-[2.5rem] mb-12 relative overflow-hidden group border-purple-500/20 shadow-2xl shadow-purple-500/10"
         >
           <div className="absolute inset-0 bg-gradient-to-br from-purple-500/10 via-transparent to-blue-500/10 opacity-50 group-hover:opacity-100 transition-opacity" />
           
@@ -90,25 +90,25 @@ export default function DashboardPage() {
               </Button>
             </div>
 
-            <div className="mt-12 flex justify-center gap-12 border-t border-border/50 pt-12">
+            <div className="mt-12 flex justify-center gap-4 sm:gap-12 border-t border-border/50 pt-12">
                <div className="text-center">
                  <div className="text-2xl font-black text-purple-400">50K+</div>
-                 <div className="text-xs uppercase tracking-widest text-foreground/30 font-bold">{t('dash.stats.users')}</div>
+                 <div className="text-[10px] sm:text-xs uppercase tracking-wide sm:tracking-widest text-foreground/30 font-bold">{t('dash.stats.users')}</div>
                </div>
-               <div className="text-center border-x border-border/50 px-12">
+               <div className="text-center border-x border-border/50 px-4 sm:px-12">
                  <div className="text-2xl font-black text-emerald-400">95%</div>
-                 <div className="text-xs uppercase tracking-widest text-foreground/30 font-bold">{t('dash.stats.success')}</div>
+                 <div className="text-[10px] sm:text-xs uppercase tracking-wide sm:tracking-widest text-foreground/30 font-bold">{t('dash.stats.success')}</div>
                </div>
                <div className="text-center">
                  <div className="text-2xl font-black text-blue-400">24/7</div>
-                 <div className="text-xs uppercase tracking-widest text-foreground/30 font-bold">{t('dash.stats.ai')}</div>
+                 <div className="text-[10px] sm:text-xs uppercase tracking-wide sm:tracking-widest text-foreground/30 font-bold">{t('dash.stats.ai')}</div>
                </div>
             </div>
           </div>
         </motion.div>
 
         {/* Stats Section */}
-        <div data-tour="progress" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
+        <div data-tour="progress" className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6 mb-12">
             {[
               { label: t('dash.streak'), value: profile?.streak || 0, icon: Flame, color: 'text-orange-400', bg: 'bg-orange-500/10' },
               { label: t('dash.sessions'), value: sessions?.filter(s => s.completed === 1)?.length || 0, icon: CheckCircle2, color: 'text-emerald-400', bg: 'bg-emerald-500/10' },
@@ -122,7 +122,7 @@ export default function DashboardPage() {
                 transition={{ delay: i * 0.1 }}
                 onClick={() => stat.path && setLocation(stat.path)}
                 className={cn(
-                  "bg-card/40 backdrop-blur-3xl border border-border p-6 rounded-3xl group transition-all shadow-xl hover:scale-105",
+                  "bg-card/40 backdrop-blur-3xl border border-border p-4 sm:p-6 rounded-3xl group transition-all shadow-xl hover:scale-105",
                   i === 0 ? "border-cyan-500/30 shadow-cyan-500/10" : "border-border/50",
                   stat.path && "cursor-pointer hover:bg-white/[0.05]"
                 )}
@@ -130,8 +130,8 @@ export default function DashboardPage() {
                 <div className={cn("w-12 h-12 rounded-2xl flex items-center justify-center mb-4 transition-transform group-hover:scale-110", stat.bg)}>
                   <stat.icon className={cn("w-6 h-6", stat.color)} />
                 </div>
-                <div className="text-3xl font-black mb-1">{stat.value}</div>
-                <div className="text-sm font-bold text-foreground/40 uppercase tracking-widest flex items-center gap-2">
+                <div className="text-2xl sm:text-3xl font-black mb-1">{stat.value}</div>
+                <div className="text-xs sm:text-sm font-bold text-foreground/40 uppercase tracking-wide sm:tracking-widest flex items-center gap-2">
                   {stat.label}
                   {stat.path && <ArrowUpRight className="w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity" />}
                 </div>
@@ -143,7 +143,7 @@ export default function DashboardPage() {
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="bg-card/30 backdrop-blur-xl border border-border p-8 rounded-[2rem] shadow-2xl"
+          className="bg-card/30 backdrop-blur-xl border border-border p-5 sm:p-8 rounded-[2rem] shadow-2xl"
         >
           <div className="flex justify-between items-end mb-6">
             <div>
@@ -179,7 +179,7 @@ export default function DashboardPage() {
            animate={{ opacity: 1, y: 0 }}
            transition={{ delay: 0.2 }}
            onClick={() => setLocation("/leaderboard")}
-           className="mt-6 bg-gradient-to-r from-purple-900/40 via-indigo-900/40 to-blue-900/40 border border-purple-500/20 p-8 rounded-[2rem] shadow-2xl flex items-center justify-between cursor-pointer group hover:bg-white/[0.02] transition-colors"
+           className="mt-6 bg-gradient-to-r from-purple-900/40 via-indigo-900/40 to-blue-900/40 border border-purple-500/20 p-5 sm:p-8 rounded-[2rem] shadow-2xl flex items-center justify-between cursor-pointer group hover:bg-white/[0.02] transition-colors"
         >
             <div>
                 <h3 className="text-2xl font-black mb-2 flex items-center gap-3 text-white">
@@ -188,7 +188,7 @@ export default function DashboardPage() {
                 </h3>
                 <p className="text-foreground/60 font-medium">{t('dash.rankings_sub')}</p>
             </div>
-            <div className="w-12 h-12 rounded-full bg-white/5 flex items-center justify-center group-hover:bg-purple-600 transition-colors shadow-lg">
+            <div className="w-12 h-12 shrink-0 rounded-full bg-white/5 flex items-center justify-center group-hover:bg-purple-600 transition-colors shadow-lg">
                 <ArrowUpRight className="w-6 h-6 text-white" />
             </div>
         </motion.div>

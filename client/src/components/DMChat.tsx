@@ -74,8 +74,8 @@ function ChatWindow({
       animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={{ opacity: 0, y: 40, scale: 0.95 }}
       transition={{ type: "spring", stiffness: 300, damping: 25 }}
-      className="w-[340px] bg-[#0D0D18] border border-border rounded-[1.5rem] shadow-2xl shadow-purple-500/20 overflow-hidden flex flex-col"
-      style={{ maxHeight: minimized ? "60px" : "480px" }}
+      className="w-[340px] max-w-full bg-[#0D0D18] border border-border rounded-[1.5rem] shadow-2xl shadow-purple-500/20 overflow-hidden flex flex-col"
+      style={{ maxHeight: minimized ? "60px" : "min(480px, 80dvh)" }}
     >
       {/* Header */}
       <div className="flex items-center gap-3 px-4 py-3 bg-gradient-to-r from-purple-900/60 to-indigo-900/60 border-b border-border/50 shrink-0">
@@ -137,7 +137,7 @@ function ChatWindow({
                           : "bg-white/5 border border-border/50 text-foreground/80 rounded-tl-none"
                       }`}
                     >
-                      <p>{msg.content}</p>
+                      <p className="wrap-anywhere">{msg.content}</p>
                       <p className={`text-[9px] mt-1 ${isOwn ? "text-white/50" : "text-foreground/20"}`}>
                         {new Date(msg.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                       </p>
@@ -202,7 +202,7 @@ export function DMChatProvider({ children }: { children: React.ReactNode }) {
 
       {/* Floating Chat Windows — bottom-right */}
       {isAuthenticated && openChats.length > 0 && (
-        <div className="fixed bottom-6 right-6 z-[9999] flex flex-row-reverse items-end gap-3">
+        <div className="fixed bottom-3 right-3 max-sm:left-3 sm:bottom-6 sm:right-6 z-[9999] flex flex-col sm:flex-row-reverse items-end gap-3">
           <AnimatePresence>
             {openChats.map((chat) => (
               <ChatWindow

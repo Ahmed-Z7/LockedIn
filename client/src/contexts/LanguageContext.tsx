@@ -21,6 +21,10 @@ const translations: Record<Language, Record<string, string>> = {
     'nav.community': 'Community',
     'nav.dashboard': 'Dashboard',
     'nav.getstarted': 'Get Started',
+    'nav.newpost': 'New Post',
+    'nav.profile': 'Profile',
+    'nav.openmenu': 'Open menu',
+    'nav.closemenu': 'Close menu',
     // HOME
     'hero.badge': 'AI-Powered Smart Learning',
     'hero.title.part1': 'Study Smarter',
@@ -246,6 +250,10 @@ const translations: Record<Language, Record<string, string>> = {
     'nav.community': 'القهوة',
     'nav.dashboard': 'لوحة التحكم',
     'nav.getstarted': 'ابدأ دلوقتي يا بطل',
+    'nav.newpost': 'بوست جديد',
+    'nav.profile': 'البروفايل',
+    'nav.openmenu': 'افتح القايمة',
+    'nav.closemenu': 'اقفل القايمة',
     // HOME
     'hero.badge': 'تعلم ذكي بالذكاء الاصطناعي',
     'hero.title.part1': 'ذاكر بذكاء',

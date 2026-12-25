@@ -34,14 +34,14 @@ export default function AdminPage() {
     }
 
     return (
-        <div className="min-h-screen bg-[#0A0A0F] text-white pt-20 px-8">
+        <div className="min-h-screen bg-[#0A0A0F] text-white pt-20 px-4 sm:px-8">
             <div className="max-w-6xl mx-auto">
                 <header className="mb-12 flex items-center gap-6">
-                    <div className="w-16 h-16 rounded-2xl bg-red-500/10 border border-red-500/20 flex items-center justify-center">
+                    <div className="w-16 h-16 shrink-0 rounded-2xl bg-red-500/10 border border-red-500/20 flex items-center justify-center">
                         <ShieldAlert className="text-red-500 w-8 h-8" />
                     </div>
                     <div>
-                        <h1 className="text-5xl font-black italic tracking-tighter text-red-500">ADMIN CONTROL PANEL</h1>
+                        <h1 className="text-3xl sm:text-5xl font-black italic tracking-tighter text-red-500">ADMIN CONTROL PANEL</h1>
                         <p className="text-foreground/40 font-medium">Global moderation and system overview.</p>
                     </div>
                 </header>
@@ -59,13 +59,13 @@ export default function AdminPage() {
                     </div>
                 </div>
 
-                <div className="p-10 rounded-[3rem] bg-card/30 border border-border/50">
+                <div className="p-4 sm:p-10 rounded-[2rem] sm:rounded-[3rem] bg-card/30 border border-border/50">
                     <h2 className="text-3xl font-black mb-8 border-b border-border pb-4">Global Incident Feed</h2>
                     
-                    <ScrollArea className="h-[600px] pr-4">
+                    <ScrollArea className="h-[600px] pr-4 [&>[data-slot=scroll-area-viewport]>div]:block!">
                         <div className="space-y-6">
                             {posts.data?.map((post: any) => (
-                                <div key={post.id} className="p-6 rounded-3xl bg-white/[0.02] border border-border/50 hover:border-red-500/30 transition-colors flex justify-between items-start group">
+                                <div key={post.id} className="p-6 rounded-3xl bg-white/[0.02] border border-border/50 hover:border-red-500/30 transition-colors flex flex-col lg:flex-row justify-between items-start gap-4 group">
                                     <div className="flex gap-4 max-w-2xl">
                                         <Avatar className="border border-border mt-1">
                                             <AvatarImage src={post.authorAvatar || undefined} />
@@ -77,12 +77,12 @@ export default function AdminPage() {
                                                 <span className="text-[10px] text-foreground/30 uppercase tracking-widest">{new Date(post.createdAt).toLocaleString()}</span>
                                             </div>
                                             <h4 className="text-lg font-bold text-foreground/80 mb-1">{post.title}</h4>
-                                            <p className="text-sm text-foreground/40">{post.content}</p>
+                                            <p className="text-sm text-foreground/40 wrap-anywhere">{post.content}</p>
                                         </div>
                                     </div>
                                     <Button 
                                         variant="destructive" 
-                                        className="rounded-xl font-bold bg-red-600 hover:bg-red-700 opacity-0 group-hover:opacity-100 transition-opacity"
+                                        className="rounded-xl font-bold bg-red-600 hover:bg-red-700 opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity"
                                         onClick={() => {
                                             if (confirm('Are you certain you want to erase this transmission from the database?')) {
                                                 deletePost.mutate({ postId: post.id });

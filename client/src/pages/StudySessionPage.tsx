@@ -5,7 +5,7 @@ import {
   Brain, BookOpen, Lightbulb, MessageSquare, 
   CheckCircle, AlertCircle, Timer, Gamepad2, 
   Send, Loader2, X, Zap, Map, Sparkles, ArrowLeft, Layout,
-  SlidersHorizontal, Lock, Coffee, ChevronUp, ChevronDown
+  SlidersHorizontal, Lock, Coffee, ChevronUp, ChevronDown, ChevronLeft, ChevronRight
 } from "lucide-react";
 import { useLocation, useRoute } from "wouter";
 import { trpc } from "@/lib/trpc";
@@ -75,7 +75,7 @@ export default function StudySessionPage() {
   const [targetSessionTime, setTargetSessionTime] = useState(0); // Goal (e.g., 60 mins)
 
   const [currentTopicIdx, setCurrentTopicIdx] = useState(0);
-  const [activeTool, setActiveTool] = useState<"content" | "mindmap" | "flashcards" | "quiz" | "notes" | "feynman">("content");
+  const [activeTool, setActiveTool] = useState<"content" | "mindmap" | "flashcards" | "quiz" | "notes" | "feynman" | "zed">("content");
   const [isCompleted, setIsCompleted] = useState(false);
   const [chatInput, setChatInput] = useState("");
   const [chatMessages, setChatMessages] = useState<Array<{role: 'ai' | 'user', content: string}>>([]);
@@ -106,6 +106,8 @@ export default function StudySessionPage() {
   
   const [flashcardsItems, setFlashcardsItems] = useState<any[]>([]);
   const [currentFlashcardIdx, setCurrentFlashcardIdx] = useState(0);
+  // Touch screens have no hover, so a tap turns the card over
+  const [turnedFlashcardIdx, setTurnedFlashcardIdx] = useState<number | null>(null);
   const [isGeneratingFlashcards, setIsGeneratingFlashcards] = useState(false);
 
   const activeContent = session?.material?.content || topicExpandedContent;
@@ -354,6 +356,7 @@ export default function StudySessionPage() {
       }
     }
 
+    window.scrollTo(0, 0);
     // Sequence the high-impact intro
     setTimeout(() => {
         setIsFocusKickingIn(false);
@@ -560,7 +563,7 @@ export default function StudySessionPage() {
                 }
               }}
               className={cn(
-                "group relative bg-card/30 backdrop-blur-xl border border-border/50 p-8 rounded-[2rem] text-left transition-all duration-500 hover:scale-[1.02]",
+                "group relative bg-card/30 backdrop-blur-xl border border-border/50 p-6 sm:p-8 rounded-[2rem] text-left transition-all duration-500 hover:scale-[1.02]",
                 m.id === 'custom'
                   ? "hover:border-cyan-500/40 ring-2 ring-cyan-500/10"
                   : "hover:border-purple-500/40"
@@ -623,7 +626,7 @@ export default function StudySessionPage() {
                 initial={{ scale: 0.9, y: 30 }}
                 animate={{ scale: 1, y: 0 }}
                 exit={{ scale: 0.9, y: 30 }}
-                className="bg-card border border-cyan-500/20 rounded-[3rem] p-8 max-w-lg w-full shadow-[0_0_60px_rgba(6,182,212,0.15)] space-y-6 max-h-[90vh] overflow-y-auto"
+                className="bg-card border border-cyan-500/20 rounded-[2rem] sm:rounded-[3rem] p-5 sm:p-8 max-w-lg w-full shadow-[0_0_60px_rgba(6,182,212,0.15)] space-y-6 max-h-[90dvh] overflow-y-auto"
               >
                 {/* Header */}
                 <div className="flex items-center justify-between">
@@ -704,7 +707,7 @@ export default function StudySessionPage() {
                     </div>
                     <span className="text-2xl font-black text-emerald-400">{customRounds}<span className="text-sm font-bold text-foreground/30 ml-1">rounds</span></span>
                   </div>
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-2 sm:gap-3">
                     <button
                       onClick={() => setCustomRounds(r => Math.max(1, r - 1))}
                       className="w-12 h-12 rounded-2xl bg-white/5 hover:bg-white/10 border border-border/50 flex items-center justify-center text-xl font-black transition-all active:scale-95"
@@ -741,7 +744,7 @@ export default function StudySessionPage() {
                   )}
                 >
                   <div className="flex items-center gap-3">
-                    <Lock className={cn("w-5 h-5", customFocusLock ? "text-red-400" : "text-foreground/20")} />
+                    <Lock className={cn("w-5 h-5 shrink-0", customFocusLock ? "text-red-400" : "text-foreground/20")} />
                     <div className="text-left">
                       <div className={cn("font-bold text-sm", customFocusLock ? "text-red-400" : "text-foreground/40")}>
                         {customFocusLock ? "HARDCORE LOCK-IN ACTIVE" : "Focus Lock Disabled"}
@@ -749,7 +752,7 @@ export default function StudySessionPage() {
                       <div className="text-xs text-foreground/30">Full screen, keyboard locked, and the timer stops if you leave.</div>
                     </div>
                   </div>
-                  <div className={cn("w-12 h-6 rounded-full transition-all relative", customFocusLock ? "bg-red-500" : "bg-white/10")}>
+                  <div className={cn("w-12 h-6 shrink-0 rounded-full transition-all relative", customFocusLock ? "bg-red-500" : "bg-white/10")}>
                     <div className={cn("absolute top-1 w-4 h-4 rounded-full bg-white shadow-md transition-all", customFocusLock ? "left-7" : "left-1")} />
                   </div>
                 </button>
@@ -796,23 +799,24 @@ export default function StudySessionPage() {
   // Session UI (To be expanded in next steps)
   // Session UI
   return (
-    <div inert={hold !== null || isLeaving} className="min-h-screen bg-background text-foreground overflow-hidden flex flex-col">
+    <div inert={hold !== null || isLeaving} className="min-h-screen bg-background text-foreground overflow-x-clip xl:overflow-hidden flex flex-col">
         <LockHoldScreen hold={hold} distractions={distractions} onLockBackIn={lockBackIn} onExit={openExit} />
         {isLeaving && <EmergencyExit onStay={() => setIsLeaving(false)} onLeave={leaveSession} />}
 
         {/* Top Bar */}
-        <header className="h-20 border-b border-border/50 px-8 flex items-center justify-between backdrop-blur-md sticky top-0 z-50">
-            <div className="flex items-center gap-4">
-                <Button variant="ghost" className="rounded-full w-10 h-10 p-0" aria-label="Leave session" onClick={lockRunning ? openExit : resetSession}>
+        <header className="xl:h-20 border-b border-border/50 px-4 xl:px-8 max-xl:py-3 flex max-xl:flex-wrap items-center justify-between gap-x-3 gap-y-2 max-xl:bg-background/90 backdrop-blur-md sticky top-0 z-50">
+            <div className="flex items-center gap-2 xl:gap-4 max-xl:flex-1">
+                <Button variant="ghost" className="shrink-0 rounded-full w-10 h-10 p-0" aria-label="Leave session" onClick={lockRunning ? openExit : resetSession}>
                     <ArrowLeft className="w-5 h-5 text-foreground/40" />
                 </Button>
-                <div>
-                    <h2 className="font-bold tracking-tight text-lg">{session?.subject}</h2>
-                    <div className="flex items-center gap-2 text-[10px] uppercase tracking-widest text-foreground/30 font-black">
-                        <div className={cn("w-2 h-2 rounded-full", isBreak ? "bg-blue-400 animate-pulse" : "bg-purple-500 animate-[pulse_1.5s_infinite]")} />
-                        {isBreak ? "Refueling Circuit" : "Neural Focus Active"}
+                <div className="max-xl:min-w-0">
+                    <h2 className="font-bold tracking-tight xl:text-lg max-xl:truncate">{session?.subject}</h2>
+                    <div className="flex items-center gap-2 text-[10px] uppercase tracking-wide xl:tracking-widest text-foreground/30 font-black">
+                        <div className={cn("w-2 h-2 shrink-0 rounded-full", isBreak ? "bg-blue-400 animate-pulse" : "bg-purple-500 animate-[pulse_1.5s_infinite]")} />
+                        <span className="max-sm:hidden">{isBreak ? "Refueling Circuit" : "Neural Focus Active"}</span>
+                        <span className="sm:hidden">{isBreak ? "Break" : "Focus"}</span>
                         {totalRounds > 1 && (
-                          <span className="ml-2 px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400">
+                          <span className="xl:ml-2 px-2 py-0.5 whitespace-nowrap rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400">
                             Round {currentRound}/{totalRounds}
                           </span>
                         )}
@@ -821,7 +825,7 @@ export default function StudySessionPage() {
                 {!lockEngaged && <Button 
                     variant="ghost" 
                     size="sm"
-                    className="ml-4 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border border-cyan-500/20 rounded-xl px-4 gap-2 h-9"
+                    className="ml-4 max-md:hidden bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border border-cyan-500/20 rounded-xl px-4 gap-2 h-9"
                     onClick={() => window.open('/gamification-levels', '_blank')}
                 >
                     <Map className="w-4 h-4" />
@@ -830,7 +834,7 @@ export default function StudySessionPage() {
             </div>
 
             {/* Dual Timer Display */}
-            <div className="absolute left-1/2 -translate-x-1/2 flex flex-col items-center gap-1">
+            <div className="max-xl:order-3 max-xl:w-full xl:absolute xl:left-1/2 xl:-translate-x-1/2 flex flex-col items-center gap-1">
                 <div className="flex items-center gap-6">
                     {/* Phase Timer (Focus/Break) */}
                     <div className="flex flex-col items-center">
@@ -860,27 +864,31 @@ export default function StudySessionPage() {
                     </Button>}
                 </div>
                 {isActive && !isBreak && (
-                    <div className="flex items-center gap-1.5 text-[9px] font-black uppercase tracking-[0.2em] text-emerald-400 animate-pulse">
+                    <div className="max-xl:hidden flex items-center gap-1.5 text-[9px] font-black uppercase tracking-[0.2em] text-emerald-400 animate-pulse">
                         <Zap className="w-2.5 h-2.5 fill-emerald-400" /> Neural Lock Engaged
                     </div>
                 )}
             </div>
 
-            <div className="flex items-center gap-3">
-                <div className="flex bg-white/5 p-1 rounded-2xl border border-border/50 mr-4">
+            <div className="max-xl:contents xl:flex items-center gap-3">
+                <div className="max-xl:order-4 max-xl:w-full flex bg-white/5 p-1 rounded-2xl border border-border/50 xl:mr-4">
                     {[
-                        { id: 'content', icon: BookOpen },
-                        { id: 'mindmap', icon: Brain },
-                        { id: 'flashcards', icon: Layout },
-                        { id: 'quiz', icon: CheckCircle },
-                        { id: 'feynman', icon: Lightbulb },
-                        { id: 'notes', icon: MessageSquare }
+                        { id: 'content', icon: BookOpen, label: 'Material' },
+                        { id: 'mindmap', icon: Brain, label: 'Mind map' },
+                        { id: 'flashcards', icon: Layout, label: 'Flash cards' },
+                        { id: 'quiz', icon: CheckCircle, label: 'Quiz' },
+                        { id: 'feynman', icon: Lightbulb, label: 'Explain it' },
+                        { id: 'notes', icon: MessageSquare, label: 'Notes' },
+                        // ZED sits beside the material on a wide screen, and has its own tab on a small one
+                        { id: 'zed', icon: Sparkles, label: 'ZED Focus Assist' }
                     ].map(tab => (
                         <button
                             key={tab.id}
-                            onClick={() => setActiveTool(tab.id as any)}
+                            onClick={() => { setActiveTool(tab.id as any); window.scrollTo(0, 0); }}
+                            aria-label={tab.label}
                             className={cn(
-                                "p-2 rounded-xl transition-all",
+                                "p-2 max-xl:py-3 max-xl:flex-1 max-xl:grid max-xl:place-items-center rounded-xl transition-all",
+                                tab.id === "zed" && "xl:hidden",
                                 activeTool === tab.id ? "bg-purple-600 text-white shadow-lg" : "text-foreground/30 hover:text-foreground/60"
                             )}
                         >
@@ -890,7 +898,7 @@ export default function StudySessionPage() {
                 </div>
                 <Button 
                     variant="outline" 
-                    className="border-border/50 bg-white/5 hover:bg-white/10 rounded-xl px-6 text-xs font-bold"
+                    className="border-border/50 bg-white/5 hover:bg-white/10 rounded-xl px-4 xl:px-6 text-xs font-bold"
                     onClick={lockRunning && !examReady ? openExit : initiateQuiz}
                 >
                     {examReady ? "Take the exam" : "End Session"}
@@ -956,7 +964,7 @@ export default function StudySessionPage() {
             <motion.div 
                 initial={{ y: -20, opacity: 0 }}
                 animate={{ y: 0, opacity: 1 }}
-                className="fixed top-24 left-1/2 -translate-x-1/2 z-[100] w-max max-w-[95vw] px-4 py-2 bg-purple-600/90 backdrop-blur-md rounded-3xl border border-purple-500/50 shadow-[0_0_20px_rgba(168,85,247,0.4)] flex flex-wrap items-center justify-center gap-3"
+                className="fixed bottom-3 xl:bottom-auto xl:top-24 left-1/2 -translate-x-1/2 z-[100] w-max max-w-[95vw] px-4 py-2 bg-purple-600/90 backdrop-blur-md rounded-3xl border border-purple-500/50 shadow-[0_0_20px_rgba(168,85,247,0.4)] flex flex-wrap items-center justify-center gap-x-3 gap-y-2"
             >
                 <div className="flex items-center gap-2">
                     <div className="w-2 h-2 rounded-full bg-white animate-pulse" />
@@ -968,13 +976,13 @@ export default function StudySessionPage() {
                 </div>
                 <button 
                     onClick={() => setIsExceptionAsking(true)}
-                    className="ml-2 text-[9px] font-black text-white bg-white/10 hover:bg-white/20 px-2 py-1 rounded-lg transition-colors border border-border"
+                    className="xl:ml-2 text-[9px] font-black text-white bg-white/10 hover:bg-white/20 px-2 py-1 max-xl:px-3 max-xl:py-2.5 rounded-lg transition-colors border border-border"
                 >
                     REQUEST ACCESS
                 </button>
                 <button 
                     onClick={openExit}
-                    className="text-[9px] font-black text-white bg-white/10 hover:bg-white/20 px-2 py-1 rounded-lg transition-colors border border-border"
+                    className="text-[9px] font-black text-white bg-white/10 hover:bg-white/20 px-2 py-1 max-xl:px-3 max-xl:py-2.5 rounded-lg transition-colors border border-border"
                 >
                     EMERGENCY EXIT
                 </button>
@@ -983,17 +991,17 @@ export default function StudySessionPage() {
 
         {/* Temporary Access Overlay */}
         {exceptionTimeLeft > 0 && (
-            <div className="fixed top-24 left-1/2 -translate-x-1/2 z-[100] px-6 py-3 bg-amber-500 rounded-full shadow-xl flex items-center gap-4">
+            <div className="fixed bottom-3 xl:bottom-auto xl:top-24 left-1/2 -translate-x-1/2 z-[100] max-xl:w-max max-w-[95vw] px-6 py-3 bg-amber-500 rounded-full shadow-xl flex items-center gap-4">
                 <Clock className="w-4 h-4 text-white animate-spin-slow" />
                 <span className="text-sm font-black text-white italic tracking-tight">TEMPORARY ACCESS GRANTED: {formatTime(exceptionTimeLeft)}</span>
             </div>
         )}
 
-        <main className="flex-1 flex overflow-hidden">
+        <main className={cn("flex-1 flex flex-col xl:flex-row overflow-hidden", (lockEngaged || exceptionTimeLeft > 0) && "max-xl:pb-28")}>
             {/* Left: Content Area */}
-            <div className="flex-1 overflow-y-auto p-12 scrollbar-hide">
+            <div className={cn("flex-1 overflow-y-auto px-4 py-8 sm:p-8 xl:p-12 scrollbar-hide", activeTool === "zed" && "max-xl:hidden")}>
                 <AnimatePresence mode="wait">
-                    {activeTool === 'content' && (
+                    {(activeTool === 'content' || activeTool === 'zed') && (
                         <motion.div 
                             key="content"
                             initial={{ opacity: 0, scale: 0.98 }}
@@ -1002,7 +1010,7 @@ export default function StudySessionPage() {
                             className="max-w-4xl mx-auto space-y-8"
                         >
                             <div className="space-y-4">
-                                <h1 className="text-4xl font-black tracking-tight">{session?.subject}</h1>
+                                <h1 className="text-3xl xl:text-4xl font-black tracking-tight wrap-anywhere">{session?.subject}</h1>
                                 <div className="flex items-center gap-4 text-sm text-foreground/40 pb-8 border-b border-border/50">
                                     <span className="bg-purple-500/10 text-purple-400 px-3 py-1 rounded-full font-bold">12 Topics</span>
                                     <span>2.4k Words Analyzed</span>
@@ -1016,15 +1024,15 @@ export default function StudySessionPage() {
                                         Fundamentals
                                     </h2>
                                     {session?.material?.content ? (
-                                        <p className="text-lg leading-relaxed text-foreground/70 font-medium whitespace-pre-wrap">
+                                        <p className="text-base xl:text-lg leading-relaxed text-foreground/70 font-medium whitespace-pre-wrap wrap-anywhere">
                                             {session.material.content}
                                         </p>
                                     ) : topicExpandedContent ? (
-                                        <p className="text-lg leading-relaxed text-foreground/70 font-medium whitespace-pre-wrap">
+                                        <p className="text-base xl:text-lg leading-relaxed text-foreground/70 font-medium whitespace-pre-wrap wrap-anywhere">
                                             {topicExpandedContent}
                                         </p>
                                     ) : (
-                                        <div className="bg-white/5 border border-border/50 rounded-2xl p-8 text-center space-y-6 mt-4">
+                                        <div className="bg-white/5 border border-border/50 rounded-2xl px-4 py-8 sm:p-8 text-center space-y-6 mt-4">
                                             <div className="w-16 h-16 bg-purple-500/10 text-purple-400 rounded-2xl flex items-center justify-center mx-auto">
                                                 <Brain className="w-8 h-8" />
                                             </div>
@@ -1064,14 +1072,14 @@ export default function StudySessionPage() {
                             exit={{ opacity: 0, scale: 0.95 }}
                             className="h-full flex flex-col items-center justify-center relative"
                         >
-                            <div className="text-center mb-12">
-                                <h2 className="text-3xl font-black mb-2 flex items-center justify-center gap-3">
+                            <div className="text-center mb-6 xl:mb-12">
+                                <h2 className="text-2xl xl:text-3xl font-black mb-2 flex items-center justify-center gap-3">
                                     <Brain className="w-8 h-8 text-purple-400" /> Neural Concept Map
                                 </h2>
                                 <p className="text-foreground/40 font-medium">Visualizing relationships in: {session?.subject}</p>
                             </div>
                             
-                            <div className="relative w-full max-w-3xl aspect-[16/9] bg-card/20 backdrop-blur-md border border-border rounded-[3rem] p-8 flex items-center justify-center overflow-hidden">
+                            <div className="relative w-full max-w-3xl md:aspect-[16/9] max-md:min-h-60 bg-card/20 backdrop-blur-md border border-border rounded-[2rem] md:rounded-[3rem] p-4 md:p-8 flex max-md:flex-col max-md:gap-3 items-center justify-center overflow-hidden">
                                 {isGeneratingMindmap ? (
                                     <div className="flex flex-col items-center justify-center text-center">
                                        <Loader2 className="w-12 h-12 animate-spin text-purple-500 mb-4" />
@@ -1079,13 +1087,13 @@ export default function StudySessionPage() {
                                     </div>
                                 ) : (
                                   <>
-                                    <svg className="absolute inset-0 w-full h-full pointer-events-none opacity-20">
+                                    <svg className="max-md:hidden absolute inset-0 w-full h-full pointer-events-none opacity-20">
                                         {mindmapNodes.map((_, i) => (
                                            <path key={i} d={`M 50% 50% L ${i % 2 === 0 ? '20%' : '80%'} ${i < 2 ? '20%' : '80%'}`} stroke="currentColor" strokeWidth="2" fill="none" />
                                         ))}
                                     </svg>
                                     
-                                    <div className="absolute z-10 p-6 bg-purple-600 rounded-3xl text-white font-black text-xl shadow-[0_0_30px_rgba(168,85,247,0.4)] text-center max-w-[200px] border border-white/20">
+                                    <div className="md:absolute z-10 p-4 md:p-6 bg-purple-600 rounded-3xl text-white font-black text-lg md:text-xl shadow-[0_0_30px_rgba(168,85,247,0.4)] text-center md:max-w-[200px] border border-white/20">
                                         {session?.subject || "Core Topic"}
                                     </div>
                                     
@@ -1101,10 +1109,10 @@ export default function StudySessionPage() {
                                               left: i % 2 === 0 ? '15%' : 'auto', 
                                               right: i % 2 !== 0 ? '15%' : 'auto'
                                             }}
-                                            className="absolute p-4 bg-white/5 hover:bg-white/10 border border-border hover:border-purple-400/50 rounded-2xl text-sm transition-all shadow-xl group max-w-[180px] text-center"
+                                            className="md:absolute max-md:w-full p-4 bg-white/5 hover:bg-white/10 border border-border hover:border-purple-400/50 rounded-2xl text-sm transition-all shadow-xl group md:max-w-[180px] text-center"
                                         >
                                             <div className="font-bold mb-1 text-purple-400">{node.title}</div>
-                                            <div className="text-[10px] text-foreground/50 leading-relaxed font-medium line-clamp-3">{node.description}</div>
+                                            <div className="text-xs md:text-[10px] text-foreground/50 leading-relaxed font-medium md:line-clamp-3">{node.description}</div>
                                         </motion.div>
                                     ))}
                                   </>
@@ -1120,25 +1128,35 @@ export default function StudySessionPage() {
                             animate={{ opacity: 1, y: 0 }}
                             className="h-full flex flex-col items-center justify-center gap-8"
                         >
-                            <div className="w-full max-w-lg aspect-[4/3] relative perspective-1000 group cursor-pointer">
+                            <div
+                                onClick={() => setTurnedFlashcardIdx(turnedFlashcardIdx === currentFlashcardIdx ? null : currentFlashcardIdx)}
+                                className="w-full max-w-lg aspect-square sm:aspect-[4/3] relative perspective-1000 group cursor-pointer"
+                            >
                                {isGeneratingFlashcards ? (
                                     <div className="w-full h-full p-12 bg-card/40 backdrop-blur-xl border border-border rounded-[3rem] shadow-2xl flex flex-col items-center justify-center text-center">
                                        <Loader2 className="w-12 h-12 animate-spin text-purple-500 mb-4" />
                                        <span className="text-purple-400 font-bold animate-pulse">Forging memory links...</span>
                                     </div>
                                ) : flashcardsItems.length > 0 ? (
-                                <div className="w-full h-full p-12 bg-card/40 backdrop-blur-xl border border-border rounded-[3rem] shadow-2xl flex flex-col items-center justify-center text-center transition-all duration-700 group-hover:[transform:rotateY(180deg)] [transform-style:preserve-3d]">
+                                <div className={cn(
+                                    // No backdrop blur here: it flattens the card, and the back never shows
+                                    "w-full h-full p-12 bg-card/40 border border-border rounded-[3rem] shadow-2xl flex flex-col items-center justify-center text-center transition-all duration-700 group-hover:[transform:rotateY(180deg)] [transform-style:preserve-3d]",
+                                    turnedFlashcardIdx === currentFlashcardIdx && "[@media(hover:none)]:[transform:rotateY(180deg)]"
+                                )}>
                                     {/* Front */}
-                                    <div className="absolute inset-0 flex flex-col items-center justify-center p-12 [backface-visibility:hidden]">
+                                    <div className="absolute inset-0 flex flex-col items-center justify-center p-6 sm:p-12 [backface-visibility:hidden]">
                                         <div className="w-12 h-12 rounded-full bg-purple-500/10 flex items-center justify-center text-purple-400 mb-6">
                                             <Sparkles className="w-5 h-5" />
                                         </div>
-                                        <h3 className="text-2xl font-bold leading-tight">{flashcardsItems[currentFlashcardIdx]?.front || "Question"}</h3>
-                                        <p className="mt-8 text-xs font-bold uppercase tracking-widest text-foreground/20">Hover to Reveal</p>
+                                        <h3 className="text-xl sm:text-2xl font-bold leading-tight">{flashcardsItems[currentFlashcardIdx]?.front || "Question"}</h3>
+                                        <p className="mt-8 text-xs font-bold uppercase tracking-widest text-foreground/20">
+                                            <span className="[@media(hover:none)]:hidden">Hover to Reveal</span>
+                                            <span className="hidden [@media(hover:none)]:inline">Tap to Reveal</span>
+                                        </p>
                                     </div>
                                     {/* Back */}
-                                    <div className="absolute inset-0 flex flex-col items-center justify-center p-12 [backface-visibility:hidden] [transform:rotateY(180deg)] bg-purple-600/5 rounded-[3rem]">
-                                        <p className="text-xl font-medium leading-relaxed text-purple-400">
+                                    <div className="absolute inset-0 flex flex-col items-center justify-center p-6 sm:p-12 [backface-visibility:hidden] [transform:rotateY(180deg)] bg-purple-600/5 rounded-[3rem]">
+                                        <p className="text-lg sm:text-xl font-medium leading-relaxed text-purple-400">
                                             {flashcardsItems[currentFlashcardIdx]?.back || "Answer"}
                                         </p>
                                     </div>
@@ -1183,11 +1201,11 @@ export default function StudySessionPage() {
                                 <div className="w-16 h-16 bg-gradient-to-br from-amber-400 to-orange-500 rounded-2xl mx-auto flex items-center justify-center text-white shadow-xl shadow-amber-500/20">
                                     <Lightbulb className="w-8 h-8" />
                                 </div>
-                                <h1 className="text-4xl font-black">Explain to a Child</h1>
+                                <h1 className="text-3xl xl:text-4xl font-black">Explain to a Child</h1>
                                 <p className="text-foreground/40 text-lg">Type a simple explanation of what you just learned. ZED AI will grade your clarity.</p>
                             </div>
                             <textarea 
-                                className="w-full h-64 bg-white/5 border border-border rounded-[2rem] p-8 text-lg focus:outline-none focus:border-purple-500/50 transition-all placeholder:text-foreground/10"
+                                className="w-full h-64 bg-white/5 border border-border rounded-[2rem] p-5 sm:p-8 text-lg focus:outline-none focus:border-purple-500/50 transition-all placeholder:text-foreground/10"
                                 placeholder="Once upon a time, there was this concept called..."
                             />
                             <Button className="h-16 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-lg shadow-xl shadow-amber-500/10">Analyze Clarity</Button>
@@ -1204,7 +1222,7 @@ export default function StudySessionPage() {
                                 <Button variant="ghost" className="text-foreground/30 hover:text-foreground">Save as PDF</Button>
                             </div>
                             <textarea 
-                                className="w-full h-[600px] bg-transparent border-none text-xl leading-relaxed focus:outline-none resize-none scrollbar-hide"
+                                className="w-full h-[50dvh] xl:h-[600px] bg-transparent border-none text-lg xl:text-xl leading-relaxed focus:outline-none resize-none scrollbar-hide"
                                 placeholder="Begin typing your mental uplink..."
                             />
                         </motion.div>
@@ -1223,10 +1241,10 @@ export default function StudySessionPage() {
                             </div>
 
                             <div className="bg-card/40 backdrop-blur-xl border border-border rounded-[2rem] overflow-hidden shadow-2xl">
-                                <div className="p-10 border-b border-border/50 bg-white/5">
+                                <div className="p-5 sm:p-10 border-b border-border/50 bg-white/5">
                                     <h3 className="text-xl font-bold leading-tight">Which of the following best describes the 'Spaced Repetition' technique?</h3>
                                 </div>
-                                <div className="p-8 space-y-3">
+                                <div className="p-4 sm:p-8 space-y-3">
                                     {[
                                         "Studying for 10 hours straight before an exam.",
                                         "Reviewing content at increasing intervals over time.",
@@ -1235,10 +1253,10 @@ export default function StudySessionPage() {
                                     ].map((opt, i) => (
                                         <button 
                                             key={i}
-                                            className="w-full text-left p-5 rounded-2xl bg-white/5 border border-border/50 hover:border-purple-500/40 hover:bg-purple-500/10 transition-all font-medium text-foreground/70 group"
+                                            className="w-full text-left p-4 sm:p-5 rounded-2xl bg-white/5 border border-border/50 hover:border-purple-500/40 hover:bg-purple-500/10 transition-all font-medium text-foreground/70 group"
                                         >
                                             <div className="flex items-center gap-4">
-                                                <div className="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center text-xs font-black group-hover:bg-purple-500 group-hover:text-white">{String.fromCharCode(65 + i)}</div>
+                                                <div className="w-8 h-8 shrink-0 rounded-lg bg-white/5 flex items-center justify-center text-xs font-black group-hover:bg-purple-500 group-hover:text-white">{String.fromCharCode(65 + i)}</div>
                                                 {opt}
                                             </div>
                                         </button>
@@ -1255,15 +1273,15 @@ export default function StudySessionPage() {
             </div>
 
             {/* Right: AI Panel */}
-            <aside className="w-[400px] border-l border-border/50 bg-background/50 backdrop-blur-xl flex flex-col">
-                <div className="p-6 border-b border-border/50 flex items-center gap-3">
+            <aside className={cn("xl:w-[400px] xl:border-l border-border/50 bg-background/50 backdrop-blur-xl flex flex-col max-xl:flex-1", activeTool !== "zed" && "max-xl:hidden")}>
+                <div className="p-4 xl:p-6 border-b border-border/50 flex items-center gap-3">
                     <div className="w-8 h-8 rounded-lg bg-purple-500 flex items-center justify-center text-white">
                         <Sparkles className="w-4 h-4" />
                     </div>
                     <h3 className="font-bold text-sm">ZED Focus Assist</h3>
                 </div>
                 
-                <div className="flex-1 p-6 overflow-y-auto space-y-4">
+                <div className="flex-1 p-4 xl:p-6 overflow-y-auto space-y-4">
                     {chatMessages.map((m, i) => (
                         <div key={i} className={cn(
                             "p-4 rounded-2xl text-xs leading-relaxed",
@@ -1274,7 +1292,7 @@ export default function StudySessionPage() {
                     ))}
                 </div>
 
-                <div className="p-6 border-t border-border/50">
+                <div className="p-4 xl:p-6 border-t border-border/50">
                     <div className="relative group">
                         <input 
                             value={chatInput}
@@ -1302,10 +1320,10 @@ export default function StudySessionPage() {
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
-                    className="fixed inset-0 z-[100] bg-[#09090b] flex flex-col items-center justify-center p-6 text-center select-none"
+                    className="fixed inset-0 z-[100] bg-[#09090b] flex flex-col items-center md:justify-center p-4 md:p-6 max-md:overflow-y-auto text-center select-none"
                     style={{ backgroundImage: 'radial-gradient(circle at center, rgba(168, 85, 247, 0.1) 0%, transparent 70%)' }}
                 >
-                    <div className="absolute top-10 left-10 right-10 flex items-center justify-between text-indigo-400 font-black tracking-widest text-sm uppercase">
+                    <div className="max-md:w-full max-md:py-4 md:absolute top-10 left-10 right-10 flex max-md:flex-col items-center justify-between gap-2 text-indigo-400 font-black tracking-wide md:tracking-widest text-xs md:text-sm uppercase">
                         <span>BREAK MODE ACTIVE</span>
                         <div className="flex items-center gap-2">
                            <div className="w-3 h-3 rounded-full bg-emerald-400 animate-pulse" />
@@ -1313,7 +1331,7 @@ export default function StudySessionPage() {
                         </div>
                     </div>
 
-                    <div className="relative z-10 w-full max-w-4xl flex flex-col items-center">
+                    <div className="relative z-10 w-full max-w-4xl flex flex-col items-center max-md:my-auto">
                         {!isMinigameActive ? (
                             <>
                                 <motion.img 
@@ -1322,22 +1340,22 @@ export default function StudySessionPage() {
                                     transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
                                     src="/images/octopus/octopus_main.png" 
                                     alt="Sleeping Octopus" 
-                                    className="w-64 h-64 object-contain mb-8 filter drop-shadow-[0_0_30px_rgba(168,85,247,0.4)]"
+                                    className="w-44 h-44 md:w-64 md:h-64 object-contain mb-4 md:mb-8 filter drop-shadow-[0_0_30px_rgba(168,85,247,0.4)]"
                                     onError={(e) => {
                                         (e.target as any).src = "https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Objects/Zzz.png";
                                     }}
                                 />
 
-                                <h2 className="text-5xl font-black mb-4 tracking-tighter text-white">Neural Rest Phase</h2>
-                                <p className="text-foreground/40 text-lg mb-8 font-bold tracking-widest">
+                                <h2 className="text-3xl md:text-5xl font-black mb-4 tracking-tighter text-white">Neural Rest Phase</h2>
+                                <p className="text-foreground/40 md:text-lg mb-6 md:mb-8 font-bold tracking-wide md:tracking-widest">
                                     Your cognitive load is high. The Octopus commands you to rest.
                                 </p>
 
-                                <div className="text-[120px] leading-none font-black font-mono tracking-tighter text-transparent bg-clip-text bg-gradient-to-b from-indigo-400 to-purple-600 mb-12 drop-shadow-[0_0_50px_rgba(99,102,241,0.5)]">
+                                <div className="text-[80px] md:text-[120px] leading-none font-black font-mono tracking-tighter text-transparent bg-clip-text bg-gradient-to-b from-indigo-400 to-purple-600 mb-8 md:mb-12 drop-shadow-[0_0_50px_rgba(99,102,241,0.5)]">
                                     {formatTime(blockTimeLeft)}
                                 </div>
                                 
-                                <div className="flex gap-6 z-20">
+                                <div className="flex flex-wrap justify-center gap-3 md:gap-6 z-20">
                                     <Button 
                                         onClick={() => setIsMinigameActive(true)}
                                         className="h-16 px-8 rounded-[2rem] bg-indigo-600 hover:bg-indigo-500 text-white font-black text-lg transition-all hover:scale-105 shadow-[0_0_40px_rgba(79,70,229,0.3)]"
@@ -1356,15 +1374,15 @@ export default function StudySessionPage() {
                             </>
                         ) : (
                             <div className="w-full">
-                                <div className="flex items-center justify-between mb-12">
-                                    <div className="text-left">
-                                        <h3 className="text-3xl font-black flex items-center gap-3 text-indigo-400 uppercase tracking-tighter">
+                                <div className="flex max-md:flex-col items-center justify-between gap-4 mb-6 md:mb-12">
+                                    <div className="text-center md:text-left">
+                                        <h3 className="max-md:justify-center text-2xl md:text-3xl font-black flex items-center gap-3 text-indigo-400 uppercase tracking-tighter">
                                             <Gamepad2 className="w-8 h-8" /> 
                                             {activeBreakGame === 'memory' && "Cognitive Memory Match"}
                                             {activeBreakGame === 'clicker' && "Dopamine Octo-Clicker"}
                                             {activeBreakGame === 'rhythm' && "Neural Rhythm Sync"}
                                         </h3>
-                                        <p className="text-foreground/40 text-lg font-bold">
+                                        <p className="text-foreground/40 md:text-lg font-bold">
                                             {activeBreakGame === 'memory' && `Pairs Matched: ${matchedPairs.length / 2} / 4`}
                                             {activeBreakGame === 'clicker' && `Target Hits: ${clickerScore}`}
                                             {activeBreakGame === 'rhythm' && "Tap when rings align!"}
@@ -1377,7 +1395,7 @@ export default function StudySessionPage() {
                                         >
                                             <RotateCcw className="w-4 h-4" /> Next Game
                                         </Button>
-                                        <div className="text-6xl font-black font-mono tracking-tighter text-white/50 drop-shadow-xl">
+                                        <div className="text-4xl md:text-6xl font-black font-mono tracking-tighter text-white/50 drop-shadow-xl">
                                             {formatTime(blockTimeLeft)}
                                         </div>
                                     </div>
@@ -1385,7 +1403,7 @@ export default function StudySessionPage() {
                                 
                                 <div className="relative min-h-[400px] flex items-center justify-center">
                                     {activeBreakGame === 'memory' && (
-                                        <div className="grid grid-cols-4 gap-4 max-w-2xl mx-auto w-full">
+                                        <div className="grid grid-cols-4 gap-2 md:gap-4 max-w-2xl mx-auto w-full">
                                             {memoryCards.map((card) => (
                                                 <button
                                                     key={card.id}
@@ -1418,7 +1436,7 @@ export default function StudySessionPage() {
                                     )}
 
                                     {activeBreakGame === 'rhythm' && (
-                                        <div className="relative w-80 h-80 flex items-center justify-center">
+                                        <div className="relative w-72 h-72 md:w-80 md:h-80 flex items-center justify-center">
                                             <motion.div 
                                                 animate={{ scale: [1.5, 0.5, 1.5] }}
                                                 transition={{ duration: 1.2, repeat: Infinity, ease: "linear" }}
@@ -1445,13 +1463,13 @@ export default function StudySessionPage() {
                                     )}
 
                                     {activeBreakGame === 'dodge3d' && (
-                                      <div className="w-full max-w-2xl aspect-video bg-zinc-950 rounded-[3rem] border border-white/10 overflow-hidden relative perspective-1000">
+                                      <div className="w-full max-w-2xl aspect-square sm:aspect-video bg-zinc-950 rounded-[2rem] sm:rounded-[3rem] border border-white/10 overflow-hidden relative perspective-1000">
                                         <Dodge3DGame onScore={(s: number) => setClickerScore(prev => prev + s)} />
                                       </div>
                                     )}
                                 </div>
                                 
-                                <div className="mt-12">
+                                <div className="mt-6 md:mt-12">
                                     <Button 
                                         onClick={() => setIsMinigameActive(false)} 
                                         variant="ghost" 
@@ -1492,22 +1510,22 @@ export default function StudySessionPage() {
                     <motion.div 
                         initial={{ scale: 0.9, y: 20 }}
                         animate={{ scale: 1, y: 0 }}
-                        className="bg-card border border-border rounded-[3rem] p-12 max-w-lg w-full text-center shadow-[0_0_50px_rgba(168,85,247,0.2)]"
+                        className="bg-card border border-border rounded-[2.5rem] sm:rounded-[3rem] p-6 sm:p-12 max-w-lg w-full text-center shadow-[0_0_50px_rgba(168,85,247,0.2)]"
                     >
                         <div className="w-24 h-24 bg-gradient-to-br from-green-400 to-emerald-600 rounded-3xl mx-auto mb-8 flex items-center justify-center text-white shadow-xl shadow-green-500/20">
                             <CheckCircle className="w-12 h-12" />
                         </div>
-                        <h2 className="text-4xl font-black mb-2 tracking-tight uppercase">Session Locked</h2>
+                        <h2 className="text-3xl sm:text-4xl font-black mb-2 tracking-tight uppercase">Session Locked</h2>
                         <p className="text-foreground/40 mb-10 font-medium">Neural pathways reinforced successfully.</p>
                         
                         <div className="grid grid-cols-2 gap-4 mb-8">
-                            <div className="p-6 bg-white/5 rounded-2xl border border-border/50">
+                            <div className="p-4 sm:p-6 bg-white/5 rounded-2xl border border-border/50">
                                 <div className="text-3xl font-black text-purple-400">
                                     +{Math.max(0, (Math.round(totalSessionTime / 60) * 10) - (distractions * 15))}
                                 </div>
                                 <div className="text-[10px] uppercase tracking-widest font-black text-foreground/20">XP Gained</div>
                             </div>
-                            <div className="p-6 bg-white/5 rounded-2xl border border-border/50">
+                            <div className="p-4 sm:p-6 bg-white/5 rounded-2xl border border-border/50">
                                 <div className={cn("text-3xl font-black", distractions > 0 ? "text-red-400" : "text-emerald-400")}>
                                     {distractions}
                                 </div>
@@ -1578,7 +1596,7 @@ export default function StudySessionPage() {
                                 initial={{ opacity: 0, y: 10 }}
                                 animate={{ opacity: 1, y: 0 }}
                                 transition={{ delay: 1.2 }}
-                                className="text-purple-400 font-black tracking-[0.5em] uppercase text-xs"
+                                className="text-purple-400 font-black tracking-[0.25em] sm:tracking-[0.5em] uppercase text-xs"
                              >
                                 Neural Link Synchronized
                             </motion.p>
@@ -1586,7 +1604,7 @@ export default function StudySessionPage() {
                                 initial={{ opacity: 0 }}
                                 animate={{ opacity: 1 }}
                                 transition={{ delay: 1.8 }}
-                                className="text-5xl font-black tracking-tighter max-w-lg leading-[0.9]"
+                                className="text-4xl sm:text-5xl px-4 font-black tracking-tighter max-w-lg leading-[0.9]"
                             >
                                 Focus Kicks In... <br/>
                                 <span className="text-indigo-400">the Moment You're</span> <br/>
@@ -1625,7 +1643,7 @@ export default function StudySessionPage() {
                     <motion.div 
                         initial={{ scale: 0.9, y: 20 }}
                         animate={{ scale: 1, y: 0 }}
-                        className="bg-card border border-border rounded-[2.5rem] p-10 max-w-md w-full shadow-2xl space-y-8"
+                        className="bg-card border border-border rounded-[2.5rem] p-6 sm:p-10 max-w-md w-full shadow-2xl space-y-8"
                     >
                         <div className="flex items-center justify-between">
                             <div className="flex items-center gap-3">
@@ -1672,8 +1690,34 @@ export default function StudySessionPage() {
 // MINIGAMES: SNAKE (2D) & DODGE (3D)
 // ═══════════════════════════════════════════
 
+/** Arrow buttons for screens without a keyboard. */
+function TouchArrows({ keys, onPress }: { keys: ArrowKey[]; onPress: (key: ArrowKey) => void }) {
+  const icons = { ArrowLeft: ChevronLeft, ArrowUp: ChevronUp, ArrowDown: ChevronDown, ArrowRight: ChevronRight };
+  return (
+    <div dir="ltr" className="hidden [@media(hover:none)]:flex justify-center gap-3">
+      {keys.map((key) => {
+        const Icon = icons[key];
+        return (
+          <button
+            key={key}
+            type="button"
+            aria-label={key.replace("Arrow", "")}
+            onPointerDown={() => onPress(key)}
+            className="w-14 h-14 rounded-2xl bg-white/10 active:bg-purple-600 border border-white/10 grid place-items-center text-white touch-manipulation"
+          >
+            <Icon className="w-7 h-7" />
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+type ArrowKey = "ArrowLeft" | "ArrowUp" | "ArrowDown" | "ArrowRight";
+
 function SnakeGame({ onScore }: { onScore: (s: number) => void }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const steer = useRef<(key: string) => void>(() => {});
   const [gameOver, setGameOver] = useState(false);
   const [score, setScore] = useState(0);
 
@@ -1692,12 +1736,13 @@ function SnakeGame({ onScore }: { onScore: (s: number) => void }) {
     let nextDx = 1;
     let nextDy = 0;
 
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'ArrowUp' && dy === 0) { nextDx = 0; nextDy = -1; }
-      if (e.key === 'ArrowDown' && dy === 0) { nextDx = 0; nextDy = 1; }
-      if (e.key === 'ArrowLeft' && dx === 0) { nextDx = -1; nextDy = 0; }
-      if (e.key === 'ArrowRight' && dx === 0) { nextDx = 1; nextDy = 0; }
+    steer.current = (key) => {
+      if (key === 'ArrowUp' && dy === 0) { nextDx = 0; nextDy = -1; }
+      if (key === 'ArrowDown' && dy === 0) { nextDx = 0; nextDy = 1; }
+      if (key === 'ArrowLeft' && dx === 0) { nextDx = -1; nextDy = 0; }
+      if (key === 'ArrowRight' && dx === 0) { nextDx = 1; nextDy = 0; }
     };
+    const handleKeyDown = (e: KeyboardEvent) => steer.current(e.key);
     window.addEventListener('keydown', handleKeyDown);
 
     const gameLoop = setInterval(() => {
@@ -1755,7 +1800,8 @@ function SnakeGame({ onScore }: { onScore: (s: number) => void }) {
 
   return (
     <div className="flex flex-col items-center gap-4">
-      <canvas ref={canvasRef} width={400} height={400} className="rounded-xl" />
+      <canvas ref={canvasRef} width={400} height={400} className="rounded-xl max-w-full h-auto" />
+      <TouchArrows keys={["ArrowLeft", "ArrowUp", "ArrowDown", "ArrowRight"]} onPress={(key) => steer.current(key)} />
       {gameOver && (
         <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/80 rounded-3xl">
           <h2 className="text-3xl font-black text-red-500 mb-4">CRASHED</h2>
@@ -1796,11 +1842,13 @@ function Dodge3DGame({ onScore }: { onScore: (s: number) => void }) {
     return () => clearInterval(interval);
   }, [playerPos, gameOver, score]);
 
+  const steer = (key: string) => {
+    if (key === 'ArrowLeft') setPlayerPos(p => Math.max(-1, p - 1));
+    if (key === 'ArrowRight') setPlayerPos(p => Math.min(1, p + 1));
+  };
+
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'ArrowLeft') setPlayerPos(p => Math.max(-1, p - 1));
-      if (e.key === 'ArrowRight') setPlayerPos(p => Math.min(1, p + 1));
-    };
+    const handleKeyDown = (e: KeyboardEvent) => steer(e.key);
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
@@ -1827,27 +1875,31 @@ function Dodge3DGame({ onScore }: { onScore: (s: number) => void }) {
 
       {/* Player Ship */}
       <motion.div
-        animate={{ x: playerPos * 120 }}
-        className="absolute bottom-12 w-16 h-16 bg-purple-500 rounded-2xl shadow-[0_0_40px_rgba(168,85,247,0.6)] flex items-center justify-center z-50 border-2 border-white/20"
+        animate={{ x: `${playerPos * 180}%` }}
+        className="absolute bottom-24 sm:bottom-12 w-12 h-12 sm:w-16 sm:h-16 bg-purple-500 rounded-2xl shadow-[0_0_40px_rgba(168,85,247,0.6)] flex items-center justify-center z-50 border-2 border-white/20"
       >
         <div className="w-8 h-8 bg-white/20 rounded-full animate-pulse" />
       </motion.div>
 
       {/* HUD */}
-      <div className="absolute top-8 left-8 text-2xl font-black text-white/50 tracking-tighter">
+      <div className="absolute top-5 left-5 sm:top-8 sm:left-8 text-lg sm:text-2xl font-black text-white/50 tracking-tighter">
         NEURAL SPEED: {score}m
+      </div>
+
+      <div className="absolute bottom-4 z-[60]">
+        <TouchArrows keys={["ArrowLeft", "ArrowRight"]} onPress={steer} />
       </div>
 
       {gameOver && (
         <div className="absolute inset-0 z-[100] flex flex-col items-center justify-center bg-black/90 backdrop-blur-sm">
-          <h2 className="text-6xl font-black text-red-500 mb-8 italic tracking-tighter">CONNECTION LOST</h2>
+          <h2 className="text-3xl sm:text-6xl font-black text-red-500 mb-8 italic tracking-tighter">CONNECTION LOST</h2>
           <Button 
             onClick={() => {
               setGameOver(false);
               setObstacles([]);
               setScore(0);
             }} 
-            className="h-16 px-12 rounded-2xl bg-purple-600 hover:bg-purple-700 text-white font-black text-xl"
+            className="h-14 sm:h-16 px-6 sm:px-12 rounded-2xl bg-purple-600 hover:bg-purple-700 text-white font-black sm:text-xl"
           >
             RE-ESTABLISH LINK
           </Button>

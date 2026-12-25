@@ -1,5 +1,6 @@
+import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Lock, Bell, User, Plus } from 'lucide-react';
+import { Bell, Menu, Plus, User, X } from 'lucide-react';
 import { useLocation } from 'wouter';
 import { useAuth } from '@/_core/hooks/useAuth';
 import { getLoginUrl, APP_LOGO } from '@/const';
@@ -18,6 +19,26 @@ export default function Navbar() {
     enabled: isAuthenticated,
     refetchInterval: 30000 // Refetch every 30s
   });
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const go = (path: string) => {
+    setIsMenuOpen(false);
+    setLocation(path);
+  };
+  const enter = () => (isAuthenticated ? go('/dashboard') : (window.location.href = getLoginUrl()));
+
+  const links = [
+    { label: t('nav.learning'), path: '/start-learning' },
+    { label: t('nav.schedule'), path: '/schedule' },
+    { label: t('nav.leaderboard'), path: '/leaderboard' },
+    { label: t('nav.aicoach'), path: '/ai-coach' },
+    { label: t('nav.challenges'), path: '/challenges' },
+    { label: t('nav.analytics'), path: '/analytics' },
+    { label: t('nav.community'), path: '/community' },
+  ];
+  const phoneLinks = isAuthenticated
+    ? [...links, { label: t('nav.newpost'), path: '/add-post' }, { label: t('nav.profile'), path: '/profile' }]
+    : links;
+
   return (
     <motion.nav
       initial={{ y: -100 }}
@@ -28,10 +49,10 @@ export default function Navbar() {
         boxShadow: '0 4px 16px rgba(99, 102, 241, 0.08)',
       }}
     >
-      <div className="container flex items-center justify-between py-4">
+      <div className="container flex items-center justify-between py-3 sm:py-4">
         {/* Logo */}
         <motion.div
-          className="flex items-center gap-2 cursor-pointer"
+          className="flex shrink-0 items-center gap-2 cursor-pointer"
           whileHover={{ scale: 1.05 }}
           onClick={() => setLocation('/')}
         >
@@ -53,19 +74,11 @@ export default function Navbar() {
         </motion.div>
 
         {/* Navigation Links */}
-        <div className="hidden md:flex items-center gap-8">
-          {[
-            { label: t('nav.learning'), action: () => setLocation('/start-learning') },
-            { label: t('nav.schedule'), action: () => setLocation('/schedule') },
-            { label: t('nav.leaderboard'), action: () => setLocation('/leaderboard') },
-            { label: t('nav.aicoach'), action: () => setLocation('/ai-coach') },
-            { label: t('nav.challenges'), action: () => setLocation('/challenges') },
-            { label: t('nav.analytics'), action: () => setLocation('/analytics') },
-            { label: t('nav.community'), action: () => setLocation('/community') },
-          ].map((item) => (
+        <div className="hidden xl:flex items-center gap-8">
+          {links.map((item) => (
             <motion.button
               key={item.label}
-              onClick={item.action}
+              onClick={() => go(item.path)}
               className="text-[#64748B] dark:text-gray-300 hover:text-[#1E293B] dark:hover:text-foreground transition-colors relative group font-medium"
               whileHover={{ color: '#0F172A' }}
             >
@@ -81,7 +94,7 @@ export default function Navbar() {
         </div>
 
         {/* Right Side Icons & CTA */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-1 sm:gap-3">
           <motion.button
             whileHover={{ scale: 1.1 }}
             whileTap={{ scale: 0.9 }}
@@ -100,15 +113,15 @@ export default function Navbar() {
             <>
               <motion.button
                 whileHover={{ scale: 1.1 }}
-                onClick={() => setLocation('/add-post')}
-                className="p-2 hover:bg-[#F1F3FF] dark:hover:bg-card rounded-lg transition-colors text-[#64748B] dark:text-gray-400 hover:text-[#6366F1] dark:hover:text-purple-400"
+                onClick={() => go('/add-post')}
+                className="max-sm:hidden p-2 hover:bg-[#F1F3FF] dark:hover:bg-card rounded-lg transition-colors text-[#64748B] dark:text-gray-400 hover:text-[#6366F1] dark:hover:text-purple-400"
                 title="Create Post"
               >
                 <Plus className="w-5 h-5" />
               </motion.button>
               <motion.button
                 whileHover={{ scale: 1.1 }}
-                onClick={() => setLocation('/notifications')}
+                onClick={() => go('/notifications')}
                 className="p-2 hover:bg-[#F1F3FF] dark:hover:bg-card rounded-lg transition-colors text-[#64748B] dark:text-gray-400 hover:text-[#6366F1] dark:hover:text-purple-400 relative"
                 title="Notifications"
               >
@@ -124,23 +137,53 @@ export default function Navbar() {
               </motion.button>
               <motion.button
                 whileHover={{ scale: 1.1 }}
-                onClick={() => setLocation('/profile')}
-                className="p-2 hover:bg-[#F1F3FF] dark:hover:bg-card rounded-lg transition-colors text-[#64748B] dark:text-gray-400 hover:text-[#6366F1] dark:hover:text-purple-400"
+                onClick={() => go('/profile')}
+                className="max-sm:hidden p-2 hover:bg-[#F1F3FF] dark:hover:bg-card rounded-lg transition-colors text-[#64748B] dark:text-gray-400 hover:text-[#6366F1] dark:hover:text-purple-400"
                 title="Profile"
               >
                 <User className="w-5 h-5" />
               </motion.button>
             </>
           )}
-          <GlowButton
-            variant="indigo"
-            size="md"
-            onClick={() => isAuthenticated ? setLocation('/dashboard') : window.location.href = getLoginUrl()}
-          >
+          <GlowButton variant="indigo" size="md" className="max-sm:hidden whitespace-nowrap" onClick={enter}>
             {isAuthenticated ? t('nav.dashboard') : t('nav.getstarted')}
           </GlowButton>
+          <button
+            type="button"
+            onClick={() => setIsMenuOpen(!isMenuOpen)}
+            aria-expanded={isMenuOpen}
+            aria-controls="nav-menu"
+            aria-label={t(isMenuOpen ? 'nav.closemenu' : 'nav.openmenu')}
+            className="xl:hidden grid place-items-center w-11 h-11 rounded-lg text-[#334155] dark:text-gray-200"
+          >
+            {isMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+          </button>
         </div>
       </div>
+
+      {/* Every page, for screens without room for the links */}
+      {isMenuOpen && (
+        <div
+          id="nav-menu"
+          className="xl:hidden absolute top-full inset-x-0 max-h-[calc(100dvh-4.5rem)] overflow-y-auto bg-white dark:bg-background border-b border-[#E5E7EB] dark:border-purple-500/20 shadow-2xl"
+        >
+          <div className="container grid grid-cols-2 gap-2 py-4">
+            {phoneLinks.map((item) => (
+              <button
+                key={item.path}
+                type="button"
+                onClick={() => go(item.path)}
+                className="min-h-12 px-4 rounded-xl text-start font-semibold text-[#334155] dark:text-gray-200 bg-[#F1F3FF] dark:bg-white/5"
+              >
+                {item.label}
+              </button>
+            ))}
+            <GlowButton variant="indigo" size="md" className="col-span-2 sm:hidden" onClick={enter}>
+              {isAuthenticated ? t('nav.dashboard') : t('nav.getstarted')}
+            </GlowButton>
+          </div>
+        </div>
+      )}
     </motion.nav>
   );
 }
