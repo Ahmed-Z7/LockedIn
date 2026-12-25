@@ -1,0 +1,16 @@
+import { launch, watch } from './lib.mjs';
+const b=await launch(); const [w,h]=[+process.argv[2]||1366,+process.argv[3]||768]; const t=process.argv[4]||'f';
+const c=await b.newContext({viewport:{width:w,height:h}}); const p=await c.newPage(); watch(p,'flow'); let n=0;
+const shot=()=>p.screenshot({path:`/tmp/li/${t}-${String(n++).padStart(2,'0')}.jpg`,type:'jpeg',quality:75});
+await p.goto('http://localhost:"+(process.env.U||'4173/')+"#account'); const f=p.frameLocator('iframe');
+await f.locator('input').first().waitFor(); await p.waitForTimeout(1200); await shot();
+const inputs=f.locator('input'); console.log('inputs',await inputs.count());
+await f.locator('input').nth(0).fill('Mariam'); await f.locator('input[type=email]').fill('a@b.co'); for(const i of await f.locator('input[type=password]').all()) await i.fill('secret12');
+await f.locator('button[type=submit]').click(); await p.waitForTimeout(900); await shot();
+await f.locator('input[maxlength="6"]').fill('123456'); await f.locator('button[type=submit]').click(); await p.waitForTimeout(2000); await shot();
+await p.waitForSelector('.li-welcome[open]',{timeout:9000}); await p.waitForTimeout(500); await shot();
+await p.click('.li-welcome .li-button'); await f.getByText('Pomodoro Technique').waitFor(); await p.waitForTimeout(800); await shot();
+await f.getByText('Pomodoro Technique').click(); await p.waitForTimeout(3000); await shot(); await p.waitForTimeout(8500); await shot();
+console.log('fullscreen',await p.evaluate(()=>!!document.fullscreenElement));
+await p.keyboard.press('Escape'); await p.evaluate(()=>document.exitFullscreen?.().catch(()=>{})); await p.waitForTimeout(1500); await shot();
+await b.close();

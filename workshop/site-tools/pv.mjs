@@ -1,0 +1,13 @@
+import http from 'http'; import fs from 'fs'; import path from 'path'; import { launch, watch } from './lib.mjs';
+const T={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.webp':'image/webp','.woff2':'font/woff2','.mp4':'video/mp4','.jpg':'image/jpeg'};
+http.createServer((q,r)=>{const f='/home/claude/lockedin-site/dist-preview/'+(decodeURI(q.url.split('?')[0]).replace('/v/1/','')||'index.html'); if(!fs.existsSync(f)){r.writeHead(404);return r.end();} r.writeHead(200,{'content-type':T[path.extname(f)]||'x'}); fs.createReadStream(f).pipe(r);}).listen(5001);
+http.createServer((q,r)=>{r.writeHead(200,{'content-type':'text/html'}); r.end('<body style="margin:0"><iframe allow="fullscreen" sandbox="allow-scripts allow-same-origin allow-forms allow-popups" src="http://127.0.0.1:5001/v/1/index.html#account" style="border:0;width:100vw;height:100vh">');}).listen(5002);
+const b=await launch(); const p=await (await b.newContext({viewport:{width:1366,height:768}})).newPage(); watch(p,'pv'); p.setDefaultTimeout(9000); let n=0; const shot=()=>p.screenshot({path:`/tmp/li/pv-${n++}.jpg`,type:'jpeg',quality:75});
+await p.goto('http://localhost:5002/'); const o=p.frameLocator('iframe'), f=o.frameLocator('iframe');
+await f.locator('input[type=email]').waitFor(); await f.locator('input').nth(0).fill('Mariam'); await f.locator('input[type=email]').fill('a@b.co'); for(const i of await f.locator('input[type=password]').all()) await i.fill('secret12');
+await f.locator('button[type=submit]').click(); await f.locator('input[maxlength="6"]').fill('123456'); await f.locator('button[type=submit]').click();
+await o.locator('.li-welcome[open]').waitFor(); await shot(); await o.locator('.li-welcome .li-button').click(); await f.getByText('Pomodoro Technique').waitFor(); await p.waitForTimeout(600); await shot();
+await o.locator('.li-nav .li-button').click(); await o.locator('.li-end .li-button').waitFor(); await p.waitForTimeout(1500); await o.locator('.li-end .li-button').click(); await o.getByText('كل شاشات LockedIn').waitFor(); await p.waitForTimeout(500); await shot();
+await o.getByText('الرسائل',{exact:true}).click(); await p.waitForTimeout(1800); await shot(); await o.getByText('Salma').first().click(); await p.waitForTimeout(700); await shot();
+await o.getByText('كل الشاشات').click(); await p.waitForTimeout(400); await o.getByText('الداشبورد',{exact:true}).click(); await p.waitForTimeout(1500); await shot();
+await b.close(); process.exit();
