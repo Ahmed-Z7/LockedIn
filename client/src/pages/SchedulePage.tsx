@@ -49,7 +49,7 @@ export default function SchedulePage() {
     }
   });
 
-  const generateQuizMutation = trpc.study.generateStandaloneQuiz.useMutation();
+  const generateQuizMutation = trpc.aiCoach.generateQuiz.useMutation();
 
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -87,11 +87,13 @@ export default function SchedulePage() {
     setIsGeneratingExam(true);
     
     try {
+      const session = await utils.study.getSession.fetch({ sessionId: selectedSessionForExam.id });
       const res = await generateQuizMutation.mutateAsync({
         count: examConfig.count,
         sessionId: selectedSessionForExam.id,
-        content: selectedSessionForExam.subject // Simple context for now
+        content: session.material?.content || selectedSessionForExam.subject
       });
+      if (!res.quiz?.length) throw new Error("Empty quiz response");
       setQuizData(res.quiz);
     } catch (e) {
       toast.error("Telemetry link failed. Neural quiz not generated.");

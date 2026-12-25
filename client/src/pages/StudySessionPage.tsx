@@ -28,12 +28,14 @@ const STUDY_METHODS = [
 export default function StudySessionPage() {
   const { isAuthenticated } = useAuth();
   const [, params] = useRoute("/study-session/:id");
-  const sessionId = parseInt(params?.id || "0");
+  const groupId = Number(params?.id?.match(/^group-(\d+)$/)?.[1] ?? 0);
+  const sessionId = groupId ? 0 : parseInt(params?.id || "0");
 
   // Data
   const { data: session, isLoading } = trpc.study.getSession.useQuery({ sessionId }, { enabled: !!sessionId && isAuthenticated });
   const { data: fullSchedule } = trpc.study.getSchedule.useQuery(undefined, { enabled: isAuthenticated });
   const updateStatus = trpc.study.updateSession.useMutation();
+  const completeGroupSession = trpc.study.completeGroupSession.useMutation();
 
   const [showCelebration, setShowCelebration] = useState(false);
 
@@ -512,12 +514,17 @@ export default function StudySessionPage() {
         }
     }
 
-    updateStatus.mutate({ 
-      sessionId, 
-      completed: 1,
-      distractions: distractions,
-      isLocked: isLocked 
-    });
+    if (groupId) {
+      const minutes = Math.min(240, Math.max(1, Math.round(totalSessionTime / 60)));
+      completeGroupSession.mutate({ groupId, minutes });
+    } else {
+      updateStatus.mutate({ 
+        sessionId, 
+        completed: 1,
+        distractions: distractions,
+        isLocked: isLocked 
+      });
+    }
     setIsCompleted(true);
     toast.success("Session synchronized with network.");
   };

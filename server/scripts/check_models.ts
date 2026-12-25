@@ -1,8 +1,9 @@
 
-import { ENV } from "./server/_core/env.ts";
+import "dotenv/config";
 
 async function checkModels() {
-  const apiKey = "AIzaSyDuLd1bRmUXdl9RinfbkHoJXzEUAOM4hhw"; // From user's previous message
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) throw new Error("Set GEMINI_API_KEY in .env first");
   const url = `https://generativelanguage.googleapis.com/v1beta/models?key=${apiKey}`;
 
   try {
