@@ -104,7 +104,7 @@ export default function NotificationsPage() {
   if (!isAuthenticated) return null;
 
   return (
-    <div className="min-h-screen pt-24 pb-20 px-4 bg-background relative overflow-hidden">
+    <div className="min-h-screen pt-24 sm:pt-28 pb-20 px-4 bg-background relative overflow-hidden">
       {/* Abstract Background Effects */}
       <div className="absolute top-[-10%] right-[-10%] w-[60vw] h-[60vw] bg-purple-600/5 rounded-full blur-[120px] pointer-events-none" />
       <div className="absolute bottom-[-5%] left-[-5%] w-[40vw] h-[40vw] bg-blue-600/5 rounded-full blur-[100px] pointer-events-none" />
@@ -158,7 +158,7 @@ export default function NotificationsPage() {
                         styles
                     )}
                   >
-                    <div className="flex items-center gap-4">
+                    <div className="flex flex-wrap sm:flex-nowrap items-center gap-x-4 gap-y-3">
                       {/* Avatar/Icon */}
                       <div className="relative">
                           <div className={cn(
@@ -176,7 +176,7 @@ export default function NotificationsPage() {
                           )}
                       </div>
 
-                      <div className="flex-1 min-w-0">
+                      <div className="flex-1 min-w-0 max-sm:basis-[60%]">
                         <p className={cn(
                             "text-sm font-medium leading-relaxed",
                             notif.read ? "text-foreground/40" : "text-foreground"
@@ -199,7 +199,7 @@ export default function NotificationsPage() {
                         </p>
                       </div>
 
-                      <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <div className="flex items-center gap-2 max-sm:w-full max-sm:justify-end opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity">
                         {(notif.type === 'friend_request' || (notif.type as string) === 'group_join_request') && (
                             <div className="flex gap-2 mr-2">
                                 <Button 

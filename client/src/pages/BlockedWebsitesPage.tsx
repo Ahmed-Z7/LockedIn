@@ -47,7 +47,7 @@ export default function BlockedWebsitesPage() {
   };
 
   return (
-    <div className="min-h-screen bg-background text-foreground p-6">
+    <div className="min-h-screen bg-background text-foreground px-4 sm:px-6 pt-24 sm:pt-28 pb-12">
       <div className="max-w-4xl mx-auto">
         {/* Header */}
         <motion.div
@@ -58,7 +58,7 @@ export default function BlockedWebsitesPage() {
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-3">
               <Lock className="w-8 h-8 text-indigo-400" />
-              <h1 className="text-4xl font-bold bg-gradient-to-r from-indigo-400 to-cyan-400 bg-clip-text text-transparent">
+              <h1 className="text-3xl sm:text-4xl font-bold bg-gradient-to-r from-indigo-400 to-cyan-400 bg-clip-text text-transparent">
                 Focus Mode
               </h1>
             </div>
@@ -156,10 +156,10 @@ export default function BlockedWebsitesPage() {
                 initial={{ opacity: 0, x: -20 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ delay: idx * 0.05 }}
-                className="p-6 rounded-2xl border border-indigo-500/20 bg-background hover:border-indigo-500/40 transition-all duration-300 flex items-center justify-between"
+                className="p-6 rounded-2xl border border-indigo-500/20 bg-background hover:border-indigo-500/40 transition-all duration-300 flex items-center justify-between gap-4"
               >
                 <div>
-                  <h3 className="text-xl font-bold text-foreground mb-1">{website.domain}</h3>
+                  <h3 className="text-lg sm:text-xl font-bold text-foreground mb-1 wrap-anywhere">{website.domain}</h3>
                   {website.reason && (
                     <p className="text-foreground/60 text-sm">{website.reason}</p>
                   )}
@@ -196,7 +196,7 @@ export default function BlockedWebsitesPage() {
           className="mt-12 bg-background border border-indigo-500/20 rounded-2xl p-6 backdrop-blur-sm"
         >
           <h2 className="text-2xl font-bold mb-4">Popular Websites to Block</h2>
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 min-[420px]:grid-cols-2 md:grid-cols-3 gap-3">
             {[
               "facebook.com",
               "twitter.com",

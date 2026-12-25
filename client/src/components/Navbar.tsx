@@ -1,146 +1,205 @@
+import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Lock, Bell, User, Plus } from 'lucide-react';
+import {
+  BarChart3, Bell, BookOpen, CalendarDays, LayoutDashboard, Menu, Plus, Sparkles, Target, Trophy, User, Users, X,
+} from 'lucide-react';
 import { useLocation } from 'wouter';
 import { useAuth } from '@/_core/hooks/useAuth';
-import { getLoginUrl, APP_LOGO } from '@/const';
+import { getLoginUrl } from '@/const';
 import GlowButton from './GlowButton';
 import ThemeSwitcher from './ThemeSwitcher';
 import { trpc } from '@/lib/trpc';
 import { cn } from '@/lib/utils';
 import { useLanguage } from '@/contexts/LanguageContext';
-import { Languages } from 'lucide-react';
 
 export default function Navbar() {
-  const [, setLocation] = useLocation();
+  const [location, setLocation] = useLocation();
   const { isAuthenticated } = useAuth();
   const { language, setLanguage, t } = useLanguage();
   const { data: unreadCount } = trpc.notifications.unreadCount.useQuery(undefined, {
     enabled: isAuthenticated,
     refetchInterval: 30000 // Refetch every 30s
   });
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const go = (path: string) => {
+    setIsMenuOpen(false);
+    setLocation(path);
+  };
+  const enter = () => {
+    window.location.href = getLoginUrl();
+  };
+
+  const isActive = (path: string) =>
+    location === path ||
+    location.startsWith(`${path}/`) ||
+    (path === '/community' && /^\/(groups|messages)(\/|$)/.test(location));
+
+  const links = [
+    ...(isAuthenticated ? [{ label: t('nav.dashboard'), path: '/dashboard', icon: LayoutDashboard }] : []),
+    { label: t('nav.learning'), path: '/start-learning', icon: BookOpen },
+    { label: t('nav.schedule'), path: '/schedule', icon: CalendarDays },
+    { label: t('nav.aicoach'), path: '/ai-coach', icon: Sparkles },
+    { label: t('nav.challenges'), path: '/challenges', icon: Target },
+    { label: t('nav.leaderboard'), path: '/leaderboard', icon: Trophy },
+    { label: t('nav.analytics'), path: '/analytics', icon: BarChart3 },
+    { label: t('nav.community'), path: '/community', icon: Users },
+  ];
+  const phoneLinks = isAuthenticated
+    ? [
+        ...links,
+        { label: t('nav.newpost'), path: '/add-post', icon: Plus },
+        { label: t('nav.profile'), path: '/profile', icon: User },
+      ]
+    : links;
+
+  const iconButton =
+    'grid place-items-center h-10 min-w-10 rounded-xl text-slate-600 dark:text-gray-300 hover:text-purple-700 dark:hover:text-white hover:bg-purple-500/10 dark:hover:bg-white/10 transition-colors';
+  const activeIcon = 'bg-purple-500/15 text-purple-700 dark:text-purple-300';
+
   return (
     <motion.nav
       initial={{ y: -100 }}
       animate={{ y: 0 }}
-      transition={{ duration: 0.5 }}
-      className="fixed top-0 left-0 right-0 z-50 bg-white/70 dark:bg-background/25 backdrop-blur-md dark:backdrop-blur-md border-b border-[#E5E7EB] dark:border-purple-500/20"
-      style={{
-        boxShadow: '0 4px 16px rgba(99, 102, 241, 0.08)',
-      }}
+      transition={{ duration: 0.4, ease: 'easeOut' }}
+      className="fixed top-2 sm:top-3 inset-x-2 sm:inset-x-4 z-50 mx-auto max-w-[1360px]"
     >
-      <div className="container flex items-center justify-between py-4">
+      <div className="flex h-14 sm:h-16 items-center justify-between gap-3 rounded-2xl px-2.5 sm:px-4 border border-purple-200 dark:border-purple-400/20 bg-white/85 dark:bg-[#0c0d1c]/85 backdrop-blur-xl shadow-lg shadow-purple-500/10 dark:shadow-black/40">
         {/* Logo */}
-        <motion.div
-          className="flex items-center gap-2 cursor-pointer"
-          whileHover={{ scale: 1.05 }}
-          onClick={() => setLocation('/')}
+        <button
+          type="button"
+          className="flex shrink-0 items-center gap-2.5"
+          onClick={() => go('/')}
         >
-          <div className="relative flex items-center justify-center">
-            <motion.div
-              className="absolute inset-0 bg-gradient-to-r from-[#9333EA] to-[#6366F1] dark:from-purple-600 dark:to-blue-600 rounded-lg blur opacity-50"
-              animate={{ opacity: [0.3, 0.7, 0.3] }}
-              transition={{ duration: 2, repeat: Infinity }}
-            />
-            <img 
-              src={APP_LOGO} 
-              alt="LockedIn Logo" 
-              className="relative w-8 h-8 rounded-lg object-contain bg-white/10 dark:bg-background/10 backdrop-blur-sm p-1 shadow-md"
-            />
-          </div>
-          <span className="text-xl font-bold text-[#334155] dark:bg-gradient-to-r dark:from-purple-400 dark:to-blue-400 dark:bg-clip-text dark:text-transparent">
+          <img
+            src="/icon-192.png"
+            alt=""
+            className="w-9 h-9 rounded-[10px] shadow-[0_0_16px_rgba(147,51,234,0.45)]"
+          />
+          <span className="text-lg font-extrabold tracking-tight bg-gradient-to-r from-purple-600 to-indigo-600 dark:from-purple-300 dark:to-indigo-300 bg-clip-text text-transparent">
             LOCKEDIN
           </span>
-        </motion.div>
+        </button>
 
         {/* Navigation Links */}
-        <div className="hidden md:flex items-center gap-8">
-          {[
-            { label: t('nav.learning'), action: () => setLocation('/start-learning') },
-            { label: t('nav.schedule'), action: () => setLocation('/schedule') },
-            { label: t('nav.leaderboard'), action: () => setLocation('/leaderboard') },
-            { label: t('nav.aicoach'), action: () => setLocation('/ai-coach') },
-            { label: t('nav.challenges'), action: () => setLocation('/challenges') },
-            { label: t('nav.analytics'), action: () => setLocation('/analytics') },
-            { label: t('nav.community'), action: () => setLocation('/community') },
-          ].map((item) => (
-            <motion.button
-              key={item.label}
-              onClick={item.action}
-              className="text-[#64748B] dark:text-gray-300 hover:text-[#1E293B] dark:hover:text-foreground transition-colors relative group font-medium"
-              whileHover={{ color: '#0F172A' }}
+        <div className="hidden xl:flex items-center">
+          {links.map((item) => (
+            <button
+              key={item.path}
+              type="button"
+              onClick={() => go(item.path)}
+              aria-current={isActive(item.path) ? 'page' : undefined}
+              className={cn(
+                'relative h-10 px-2.5 2xl:px-3.5 rounded-xl text-sm font-semibold whitespace-nowrap transition-colors',
+                isActive(item.path)
+                  ? 'text-white'
+                  : 'text-slate-600 dark:text-gray-300 hover:text-purple-700 dark:hover:text-white hover:bg-purple-500/10 dark:hover:bg-white/5'
+              )}
             >
-              {item.label}
-              <motion.div
-                className="absolute bottom-0 left-0 h-0.5 bg-gradient-to-r from-[#9333EA] to-[#06B6D4] dark:from-purple-500 dark:to-blue-500"
-                initial={{ width: 0 }}
-                whileHover={{ width: '100%' }}
-                transition={{ duration: 0.3 }}
-              />
-            </motion.button>
+              {isActive(item.path) && (
+                <motion.span
+                  layoutId="nav-active"
+                  transition={{ type: 'spring', stiffness: 420, damping: 36 }}
+                  className="absolute inset-0 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 shadow-[0_4px_18px_rgba(124,58,237,0.45)]"
+                />
+              )}
+              <span className="relative">{item.label}</span>
+            </button>
           ))}
         </div>
 
         {/* Right Side Icons & CTA */}
-        <div className="flex items-center gap-3">
-          <motion.button
-            whileHover={{ scale: 1.1 }}
-            whileTap={{ scale: 0.9 }}
+        <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
+          <button
+            type="button"
             onClick={() => setLanguage(language === 'en' ? 'ar-eg' : 'en')}
-            className="p-2 hover:bg-[#F1F3FF] dark:hover:bg-card rounded-lg transition-colors text-[#64748B] dark:text-gray-400 flex items-center gap-2 group"
-            title="Switch Language"
+            className={cn(iconButton, 'font-bold', language === 'en' ? 'text-lg' : 'text-xs')}
+            title={language === 'en' ? 'العربية' : 'English'}
           >
-            <Languages className="w-5 h-5 group-hover:text-purple-500" />
-            <span className="text-[10px] font-black uppercase tracking-tighter opacity-70">
-                {language === 'en' ? 'EN' : 'AR'}
-            </span>
-          </motion.button>
-
-          <ThemeSwitcher />
+            {language === 'en' ? 'ع' : 'EN'}
+          </button>
+          <ThemeSwitcher className={iconButton} />
           {isAuthenticated && (
             <>
-              <motion.button
-                whileHover={{ scale: 1.1 }}
-                onClick={() => setLocation('/add-post')}
-                className="p-2 hover:bg-[#F1F3FF] dark:hover:bg-card rounded-lg transition-colors text-[#64748B] dark:text-gray-400 hover:text-[#6366F1] dark:hover:text-purple-400"
-                title="Create Post"
+              <button
+                type="button"
+                onClick={() => go('/add-post')}
+                className={cn(iconButton, 'max-sm:hidden', isActive('/add-post') && activeIcon)}
+                title={t('nav.newpost')}
               >
                 <Plus className="w-5 h-5" />
-              </motion.button>
-              <motion.button
-                whileHover={{ scale: 1.1 }}
-                onClick={() => setLocation('/notifications')}
-                className="p-2 hover:bg-[#F1F3FF] dark:hover:bg-card rounded-lg transition-colors text-[#64748B] dark:text-gray-400 hover:text-[#6366F1] dark:hover:text-purple-400 relative"
-                title="Notifications"
+              </button>
+              <button
+                type="button"
+                onClick={() => go('/notifications')}
+                className={cn(iconButton, 'relative', isActive('/notifications') && activeIcon)}
+                title={t('nav.notifications')}
               >
-                <Bell className={cn(
-                    "w-5 h-5 transition-all duration-500",
-                    unreadCount && unreadCount > 0 
-                      ? "text-purple-400 drop-shadow-[0_0_8px_rgba(168,85,247,0.8)] animate-pulse" 
-                      : "text-slate-400 group-hover:text-purple-400"
-                )} />
-                {unreadCount && unreadCount > 0 && (
-                  <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-pink-500 rounded-full border border-background shadow-[0_0_10px_rgba(236,72,153,0.8)]" />
+                <Bell className="w-5 h-5" />
+                {!!unreadCount && (
+                  <span className="absolute top-2 right-2 w-2 h-2 bg-pink-500 rounded-full shadow-[0_0_10px_rgba(236,72,153,0.8)]" />
                 )}
-              </motion.button>
-              <motion.button
-                whileHover={{ scale: 1.1 }}
-                onClick={() => setLocation('/profile')}
-                className="p-2 hover:bg-[#F1F3FF] dark:hover:bg-card rounded-lg transition-colors text-[#64748B] dark:text-gray-400 hover:text-[#6366F1] dark:hover:text-purple-400"
-                title="Profile"
+              </button>
+              <button
+                type="button"
+                onClick={() => go('/profile')}
+                className={cn(iconButton, 'max-sm:hidden', isActive('/profile') && activeIcon)}
+                title={t('nav.profile')}
               >
                 <User className="w-5 h-5" />
-              </motion.button>
+              </button>
             </>
           )}
-          <GlowButton
-            variant="indigo"
-            size="md"
-            onClick={() => isAuthenticated ? setLocation('/dashboard') : window.location.href = getLoginUrl()}
+          {!isAuthenticated && (
+            <GlowButton variant="violet" size="sm" className="max-sm:hidden whitespace-nowrap" onClick={enter}>
+              {t('nav.getstarted')}
+            </GlowButton>
+          )}
+          <button
+            type="button"
+            onClick={() => setIsMenuOpen(!isMenuOpen)}
+            aria-expanded={isMenuOpen}
+            aria-controls="nav-menu"
+            aria-label={t(isMenuOpen ? 'nav.closemenu' : 'nav.openmenu')}
+            className={cn(iconButton, 'xl:hidden', isMenuOpen && activeIcon)}
           >
-            {isAuthenticated ? t('nav.dashboard') : t('nav.getstarted')}
-          </GlowButton>
+            {isMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+          </button>
         </div>
       </div>
+
+      {/* Every page, for screens without room for the links */}
+      {isMenuOpen && (
+        <motion.div
+          id="nav-menu"
+          initial={{ opacity: 0, y: -8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.18 }}
+          className="xl:hidden mt-2 max-h-[calc(100dvh-5.5rem)] overflow-y-auto rounded-2xl p-2.5 grid grid-cols-2 sm:grid-cols-3 gap-2 border border-purple-200 dark:border-purple-400/20 bg-white dark:bg-[#0c0d1c] shadow-2xl"
+        >
+          {phoneLinks.map((item) => (
+            <button
+              key={item.path}
+              type="button"
+              onClick={() => go(item.path)}
+              aria-current={isActive(item.path) ? 'page' : undefined}
+              className={cn(
+                'flex items-center gap-2.5 min-h-12 px-3 rounded-xl text-start text-sm font-semibold',
+                isActive(item.path)
+                  ? 'text-white bg-gradient-to-r from-purple-600 to-indigo-600'
+                  : 'text-slate-700 dark:text-gray-200 bg-purple-500/5 dark:bg-white/5'
+              )}
+            >
+              <item.icon className={cn('w-5 h-5 shrink-0', !isActive(item.path) && 'text-purple-600 dark:text-purple-400')} />
+              {item.label}
+            </button>
+          ))}
+          {!isAuthenticated && (
+            <GlowButton variant="violet" size="md" className="col-span-full sm:hidden" onClick={enter}>
+              {t('nav.getstarted')}
+            </GlowButton>
+          )}
+        </motion.div>
+      )}
     </motion.nav>
   );
 }

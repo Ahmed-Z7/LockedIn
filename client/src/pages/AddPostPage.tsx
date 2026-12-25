@@ -6,7 +6,6 @@ import { useAuth } from '@/_core/hooks/useAuth';
 import { useLocation } from 'wouter';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
-import Navbar from "@/components/Navbar";
 import { cn } from '@/lib/utils';
 
 export default function AddPostPage() {
@@ -51,14 +50,13 @@ export default function AddPostPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#0A0A0F] text-white pt-24 pb-20 relative overflow-hidden selection:bg-purple-500/30">
-      <Navbar />
+    <div className="min-h-screen bg-[#0A0A0F] text-white pt-24 sm:pt-28 pb-20 relative overflow-hidden selection:bg-purple-500/30">
       
       {/* Background Decor */}
       <div className="absolute top-[-10%] left-[-10%] w-[70vw] h-[70vw] bg-purple-600/10 rounded-full blur-[120px] pointer-events-none animate-pulse" />
       <div className="absolute bottom-[-10%] right-[-10%] w-[60vw] h-[60vw] bg-cyan-600/10 rounded-full blur-[120px] pointer-events-none" />
 
-      <div className="max-w-3xl mx-auto px-6 relative z-10">
+      <div className="max-w-3xl mx-auto px-4 sm:px-6 relative z-10">
         <motion.div
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -77,12 +75,12 @@ export default function AddPostPage() {
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="bg-card/40 backdrop-blur-3xl border border-border rounded-[3rem] p-10 shadow-2xl shadow-purple-500/10"
+          className="bg-card/40 backdrop-blur-3xl border border-border rounded-[2.5rem] sm:rounded-[3rem] px-5 py-8 sm:p-10 shadow-2xl shadow-purple-500/10"
         >
           {/* Category Selector */}
           <div className="mb-10">
             <label className="text-[10px] font-black uppercase tracking-[0.2em] text-foreground/30 mb-4 block">Neural Category</label>
-            <div className="grid grid-cols-3 gap-4">
+            <div className="grid grid-cols-3 gap-2 sm:gap-4">
               {[
                 { id: 'general', label: 'General', icon: Zap },
                 { id: 'achievement', label: 'Achievement', icon: Target },
@@ -97,14 +95,14 @@ export default function AddPostPage() {
                     whileTap={{ scale: 0.98 }}
                     onClick={() => setPostCategory(type.id)}
                     className={cn(
-                      "p-4 rounded-2xl border-2 transition-all flex flex-col items-center gap-2",
+                      "px-1 py-4 sm:p-4 rounded-2xl border-2 transition-all flex flex-col items-center gap-2",
                       isActive
                         ? 'border-purple-500 bg-purple-500/10 text-white shadow-[0_0_20px_rgba(168,85,247,0.2)]'
                         : 'border-border/50 bg-white/5 text-foreground/40 hover:border-white/20'
                     )}
                   >
                     <Icon className={cn("w-5 h-5", isActive ? "text-purple-400" : "text-foreground/20")} />
-                    <span className="text-xs font-bold">{type.label}</span>
+                    <span className="text-[11px] sm:text-xs font-bold">{type.label}</span>
                   </motion.button>
                 );
               })}
@@ -143,7 +141,7 @@ export default function AddPostPage() {
           </div>
 
           {/* Actions */}
-          <div className="flex items-center justify-between gap-6 pt-10 border-t border-border/50">
+          <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-6 pt-8 sm:pt-10 border-t border-border/50">
             <Button 
                 variant="ghost" 
                 onClick={() => setLocation('/community')}
@@ -155,7 +153,7 @@ export default function AddPostPage() {
             <Button
               onClick={handleSubmit}
               disabled={!postTitle.trim() || !postContent.trim() || isSubmitting}
-              className="flex-1 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 rounded-2xl h-14 font-black uppercase text-xs tracking-[0.2em] shadow-2xl shadow-purple-500/20 transition-all active:scale-95 disabled:opacity-50"
+              className="sm:flex-1 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 rounded-2xl h-14 font-black uppercase text-xs tracking-[0.2em] shadow-2xl shadow-purple-500/20 transition-all active:scale-95 disabled:opacity-50"
             >
               {isSubmitting ? (
                   <div className="flex items-center gap-3">

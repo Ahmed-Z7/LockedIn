@@ -71,7 +71,7 @@ export default function ChallengesPage() {
 
   if (challengesQuery.isLoading) {
     return (
-      <div className="min-h-screen bg-background text-white pt-24 pb-20 relative overflow-hidden">
+      <div className="min-h-screen bg-background text-foreground pt-24 sm:pt-28 pb-20 relative overflow-hidden">
         <div className="absolute top-[-10%] left-[-10%] w-[70vw] h-[70vw] bg-purple-600/10 rounded-full blur-[120px] pointer-events-none animate-pulse" />
         <div className="absolute bottom-[-10%] right-[-10%] w-[60vw] h-[60vw] bg-cyan-600/10 rounded-full blur-[120px] pointer-events-none" />
         
@@ -105,7 +105,7 @@ export default function ChallengesPage() {
   }
 
   return (
-    <div className="min-h-screen bg-background text-white pt-24 pb-20 relative overflow-hidden selection:bg-purple-500/30">
+    <div className="min-h-screen bg-background text-foreground pt-24 sm:pt-28 pb-20 relative overflow-hidden selection:bg-purple-500/30">
       
       {/* ── AMBIENT BACKGROUND ── */}
       <div className="fixed inset-0 overflow-hidden pointer-events-none">
@@ -116,14 +116,14 @@ export default function ChallengesPage() {
       <div className="max-w-7xl mx-auto px-6 relative z-10">
         
         {/* ── HEADER ── */}
-        <header className="flex flex-col md:flex-row md:items-end justify-between gap-8 mb-16">
+        <header className="flex flex-col lg:flex-row lg:items-end justify-between gap-8 mb-16">
           <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }}>
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-500/10 border border-purple-500/20 text-purple-400 text-[10px] font-black uppercase tracking-[0.2em] mb-4">
               <Sparkles className="w-3 h-3" /> {t('chall.badge')}
             </div>
-            <h1 className="text-6xl font-black mb-4 tracking-tighter leading-[0.9]">
+            <h1 className="text-5xl sm:text-6xl font-black mb-4 tracking-tighter leading-[0.9]">
               <span className="bg-gradient-to-r from-purple-400 via-cyan-400 to-blue-400 bg-clip-text text-transparent drop-shadow-sm">{t('chall.title')}</span> <br/> 
-              <span className="text-foreground/20 hover:text-white transition-colors cursor-default">{t('chall.subtitle')}</span>
+              <span className="text-foreground/20 hover:text-foreground transition-colors cursor-default">{t('chall.subtitle')}</span>
             </h1>
             <p className="text-foreground/40 text-lg max-w-xl font-medium tracking-tight">
               {t('chall.desc')}
@@ -137,10 +137,10 @@ export default function ChallengesPage() {
                { label: t('chall.mastered'), value: stats.completed, icon: Trophy, color: 'text-yellow-400', bg: 'bg-yellow-500/10' },
              ].map((stat, i) => (
                <motion.div key={stat.label} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.1 }}
-                 className="p-8 rounded-[2rem] bg-card/30 backdrop-blur-3xl border border-border/50 flex flex-col items-center justify-center min-w-[160px] group hover:bg-white/[0.05] transition-all shadow-xl shadow-purple-500/5">
+                 className="p-5 sm:p-8 rounded-[2rem] bg-card/30 backdrop-blur-3xl border border-border/50 flex flex-col items-center justify-center max-md:flex-1 md:min-w-[160px] group hover:bg-white/[0.05] transition-all shadow-xl shadow-purple-500/5">
                  <p className="text-[10px] font-black text-foreground/20 uppercase tracking-widest mb-4">{stat.label}</p>
                  <div className="flex items-center gap-3">
-                   <p className={cn("text-4xl font-black", stat.color || "text-white")}>{stat.value}</p>
+                   <p className={cn("text-4xl font-black", stat.color || "text-foreground")}>{stat.value}</p>
                    <div className={cn("p-2 rounded-lg", stat.bg)}>
                      <stat.icon className={cn("w-5 h-5", stat.color || "text-foreground/40")} />
                    </div>
@@ -157,7 +157,7 @@ export default function ChallengesPage() {
               "rounded-2xl px-8 h-12 font-bold transition-all", 
               activeCategory === 'all' 
                 ? "bg-gradient-to-r from-purple-600 to-cyan-600 text-white shadow-xl shadow-purple-500/30 border-none" 
-                : "bg-white/5 border-border text-foreground/40 hover:text-white hover:bg-white/10"
+                : "bg-white/5 border-border text-foreground/40 hover:text-foreground hover:bg-white/10"
             )}>
             {t('chall.all')}
           </Button>
@@ -167,7 +167,7 @@ export default function ChallengesPage() {
                 "rounded-2xl px-6 h-12 font-bold flex items-center gap-2 transition-all border",
                 activeCategory === slug 
                   ? "bg-gradient-to-r from-purple-600 to-cyan-600 text-white shadow-xl shadow-cyan-500/30 border-none" 
-                  : "bg-white/5 border-border text-foreground/40 hover:text-white hover:bg-white/10"
+                  : "bg-white/5 border-border text-foreground/40 hover:text-foreground hover:bg-white/10"
               )}>
               <meta.icon className="w-4 h-4" /> {meta.label}
             </Button>
@@ -190,7 +190,7 @@ export default function ChallengesPage() {
               return (
                 <motion.div key={challenge.id} layout initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }}
                   className={cn(
-                    "relative group bg-card/40 backdrop-blur-3xl border border-border rounded-[2.5rem] p-8 transition-all duration-500 hover:scale-[1.02] hover:shadow-2xl hover:shadow-purple-500/10 overflow-hidden",
+                    "relative group bg-card/40 backdrop-blur-3xl border border-border rounded-[2.5rem] p-6 sm:p-8 transition-all duration-500 hover:scale-[1.02] hover:shadow-2xl hover:shadow-purple-500/10 overflow-hidden",
                     isCompleted && "border-cyan-500/30 shadow-cyan-500/5 bg-cyan-500/[0.05] shadow-[0_0_20px_rgba(6,182,212,0.15)]",
                     isInProgress && "border-purple-500/30 shadow-[0_0_20px_rgba(168,85,247,0.15)] bg-purple-500/[0.02]",
                     isNotStarted && "opacity-50 hover:opacity-100 grayscale hover:grayscale-0"
@@ -224,7 +224,7 @@ export default function ChallengesPage() {
                     <div className="space-y-4 mb-10">
                       <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-widest text-foreground/20">
                         <span>{t('chall.progress')}</span>
-                        <span className={cn("font-mono", isCompleted ? "text-emerald-400" : "text-white")}>
+                        <span className={cn("font-mono", isCompleted ? "text-emerald-400" : "text-foreground")}>
                           {progressRaw.toLocaleString()} / {target.toLocaleString()}
                         </span>
                       </div>
@@ -240,8 +240,8 @@ export default function ChallengesPage() {
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-between pt-6 border-t border-border/50">
-                      <div className="flex gap-4">
+                    <div className="flex items-center justify-between gap-3 pt-6 border-t border-border/50">
+                      <div className="flex gap-3 sm:gap-4">
                         <div>
                           <p className="text-[8px] font-black text-foreground/20 uppercase tracking-tighter mb-1">{t('chall.xp')}</p>
                           <p className="text-sm font-black text-yellow-500/80 tracking-tight flex items-center gap-1">
@@ -263,8 +263,8 @@ export default function ChallengesPage() {
                       <Button 
                         disabled={isCompleted}
                         className={cn(
-                          "rounded-xl px-6 font-bold h-10 text-[10px] uppercase tracking-widest transition-all",
-                          isCompleted ? "bg-emerald-500/10 text-emerald-400/40 border border-emerald-500/20" : "bg-white/5 hover:bg-white/10 text-white border border-border active:scale-95"
+                          "rounded-xl px-4 sm:px-6 font-bold h-10 text-[10px] uppercase tracking-widest transition-all",
+                          isCompleted ? "bg-emerald-500/10 text-emerald-400/40 border border-emerald-500/20" : "bg-white/5 hover:bg-white/10 text-foreground border border-border active:scale-95"
                         )}
                       >
                         {isCompleted ? t('chall.mastered_btn') : t('chall.reinforce')}

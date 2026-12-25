@@ -13,7 +13,6 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
 import { useLocation } from "wouter";
-import Navbar from "@/components/Navbar";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/contexts/LanguageContext";
 
@@ -70,7 +69,7 @@ export default function AICoachPage() {
   }, [history, activeConversationId]);
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }, [messages]);
 
   const handleSendMessage = async (message: string = input) => {
@@ -174,13 +173,12 @@ export default function AICoachPage() {
 
   return (
     <div className="min-h-screen bg-background relative overflow-hidden">
-      <Navbar />
       
       {/* Background Blobs */}
       <div className="absolute top-[-10%] left-[-10%] w-[50vw] h-[50vw] bg-purple-500/5 rounded-full blur-[120px] pointer-events-none" />
       <div className="absolute bottom-[-10%] right-[-10%] w-[50vw] h-[50vw] bg-blue-500/5 rounded-full blur-[120px] pointer-events-none" />
 
-      <main className="max-w-7xl mx-auto pt-44 pb-20 px-6 relative z-10">
+      <main className="max-w-7xl mx-auto pt-28 pb-20 px-6 relative z-10">
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
             
             {/* Left Sidebar: Conversations */}
@@ -236,7 +234,7 @@ export default function AICoachPage() {
                                 </div>
                                 
                                 {editingConversationId !== conv.id && (
-                                    <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-all">
+                                    <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1 opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 transition-all">
                                         <button 
                                             onClick={(e) => {
                                                 e.stopPropagation();
@@ -266,19 +264,19 @@ export default function AICoachPage() {
                 <motion.div
                     initial={{ opacity: 0, y: 30 }}
                     animate={{ opacity: 1, y: 0 }}
-                    className="bg-card/30 backdrop-blur-xl border border-border/50 rounded-3xl overflow-hidden flex flex-col h-[750px] shadow-2xl shadow-purple-500/5"
+                    className="bg-card/30 backdrop-blur-xl border border-border/50 rounded-3xl overflow-hidden flex flex-col h-[min(750px,calc(100dvh-7rem))] lg:h-[750px] shadow-2xl shadow-purple-500/5"
                 >
                     {/* Chat Header */}
-                    <div className="p-6 border-b border-border/50 flex items-center justify-between bg-white/5">
-                        <div className="flex items-center gap-4">
-                            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-purple-500 to-indigo-500 flex items-center justify-center text-white shadow-lg shadow-purple-500/20">
+                    <div className="p-4 sm:p-6 border-b border-border/50 flex items-center justify-between gap-3 bg-white/5">
+                        <div className="flex items-center gap-3 sm:gap-4">
+                            <div className="w-10 h-10 sm:w-12 sm:h-12 shrink-0 rounded-2xl bg-gradient-to-br from-purple-500 to-indigo-500 flex items-center justify-center text-white shadow-lg shadow-purple-500/20">
                                 <Sparkles className="w-6 h-6" />
                             </div>
                             <div>
-                                <h2 className="text-xl font-bold tracking-tight">{t('ai.title')}</h2>
+                                <h2 className="text-base sm:text-xl font-bold tracking-tight">{t('ai.title')}</h2>
                                 <div className="flex items-center gap-2">
-                                    <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shadow-[0_0_8px_rgba(16,185,129,0.8)]" />
-                                    <span className="text-xs font-bold text-emerald-400 uppercase tracking-widest">{t('ai.online')}</span>
+                                    <div className="w-2 h-2 shrink-0 rounded-full bg-emerald-500 animate-pulse shadow-[0_0_8px_rgba(16,185,129,0.8)]" />
+                                    <span className="text-[10px] sm:text-xs font-bold text-emerald-400 uppercase tracking-wide sm:tracking-widest">{t('ai.online')}</span>
                                 </div>
                             </div>
                         </div>
@@ -286,13 +284,13 @@ export default function AICoachPage() {
                         {/* Training Center Trigger */}
                         <Dialog open={isConfigOpen} onOpenChange={setIsConfigOpen}>
                             <DialogTrigger asChild>
-                                <Button variant="outline" className="relative group border-purple-500/30 bg-purple-500/10 hover:bg-purple-500/20 text-purple-400 rounded-2xl px-4 py-6">
-                                    <Brain className="w-5 h-5 mr-2 group-hover:animate-pulse" />
-                                    <span className="font-bold uppercase tracking-wider text-xs">{t('ai.training')}</span>
+                                <Button variant="outline" className="relative group border-purple-500/30 bg-purple-500/10 hover:bg-purple-500/20 text-purple-400 rounded-2xl px-4 py-6" aria-label={t('ai.training')}>
+                                    <Brain className="w-5 h-5 sm:mr-2 group-hover:animate-pulse" />
+                                    <span className="max-sm:hidden font-bold uppercase tracking-wider text-xs">{t('ai.training')}</span>
                                     <div className="absolute -top-1 -right-1 w-3 h-3 bg-indigo-500 rounded-full animate-ping" />
                                 </Button>
                             </DialogTrigger>
-                            <DialogContent className="max-w-2xl bg-card/90 backdrop-blur-2xl border-border/50 text-foreground rounded-3xl shadow-2xl">
+                            <DialogContent className="max-w-2xl max-h-[90dvh] overflow-y-auto bg-card/90 backdrop-blur-2xl border-border/50 text-foreground rounded-3xl shadow-2xl">
                                 <DialogHeader>
                                     <DialogTitle className="text-2xl font-black flex items-center gap-3">
                                         <div className="p-2 bg-gradient-to-br from-purple-500 to-indigo-500 rounded-xl">
@@ -383,7 +381,7 @@ export default function AICoachPage() {
                                                         </div>
                                                         <button 
                                                             onClick={() => deleteFact(k.id)}
-                                                            className="p-2 opacity-0 group-hover:opacity-100 hover:bg-red-500/20 hover:text-red-500 rounded-lg transition-all text-foreground/20"
+                                                            className="p-2 opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 hover:bg-red-500/20 hover:text-red-500 rounded-lg transition-all text-foreground/20"
                                                         >
                                                             <Trash2 className="w-4 h-4" />
                                                         </button>
@@ -404,7 +402,7 @@ export default function AICoachPage() {
                     </div>
 
                     {/* Messages */}
-                    <div className="flex-1 overflow-y-auto p-6 space-y-6 scrollbar-thin scrollbar-thumb-white/10 scrollbar-track-transparent">
+                    <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6 scrollbar-thin scrollbar-thumb-white/10 scrollbar-track-transparent">
                         <AnimatePresence mode="popLayout">
                             {messages.map((msg, i) => (
                                 <motion.div
@@ -417,7 +415,7 @@ export default function AICoachPage() {
                                     )}
                                 >
                                     <div className={cn(
-                                        "px-4 py-3 rounded-2xl text-sm leading-relaxed shadow-sm",
+                                        "px-4 py-3 rounded-2xl text-sm leading-relaxed shadow-sm wrap-anywhere",
                                         msg.role === 'user' 
                                             ? "bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-tr-none shadow-purple-500/20" 
                                             : "bg-white/5 border border-border text-foreground/90 rounded-tl-none"
@@ -437,7 +435,7 @@ export default function AICoachPage() {
                     </div>
 
                     {/* Chat Input */}
-                    <div className="p-6 bg-white/5 border-t border-border/50">
+                    <div className="p-3 sm:p-6 bg-white/5 border-t border-border/50">
                         <div data-tour="coach" className="relative group">
                             <input 
                                 value={input}

@@ -14,7 +14,6 @@ import { toast } from 'sonner';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/_core/hooks/useAuth';
 import { useParams, useLocation } from 'wouter';
-import Navbar from "@/components/Navbar";
 import { AvatarWithFrame, StatusBadge, AVATAR_FRAMES, STATUS_PRESETS } from '@/components/ProfileCustomization';
 import { OctopusCelebration } from '@/components/OctopusCelebration';
 import { cn } from '@/lib/utils';
@@ -149,8 +148,7 @@ export default function ProfilePage() {
   };
 
   return (
-    <div className="min-h-screen bg-background text-white pt-24 pb-20 relative overflow-hidden selection:bg-purple-500/30">
-        <Navbar />
+    <div className="min-h-screen bg-background text-foreground pt-24 pb-20 relative overflow-hidden selection:bg-purple-500/30">
       <div className="absolute top-[-10%] left-[-10%] w-[70vw] h-[70vw] bg-purple-600/10 rounded-full blur-[120px] pointer-events-none animate-pulse" />
       <div className="absolute bottom-[-10%] right-[-10%] w-[60vw] h-[60vw] bg-cyan-600/10 rounded-full blur-[120px] pointer-events-none" />
 
@@ -185,16 +183,16 @@ export default function ProfilePage() {
                 </div>
 
                 <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-                    <div className="grid grid-cols-1 lg:grid-cols-[1fr_350px] gap-12">
+                    <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_350px] gap-12">
                 <div className="space-y-12">
                   <motion.div 
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
-                    className="relative group p-10 rounded-[3rem] bg-card/40 backdrop-blur-3xl border border-border overflow-hidden shadow-2xl shadow-purple-500/10"
+                    className="relative group px-4 py-8 sm:p-10 rounded-[2.5rem] sm:rounded-[3rem] bg-card/40 backdrop-blur-3xl border border-border overflow-hidden shadow-2xl shadow-purple-500/10"
                   >
                     <div className="absolute inset-0 bg-gradient-to-r from-purple-500/5 via-cyan-500/5 to-purple-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-1000" />
                     
-                    <div className="flex flex-col md:flex-row items-center gap-10 relative z-10">
+                    <div className="flex flex-col md:flex-row items-center gap-6 md:gap-10 relative z-10">
                       <div className="relative">
                         <AvatarWithFrame 
                           src={profile?.profilePhoto} 
@@ -213,10 +211,10 @@ export default function ProfilePage() {
                         <input type="file" ref={fileInputRef} className="hidden" onChange={handlePhotoUpload} />
                       </div>
 
-                      <div className="text-center md:text-left flex-1">
+                      <div className="text-center md:text-left flex-1 max-md:w-full min-w-0">
                         <div className="flex flex-col items-center md:items-start gap-3 mb-4">
-                            <div className="flex items-center gap-4">
-                                <h1 className="text-4xl md:text-5xl font-black tracking-tighter bg-gradient-to-r from-purple-400 via-indigo-400 to-blue-400 bg-clip-text text-transparent">
+                            <div className="flex flex-col md:flex-row md:flex-wrap items-center gap-4">
+                                <h1 className="text-4xl md:text-5xl wrap-anywhere font-black tracking-tighter bg-gradient-to-r from-purple-400 via-indigo-400 to-blue-400 bg-clip-text text-transparent">
                                     {profile?.name}
                                 </h1>
                                 {!isOwnProfile && (
@@ -258,8 +256,8 @@ export default function ProfilePage() {
                         </div>
 
                         {isOwnProfile ? (
-                            <div className="flex items-center gap-3 mb-6">
-                                <div className="flex gap-2">
+                            <div className="flex flex-wrap max-md:justify-center items-center gap-3 mb-6">
+                                <div className="flex flex-wrap max-md:justify-center gap-2">
                                     <Button 
                                         variant="outline" 
                                         size="sm" 
@@ -299,18 +297,18 @@ export default function ProfilePage() {
                         ) : null}
                         
                         {isEditing ? (
-                            <div className="flex flex-col gap-4 max-w-md">
+                            <div className="flex flex-col gap-4 max-w-md max-md:mx-auto">
                                 <input 
                                     value={tempName}
                                     onChange={(e) => setTempName(e.target.value)}
                                     placeholder="Neural Designation (Nickname)"
-                                    className="bg-white/5 border border-border rounded-2xl p-4 text-sm focus:outline-none focus:border-purple-500/50 transition-all text-white"
+                                    className="bg-white/5 border border-border rounded-2xl p-4 text-sm focus:outline-none focus:border-purple-500/50 transition-all text-foreground"
                                 />
                                 <textarea 
                                     value={tempBio}
                                     onChange={(e) => setTempBio(e.target.value)}
                                     placeholder="Input neural bio description..."
-                                    className="bg-white/5 border border-border rounded-2xl p-4 text-sm focus:outline-none focus:border-purple-500/50 transition-all resize-none h-20 text-white"
+                                    className="bg-white/5 border border-border rounded-2xl p-4 text-sm focus:outline-none focus:border-purple-500/50 transition-all resize-none h-20 text-foreground"
                                 />
                                 <div className="flex gap-2">
                                     <Button onClick={handleUpdateProfile} className="bg-purple-600 hover:bg-purple-700 rounded-xl px-6 font-bold h-9 text-xs">Save Update</Button>
@@ -329,18 +327,18 @@ export default function ProfilePage() {
                       <div className="flex flex-col items-center md:items-start gap-6 px-8">
                         <div className="text-center md:text-left">
                           <p className="text-[10px] text-foreground/30 font-black uppercase tracking-[0.2em] mb-2">Neural Tier</p>
-                          <p className="text-5xl font-black text-white leading-none bg-gradient-to-br from-white to-white/40 bg-clip-text text-transparent">LV.{level}</p>
+                          <p className="text-5xl font-black text-foreground leading-none bg-gradient-to-br from-foreground to-foreground/40 bg-clip-text text-transparent">LV.{level}</p>
                         </div>
                       </div>
                     </div>
 
-                    <div className="w-full mt-10 p-8 rounded-[2rem] bg-white/[0.03] border border-border backdrop-blur-md relative overflow-hidden">
-                      <div className="flex items-center justify-between mb-4">
-                          <div className="flex items-center gap-3">
-                          <Zap className="w-5 h-5 text-cyan-400 fill-cyan-400/20" />
-                          <span className="text-xs font-black uppercase tracking-widest text-foreground/60">Neural XP Status</span>
+                    <div className="w-full mt-8 sm:mt-10 p-5 sm:p-8 rounded-[2rem] bg-white/[0.03] border border-border backdrop-blur-md relative overflow-hidden">
+                      <div className="flex items-center justify-between gap-2 mb-4">
+                          <div className="flex items-center gap-2 sm:gap-3">
+                          <Zap className="shrink-0 w-5 h-5 text-cyan-400 fill-cyan-400/20" />
+                          <span className="text-[11px] sm:text-xs font-black uppercase tracking-wide sm:tracking-widest text-foreground/60">Neural XP Status</span>
                           </div>
-                          <span className="text-xs font-black text-cyan-400 drop-shadow-[0_0_8px_rgba(34,211,238,0.4)]">Mastery: {progressPercent.toFixed(0)}%</span>
+                          <span className="whitespace-nowrap text-[11px] sm:text-xs font-black text-cyan-400 drop-shadow-[0_0_8px_rgba(34,211,238,0.4)]">Mastery: {progressPercent.toFixed(0)}%</span>
                       </div>
                       
                       <div className="h-4 bg-white/5 rounded-full overflow-hidden p-[2px] border border-border shadow-inner relative">
@@ -358,7 +356,7 @@ export default function ProfilePage() {
                           </motion.div>
                       </div>
                       
-                      <div className="flex justify-between mt-4 text-[10px] font-black uppercase tracking-[0.2em] text-foreground/20">
+                      <div className="flex justify-between gap-2 mt-4 text-[10px] font-black uppercase tracking-normal sm:tracking-[0.2em] text-foreground/20">
                           <span>Level {level}</span>
                           <span className="text-foreground/40">{xpNeededForNext - xpThisLevel} XP TO ASCEND</span>
                           <span>Level {level + 1}</span>
@@ -366,44 +364,44 @@ export default function ProfilePage() {
                     </div>
                   </motion.div>
 
-                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
+                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
                       {stats.map((stat, i) => (
                       <motion.div key={stat.label} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 + (i * 0.1) }}
-                          className="p-8 rounded-[2.5rem] bg-card/40 backdrop-blur-3xl border border-border flex flex-col items-center justify-center group hover:bg-white/[0.05] transition-all hover:scale-105 shadow-xl shadow-purple-500/5">
+                          className="px-3 py-6 sm:p-8 text-center rounded-[2.5rem] bg-card/40 backdrop-blur-3xl border border-border flex flex-col items-center justify-center group hover:bg-white/[0.05] transition-all hover:scale-105 shadow-xl shadow-purple-500/5">
                           <div className={cn("p-4 rounded-2xl bg-white/5 mb-4 group-hover:scale-110 transition-transform", stat.color)}>
                               <stat.icon className="w-8 h-8" />
                           </div>
                           <p className="text-[10px] font-black text-foreground/30 uppercase tracking-[0.2em] mb-1">{stat.label}</p>
-                          <p className="text-3xl font-black tracking-tighter text-white">{stat.value}</p>
+                          <p className="text-3xl font-black tracking-tighter text-foreground">{stat.value}</p>
                       </motion.div>
                       ))}
                   </div>
 
                   <div className="w-full">
-                      <TabsList className="bg-card/20 backdrop-blur-xl border border-border/50 p-1 rounded-2xl mb-8">
-                      <TabsTrigger value="badges" className="rounded-xl px-10 font-bold data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-600 data-[state=active]:to-indigo-600 data-[state=active]:text-white transition-all">
+                      <TabsList className="bg-card/20 backdrop-blur-xl border border-border/50 p-1 rounded-2xl mb-8 max-sm:w-full">
+                      <TabsTrigger value="badges" className="rounded-xl px-1.5 sm:px-10 max-sm:text-[11px] font-bold data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-600 data-[state=active]:to-indigo-600 data-[state=active]:text-white transition-all">
                           Neural Awards
                       </TabsTrigger>
-                      <TabsTrigger value="activity" className="rounded-xl px-10 font-bold data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-600 data-[state=active]:to-indigo-600 data-[state=active]:text-white transition-all">
+                      <TabsTrigger value="activity" className="rounded-xl px-1.5 sm:px-10 max-sm:text-[11px] font-bold data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-600 data-[state=active]:to-indigo-600 data-[state=active]:text-white transition-all">
                           Activity Log
                       </TabsTrigger>
-                      <TabsTrigger value="friends" className="rounded-xl px-10 font-bold data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-600 data-[state=active]:to-indigo-600 data-[state=active]:text-white transition-all">
+                      <TabsTrigger value="friends" className="rounded-xl px-1.5 sm:px-10 max-sm:text-[11px] font-bold data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-600 data-[state=active]:to-indigo-600 data-[state=active]:text-white transition-all">
                           Neural Network
                       </TabsTrigger>
                       </TabsList>
 
                       <TabsContent value="badges" className="outline-none">
-                          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-6">
+                          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-6">
                               {Object.entries(BADGE_MAP).map(([name, meta], idx) => {
                               const isEarned = progression?.badges?.some(b => b.badgeName === name);
                               const Icon = meta.icon;
                               return (
                                   <motion.div key={name} initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: idx * 0.05 }}
-                                      className={cn("relative p-6 rounded-[2rem] border flex flex-col items-center text-center transition-all group backdrop-blur-xl", isEarned ? "bg-purple-900/10 border-purple-500/20 shadow-lg shadow-purple-500/5 hover:shadow-purple-500/10" : "bg-white/[0.01] border-border/50 grayscale opacity-30")}>
+                                      className={cn("relative p-4 sm:p-6 rounded-[2rem] border flex flex-col items-center text-center transition-all group backdrop-blur-xl", isEarned ? "bg-purple-900/10 border-purple-500/20 shadow-lg shadow-purple-500/5 hover:shadow-purple-500/10" : "bg-white/[0.01] border-border/50 grayscale opacity-30")}>
                                       <div className={cn("p-4 rounded-xl mb-4 group-hover:scale-110 transition-transform", isEarned ? meta.color + " bg-white/5 shadow-inner" : "text-foreground/20")}>
                                           <Icon className="w-8 h-8" />
                                       </div>
-                                      <h4 className="text-sm font-bold mb-1 tracking-tight text-white">{name}</h4>
+                                      <h4 className="text-sm font-bold mb-1 tracking-tight text-foreground">{name}</h4>
                                       <p className="text-[9px] text-foreground/30 leading-tight uppercase font-black">{isEarned ? "Validated" : "Access Locked"}</p>
                                   </motion.div>
                               );
@@ -420,13 +418,13 @@ export default function ProfilePage() {
                               ) : (
                                   progression?.activities?.map((activity, i) => (
                                       <motion.div key={activity.id} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.05 }}
-                                          className="p-6 rounded-2xl bg-card/10 backdrop-blur-xl border border-border/50 flex items-center justify-between group hover:bg-white/[0.05] transition-all shadow-lg">
+                                          className="p-4 sm:p-6 rounded-2xl bg-card/10 backdrop-blur-xl border border-border/50 flex items-center justify-between gap-3 group hover:bg-white/[0.05] transition-all shadow-lg">
                                           <div className="flex items-center gap-5">
                                               <div className={`p-3 rounded-xl shadow-inner ${activity.type === 'level_up' ? 'bg-amber-500/10 text-amber-400' : activity.type === 'badge_earned' ? 'bg-indigo-500/10 text-indigo-400' : 'bg-purple-500/10 text-purple-400'}`}>
                                                   {activity.type === 'level_up' ? <Trophy className="w-5 h-5" /> : activity.type === 'badge_earned' ? <Award className="w-5 h-5" /> : <Activity className="w-5 h-5" />}
                                               </div>
                                               <div>
-                                                  <p className="font-bold text-sm tracking-tight text-foreground/80 group-hover:text-white transition-colors">{activity.description}</p>
+                                                  <p className="font-bold text-sm tracking-tight text-foreground/80 group-hover:text-foreground transition-colors">{activity.description}</p>
                                                   <p className="text-[9px] text-foreground/20 uppercase font-black tracking-widest mt-1">{new Date(activity.createdAt).toLocaleDateString()}</p>
                                               </div>
                                           </div>
@@ -469,10 +467,10 @@ export default function ProfilePage() {
 
       <AnimatePresence>
         {isCustomizing && (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center p-6">
+          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6">
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setIsCustomizing(false)} className="absolute inset-0 bg-background/80 backdrop-blur-sm" />
             <motion.div initial={{ scale: 0.9, opacity: 0, y: 20 }} animate={{ scale: 1, opacity: 1, y: 0 }} exit={{ scale: 0.9, opacity: 0, y: 20 }}
-              className="relative w-full max-w-2xl bg-card/90 backdrop-blur-3xl border border-border rounded-[3rem] overflow-hidden shadow-2xl p-10">
+              className="relative w-full max-w-2xl bg-card/90 backdrop-blur-3xl border border-border rounded-[2rem] sm:rounded-[3rem] max-h-full overflow-x-hidden overflow-y-auto shadow-2xl p-5 sm:p-10">
               
               <h2 className="text-3xl font-black mb-8 bg-gradient-to-r from-cyan-400 to-purple-400 bg-clip-text text-transparent">Neural Customization</h2>
               
@@ -481,7 +479,7 @@ export default function ProfilePage() {
                   <h3 className="text-xs font-black uppercase tracking-widest text-foreground/40 mb-6 flex items-center gap-2">
                     <Sparkles className="w-4 h-4 text-cyan-400" /> Avatar Frames
                   </h3>
-                  <div className="grid grid-cols-3 sm:grid-cols-5 gap-4">
+                  <div className="grid grid-cols-3 sm:grid-cols-5 gap-2 sm:gap-4">
                     {AVATAR_FRAMES.map((f) => (
                       <button key={f.id} onClick={() => handleUpdateFrame(f.id)}
                         className={cn("flex flex-col items-center gap-3 p-4 rounded-2xl border transition-all hover:scale-105", 
@@ -504,7 +502,7 @@ export default function ProfilePage() {
                         (profile as any)?.status === s.text ? "bg-cyan-500/10 border-cyan-500 shadow-[0_0_20px_rgba(34,211,238,0.2)]" : "bg-white/5 border-border/50 hover:border-purple-500/30")}>
                         <div className="flex items-center gap-3">
                             <div className={cn("w-2 h-2 rounded-full", (profile as any)?.status === s.text ? "bg-cyan-400 animate-pulse" : "bg-white/10")} />
-                            <span className="text-sm font-medium text-foreground/80 group-hover:text-white">{s.text}</span>
+                            <span className="text-sm font-medium text-foreground/80 group-hover:text-foreground">{s.text}</span>
                         </div>
                         {(profile as any)?.status === s.text && <CheckCircle2 className="w-4 h-4 text-cyan-400" />}
                       </button>
@@ -643,11 +641,11 @@ const FriendsList = ({ isOwnProfile, targetUserId }: { isOwnProfile: boolean, ta
                     </h3>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         {requests.map(req => (
-                            <motion.div layout key={req.id} className="p-5 rounded-3xl bg-cyan-500/5 border border-cyan-500/20 flex items-center justify-between backdrop-blur-xl">
+                            <motion.div layout key={req.id} className="p-4 sm:p-5 rounded-3xl bg-cyan-500/5 border border-cyan-500/20 flex items-center justify-between gap-3 backdrop-blur-xl">
                                 <div className="flex items-center gap-4">
                                     <AvatarWithFrame src={req.avatar} username={req.username || ''} size="sm" />
                                     <div>
-                                        <p className="font-bold text-sm tracking-tight text-white">{req.name}</p>
+                                        <p className="font-bold text-sm tracking-tight text-foreground">{req.name}</p>
                                         <p className="text-[10px] text-foreground/40 font-mono">@{req.username}</p>
                                     </div>
                                 </div>
@@ -699,7 +697,7 @@ const FriendCard = ({ friend, isFavorite = false, onAction }: { friend: any, isF
         <div className="flex items-center gap-4 mb-6">
             <AvatarWithFrame src={friend.avatar} username={friend.username || ''} size="md" />
             <div className="flex-1 overflow-hidden">
-                <p className="font-bold text-sm truncate text-white">{friend.name}</p>
+                <p className="font-bold text-sm truncate text-foreground">{friend.name}</p>
                 <p className="text-[10px] text-foreground/40 truncate font-mono">@{friend.username}</p>
             </div>
             <div className="flex flex-col gap-1">
@@ -729,7 +727,7 @@ const FriendCard = ({ friend, isFavorite = false, onAction }: { friend: any, isF
 );
 
 const StreakCalendar = ({ profile }: { profile: any }) => (
-    <div className="p-8 rounded-[2.5rem] bg-card/40 backdrop-blur-3xl border border-border relative overflow-hidden shadow-2xl shadow-cyan-500/5 group">
+    <div className="p-5 sm:p-8 rounded-[2.5rem] bg-card/40 backdrop-blur-3xl border border-border relative overflow-hidden shadow-2xl shadow-cyan-500/5 group">
         <div className="absolute inset-0 bg-gradient-to-br from-cyan-500/5 to-purple-500/5 opacity-0 group-hover:opacity-100 transition-opacity" />
         <div className="flex items-center justify-between mb-8 relative z-10">
             <h3 className="font-black text-[10px] uppercase tracking-widest text-foreground/40 flex items-center gap-2">
@@ -752,13 +750,13 @@ const StreakCalendar = ({ profile }: { profile: any }) => (
 );
 
 const ZedCorePreview = ({ setLocation }: { setLocation: any }) => (
-    <div className="p-8 rounded-[2.5rem] bg-card/40 backdrop-blur-3xl border border-border relative overflow-hidden shadow-2xl shadow-purple-500/5">
-        <h3 className="text-xl font-bold mb-6 flex items-center gap-3 text-white">
+    <div className="p-5 sm:p-8 rounded-[2.5rem] bg-card/40 backdrop-blur-3xl border border-border relative overflow-hidden shadow-2xl shadow-purple-500/5">
+        <h3 className="text-xl font-bold mb-6 flex items-center gap-3 text-foreground">
            <div className="p-2 bg-gradient-to-br from-purple-500 to-indigo-500 rounded-xl"><Bot className="w-5 h-5 text-white" /></div>
            ZED CORE
         </h3>
         <p className="text-xs text-foreground/40 mb-6 font-medium leading-relaxed">ZED is optimizing focus cycles based on your biometrics.</p>
-        <Button onClick={() => setLocation('/ai-coach')} className="w-full bg-white/5 hover:bg-white/10 border border-border py-6 rounded-2xl font-black text-[10px] uppercase tracking-widest gap-2 text-white">
+        <Button onClick={() => setLocation('/ai-coach')} className="w-full bg-white/5 hover:bg-white/10 border border-border py-6 rounded-2xl font-black text-[10px] uppercase tracking-widest gap-2 text-foreground">
             <Settings className="w-4 h-4" /> Neural Training Center
         </Button>
     </div>

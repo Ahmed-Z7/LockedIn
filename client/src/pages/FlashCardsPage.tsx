@@ -75,7 +75,7 @@ export default function FlashCardsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-background text-foreground p-6">
+    <div className="min-h-screen bg-background text-foreground px-4 sm:px-6 pt-24 sm:pt-28 pb-12">
       <div className="max-w-6xl mx-auto">
         {/* Header */}
         <motion.div
@@ -86,7 +86,7 @@ export default function FlashCardsPage() {
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-3">
               <BookOpen className="w-8 h-8 text-indigo-400" />
-              <h1 className="text-4xl font-bold bg-gradient-to-r from-indigo-400 to-cyan-400 bg-clip-text text-transparent">
+              <h1 className="text-3xl sm:text-4xl font-bold bg-gradient-to-r from-indigo-400 to-cyan-400 bg-clip-text text-transparent">
                 Flash Cards
               </h1>
             </div>
@@ -183,10 +183,10 @@ export default function FlashCardsPage() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.2 }}
-            className="bg-background border border-indigo-500/20 rounded-2xl p-8 backdrop-blur-sm"
+            className="bg-background border border-indigo-500/20 rounded-2xl p-5 sm:p-8 backdrop-blur-sm"
           >
-            <div className="flex items-center justify-between mb-6">
-              <h2 className="text-3xl font-bold">
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+              <h2 className="text-2xl sm:text-3xl font-bold">
                 {decks?.find((d) => d.id === selectedDeck)?.title}
               </h2>
               <Button

@@ -22,13 +22,13 @@ const SidebarItem = ({ icon: Icon, label, active, onClick, badge }: { icon: any,
   <motion.button
     whileHover={{ x: 4, backgroundColor: 'rgba(255,255,255,0.05)' }}
     onClick={onClick}
-    className={`w-full flex items-center justify-between px-4 py-2 rounded-xl transition-all duration-200 ${
-      active ? 'bg-white/10 text-white shadow-lg shadow-purple-500/10' : 'text-foreground/40 hover:text-white/70'
+    className={`shrink-0 lg:w-full flex items-center justify-center lg:justify-between px-2 lg:px-4 py-3 lg:py-2 rounded-xl max-lg:bg-white/5 transition-all duration-200 ${
+      active ? 'bg-white/10 max-lg:bg-purple-600! text-white shadow-lg shadow-purple-500/10' : 'text-foreground/40 hover:text-white/70'
     }`}
   >
-    <div className="flex items-center gap-3">
-      <Icon size={18} />
-      <span className="text-sm font-medium">{label}</span>
+    <div className="flex items-center gap-1.5 lg:gap-3">
+      <Icon size={18} className="shrink-0 max-sm:hidden" />
+      <span className="text-[13px] lg:text-sm font-medium max-lg:whitespace-nowrap">{label}</span>
     </div>
     {badge && <span className="px-2 py-0.5 rounded-full bg-purple-500 text-[10px] text-white font-bold">{badge}</span>}
   </motion.button>
@@ -99,7 +99,7 @@ export default function CommunityPage() {
   }, [params.id, location]);
 
   return (
-    <div className="min-h-screen bg-[#0A0A0F] text-white flex pt-16">
+    <div className="min-h-screen bg-[#0A0A0F] text-white flex flex-col lg:flex-row pt-20 lg:pt-[5.5rem]">
       <AnimatePresence>
         {showCreateGroup && (
           <CreateGroupModal 
@@ -109,9 +109,9 @@ export default function CommunityPage() {
         )}
       </AnimatePresence>
       {/* ── LEFT SIDEBAR ── */}
-      <aside className="w-[300px] border-r border-border/50 bg-[#0D0D14]/50 backdrop-blur-3xl flex flex-col p-6 fixed h-full z-20">
-        <div className="mb-10">
-          <h2 className="text-2xl font-black italic tracking-tighter bg-gradient-to-r from-purple-400 to-blue-400 bg-clip-text text-transparent mb-6">
+      <aside className="lg:w-[300px] border-b lg:border-b-0 lg:border-r border-border/50 bg-[#0D0D14]/50 backdrop-blur-3xl flex flex-col p-4 lg:p-6 lg:fixed lg:top-[5.5rem] lg:bottom-0 z-20">
+        <div className="mb-4 lg:mb-10">
+          <h2 className="text-2xl font-black italic tracking-tighter bg-gradient-to-r from-purple-400 to-blue-400 bg-clip-text text-transparent mb-3 lg:mb-6">
             LOCKEDIN SOCIAL
           </h2>
           
@@ -129,10 +129,10 @@ export default function CommunityPage() {
           </div>
         </div>
 
-        <ScrollArea className="flex-1 -mx-2 px-2">
-          <div className="space-y-8">
+        <ScrollArea className={`flex-1 lg:-mx-2 lg:px-2 [&>[data-slot=scroll-area-viewport]>div]:block!`}>
+          <div className="space-y-4 lg:space-y-8">
             {/* Main Navigation */}
-            <div data-tour="community" className="space-y-1">
+            <div data-tour="community" className="grid grid-cols-[auto_auto_auto] gap-1 lg:block lg:space-y-1">
               <SidebarItem 
                 icon={Hash} 
                 label="Global Feed" 
@@ -155,13 +155,13 @@ export default function CommunityPage() {
 
             {/* My Groups List */}
             <div>
-              <div className="flex items-center justify-between px-4 mb-3">
+              <div className="flex items-center justify-between px-1 lg:px-4 mb-2 lg:mb-3">
                 <span className="text-[10px] font-black uppercase tracking-[0.2em] text-foreground/30">My Groups</span>
-                <button onClick={() => setLocation('/groups/create')} className="text-purple-400 hover:text-purple-300 transition-colors">
+                <button onClick={() => setLocation('/groups/create')} aria-label="Create group" className="max-lg:p-2 max-lg:-m-2 text-purple-400 hover:text-purple-300 transition-colors">
                   <Plus size={14} />
                 </button>
               </div>
-              <div className="space-y-1">
+              <div className="flex lg:block gap-2 overflow-x-auto lg:space-y-1 [scrollbar-width:none]">
                 {myGroups.data?.map(g => (
                   <SidebarItem 
                     key={g.id}
@@ -176,13 +176,13 @@ export default function CommunityPage() {
 
             {/* Recent DMs */}
             <div>
-              <div className="px-4 mb-3 text-[10px] font-black uppercase tracking-[0.2em] text-foreground/30">Recent Chats</div>
-              <div className="space-y-1">
+              <div className="px-1 lg:px-4 mb-2 lg:mb-3 text-[10px] font-black uppercase tracking-[0.2em] text-foreground/30">Recent Chats</div>
+              <div className="flex lg:block gap-2 overflow-x-auto lg:space-y-1 [scrollbar-width:none]">
                 {conversations.data?.map(c => (
                   <button 
                     key={c.id} 
                     onClick={() => { setActiveTab('messages'); setLocation(`/messages?user=${c.id}`); }}
-                    className={`w-full flex items-center gap-3 px-4 py-2 text-sm rounded-xl transition-all ${
+                    className={`shrink-0 lg:w-full flex items-center gap-3 px-3 lg:px-4 py-2 text-sm whitespace-nowrap max-lg:bg-white/5 rounded-xl transition-all ${
                         new URLSearchParams(window.location.search).get('user') === String(c.id) ? 'bg-white/10 text-white' : 'text-foreground/40 hover:text-white hover:bg-white/5'
                     }`}
                   >
@@ -197,7 +197,7 @@ export default function CommunityPage() {
           </div>
         </ScrollArea>
 
-        <div className="mt-auto pt-6 border-t border-border/50">
+        <div className="max-lg:hidden mt-auto pt-6 border-t border-border/50">
           <button className="flex items-center gap-3 px-4 py-2 w-full text-foreground/40 hover:text-white transition-colors">
             <Settings size={18} />
             <span className="text-sm font-medium">Workspace Settings</span>
@@ -206,26 +206,26 @@ export default function CommunityPage() {
       </aside>
 
       {/* ── MAIN CONTENT ── */}
-      <main className="flex-1 ml-[300px] bg-[#0A0A0F] relative min-h-screen">
-        <ScrollArea className="h-screen pt-12 pb-24 px-12">
+      <main className="flex-1 min-w-0 lg:ms-[300px] bg-[#0A0A0F] relative">
+        <ScrollArea className="lg:h-[calc(100vh-5.5rem)] pt-6 lg:pt-8 pb-12 px-4 sm:px-6 lg:px-12 [&>[data-slot=scroll-area-viewport]>div]:block!">
           <AnimatePresence mode="wait">
             
             {/* 1. SEARCH RESULTS */}
             {activeTab === 'search' && (
               <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="max-w-4xl mx-auto space-y-12">
                  <div className="space-y-6">
-                    <h2 className="text-3xl font-black tracking-tighter italic">PEOPLE SEARCH <span className="text-purple-500">_</span> "{searchQuery}"</h2>
+                    <h2 className="text-2xl sm:text-3xl font-black tracking-tighter italic wrap-anywhere">PEOPLE SEARCH <span className="text-purple-500">_</span> "{searchQuery}"</h2>
                     {userSearch.data?.map(u => (
-                        <div key={u.id} className="p-6 rounded-3xl bg-card/30 border border-border/50 flex items-center justify-between hover:border-purple-500/30 transition-all group">
+                        <div key={u.id} className="p-4 sm:p-6 rounded-3xl bg-card/30 border border-border/50 flex flex-col xl:flex-row gap-4 xl:items-center justify-between hover:border-purple-500/30 transition-all group">
                            <div className="flex items-center gap-4">
                               <Avatar className="w-14 h-14 border-2 border-border/50 group-hover:border-purple-500/50 transition-colors">
                                  <AvatarImage src={u.avatar || undefined} />
                                  <AvatarFallback>{u.username?.[0] || '?'}</AvatarFallback>
                               </Avatar>
                               <div>
-                                 <h4 className="font-bold flex items-center gap-2 text-xl">
+                                 <h4 className="font-bold flex flex-wrap items-center gap-2 text-lg sm:text-xl">
                                    {u.name || 'Anonymous'}
-                                   <span className="px-3 py-1 rounded-full bg-purple-500/10 text-[10px] text-purple-400 border border-purple-500/20 font-black uppercase">Lv. {u.level || 1}</span>
+                                   <span className="px-3 py-1 whitespace-nowrap rounded-full bg-purple-500/10 text-[10px] text-purple-400 border border-purple-500/20 font-black uppercase">Lv. {u.level || 1}</span>
                                  </h4>
                                  <p className="text-sm text-foreground/40">@{u.username || 'unknown'} • {u.xp?.toLocaleString() || 0} XP earned</p>
                               </div>
@@ -233,11 +233,11 @@ export default function CommunityPage() {
                            <div className="flex gap-2">
                              <Button 
                                onClick={() => openChatWithUser(u.id, u.name || u.username || 'User', u.avatar)}
-                               className="bg-purple-600 hover:bg-purple-500 rounded-2xl h-12 px-6 font-bold"
+                               className="bg-purple-600 hover:bg-purple-500 max-xl:flex-1 rounded-2xl h-12 px-4 sm:px-6 font-bold"
                              >
                                <MessageSquare className="mr-2" size={18} /> Message
                              </Button>
-                             <Button onClick={() => setLocation(`/profile/${u.id}`)} variant="outline" className="rounded-2xl h-12 px-6 border-border hover:bg-white/5">View Profile</Button>
+                             <Button onClick={() => setLocation(`/profile/${u.id}`)} variant="outline" className="max-xl:flex-1 rounded-2xl h-12 px-4 sm:px-6 border-border hover:bg-white/5">View Profile</Button>
                            </div>
                         </div>
                     ))}
@@ -247,7 +247,7 @@ export default function CommunityPage() {
                  </div>
 
                  <div className="space-y-6">
-                    <h2 className="text-3xl font-black tracking-tighter italic">GROUP SEARCH <span className="text-blue-500">_</span> "{searchQuery}"</h2>
+                    <h2 className="text-2xl sm:text-3xl font-black tracking-tighter italic wrap-anywhere">GROUP SEARCH <span className="text-blue-500">_</span> "{searchQuery}"</h2>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         {groupSearch.data?.map(g => (
                             <GroupCard 
@@ -268,21 +268,21 @@ export default function CommunityPage() {
 
             {/* 2. GLOBAL FEED */}
             {activeTab === 'general' && (
-              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="max-w-4xl mx-auto py-12">
-                <div className="flex justify-between items-center mb-12">
+              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="max-w-4xl mx-auto lg:py-12">
+                <div className="flex flex-col xl:flex-row justify-between xl:items-center gap-6 mb-8 lg:mb-12">
                    <div>
-                      <h1 className="text-5xl font-black tracking-tighter mb-2">LOCKEDIN<span className="text-purple-500">·</span>COMMUNITY</h1>
+                      <h1 className="text-[clamp(1.75rem,8vw,3rem)] leading-tight lg:text-5xl font-black tracking-tighter mb-2">LOCKEDIN<span className="text-purple-500">·</span>COMMUNITY</h1>
                       <p className="text-foreground/40 font-medium tracking-wide">Connecting students world-wide.</p>
                    </div>
-                   <div className="flex gap-4">
+                   <div className="flex flex-wrap gap-3 lg:gap-4">
                       <Button 
                         onClick={() => { setActiveTab('groups'); setLocation('/groups'); }} 
                         variant="outline" 
-                        className="rounded-2xl h-14 px-8 font-bold border-purple-500/20 text-purple-400 hover:bg-purple-500/10"
+                        className="max-sm:flex-1 rounded-2xl h-12 lg:h-14 px-4 lg:px-8 font-bold border-purple-500/20 text-purple-400 hover:bg-purple-500/10"
                       >
                         <Users className="mr-2" size={20} /> Groups Community
                       </Button>
-                      <Button onClick={() => setLocation('/add-post')} className="bg-purple-600 hover:bg-purple-700 rounded-2xl h-14 px-8 font-bold shadow-lg shadow-purple-500/20">
+                      <Button onClick={() => setLocation('/add-post')} className="max-sm:flex-1 bg-purple-600 hover:bg-purple-700 rounded-2xl h-12 lg:h-14 px-4 lg:px-8 font-bold shadow-lg shadow-purple-500/20">
                         <Plus className="mr-2" size={20} /> New Post
                       </Button>
                    </div>
@@ -339,10 +339,10 @@ const GroupsHub = ({ myGroups, onSelectGroup, onCreateGroup }: any) => {
     });
 
     return (
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="max-w-6xl mx-auto py-12">
-            <div className="flex justify-between items-end mb-12">
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="max-w-6xl mx-auto lg:py-12">
+            <div className="flex flex-col xl:flex-row justify-between xl:items-end gap-6 mb-8 lg:mb-12">
                 <div>
-                    <h1 className="text-5xl font-black tracking-tighter mb-4 italic">
+                    <h1 className="text-3xl lg:text-5xl font-black tracking-tighter mb-2 lg:mb-4 italic wrap-anywhere">
                         {viewMode === 'my-groups' ? 'STUDY·COLLECTIVES' : 'DISCOVER·NEURAL·HUBS'}
                     </h1>
                     <p className="text-foreground/40 font-medium tracking-wide">
@@ -351,15 +351,15 @@ const GroupsHub = ({ myGroups, onSelectGroup, onCreateGroup }: any) => {
                             : 'Global collectives searching for peak performance peers.'}
                     </p>
                 </div>
-                <div className="flex gap-4">
+                <div className="flex flex-wrap gap-3 lg:gap-4">
                     <Button 
                         onClick={() => setViewMode(viewMode === 'my-groups' ? 'discover' : 'my-groups')}
                         variant="outline" 
-                        className={`h-14 px-8 rounded-2xl border-border ${viewMode === 'discover' ? 'bg-white text-black border-white' : ''}`}
+                        className={`max-sm:flex-1 h-12 lg:h-14 px-4 lg:px-8 rounded-2xl border-border ${viewMode === 'discover' ? 'bg-white text-black border-white' : ''}`}
                     >
                         {viewMode === 'my-groups' ? 'Discovery Mode' : 'My Hubs'}
                     </Button>
-                    <Button onClick={onCreateGroup} className="bg-purple-600 hover:bg-purple-700 rounded-2xl h-14 px-8 font-bold shadow-lg shadow-purple-500/20">
+                    <Button onClick={onCreateGroup} className="max-sm:flex-1 bg-purple-600 hover:bg-purple-700 rounded-2xl h-12 lg:h-14 px-4 lg:px-8 font-bold shadow-lg shadow-purple-500/20">
                         Initialize Collective
                     </Button>
                 </div>
@@ -371,7 +371,7 @@ const GroupsHub = ({ myGroups, onSelectGroup, onCreateGroup }: any) => {
                         key={g.id}
                         whileHover={{ y: -4, scale: 1.02 }}
                         onClick={() => (viewMode === 'my-groups' || g.isPrivate === 0) && onSelectGroup(g.id)}
-                        className="p-8 rounded-[2.5rem] bg-card/30 border border-border/50 backdrop-blur-xl hover:border-purple-500/30 transition-all cursor-pointer relative overflow-hidden group"
+                        className="p-6 lg:p-8 rounded-[2.5rem] bg-card/30 border border-border/50 backdrop-blur-xl hover:border-purple-500/30 transition-all cursor-pointer relative overflow-hidden group"
                     >
                         <div className="absolute inset-0 bg-gradient-to-br from-purple-500/5 to-blue-500/5 opacity-0 group-hover:opacity-100 transition-opacity" />
                         <div className="flex justify-between items-start mb-6">
@@ -397,7 +397,7 @@ const GroupsHub = ({ myGroups, onSelectGroup, onCreateGroup }: any) => {
                         <h3 className="text-xl font-bold mb-3 group-hover:text-purple-400 transition-colors">{g.name}</h3>
                         <p className="text-sm text-foreground/40 line-clamp-2 leading-relaxed mb-6">{g.description || 'Secure encrypted transmission hub.'}</p>
                         
-                        <div className="flex items-center gap-4 text-[10px] font-black uppercase tracking-widest text-foreground/20">
+                        <div className="flex items-center gap-2 lg:gap-4 text-[10px] font-black uppercase tracking-wide lg:tracking-widest text-foreground/20">
                             <Users size={12} />
                             <span>{g.memberCount || 1} SYNCED PEERS</span>
                             <span>•</span>
@@ -410,7 +410,7 @@ const GroupsHub = ({ myGroups, onSelectGroup, onCreateGroup }: any) => {
             </div>
             
             {(viewMode === 'my-groups' ? myGroups : discoverGroups)?.length === 0 && (
-                <div className="py-40 text-center">
+                <div className="py-20 lg:py-40 text-center">
                     <div className="w-20 h-20 rounded-full bg-white/5 flex items-center justify-center mx-auto mb-8 border border-dashed border-border">
                         <Search size={32} className="text-foreground/20" />
                     </div>
@@ -451,14 +451,14 @@ const DirectMessagesView = ({ selectedUserId }: { selectedUserId: number | null 
                     <MessageSquare size={40} className="text-foreground/20" />
                 </div>
                 <h2 className="text-3xl font-black mb-4">Select a conversation</h2>
-                <p className="text-foreground/40">Choose a peer from the sidebar to start studying together.</p>
+                <p className="text-foreground/40">Choose a peer from your recent chats to start studying together.</p>
             </div>
         );
     }
 
     return (
-        <div className="h-full flex flex-col max-w-4xl mx-auto py-6">
-            <header className="flex items-center justify-between mb-8 p-6 rounded-[2.5rem] bg-card/30 border border-border/50 backdrop-blur-3xl">
+        <div className="h-full flex flex-col max-w-4xl mx-auto lg:py-6">
+            <header className="flex items-center justify-between gap-3 mb-6 lg:mb-8 p-4 lg:p-6 rounded-3xl lg:rounded-[2.5rem] bg-card/30 border border-border/50 backdrop-blur-3xl">
                 <div className="flex items-center gap-4">
                     <Avatar className="w-12 h-12 border-2 border-purple-500/20">
                         <AvatarFallback>{activeConv?.username?.[0] || '?'}</AvatarFallback>
@@ -467,14 +467,14 @@ const DirectMessagesView = ({ selectedUserId }: { selectedUserId: number | null 
                         <h4 className="font-bold text-lg">{activeConv?.name || activeConv?.username || 'Syncing...'}</h4>
                         <div className="flex items-center gap-2">
                             <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                            <span className="text-[10px] uppercase font-black tracking-widest text-foreground/30">Secure Neural Link Established</span>
+                            <span className="text-[10px] uppercase font-black tracking-wide lg:tracking-widest text-foreground/30">Secure Neural Link Established</span>
                         </div>
                     </div>
                 </div>
-                <Button variant="outline" className="rounded-xl border-border hover:bg-white/5">View Profile</Button>
+                <Button variant="outline" className="max-sm:hidden rounded-xl border-border hover:bg-white/5">View Profile</Button>
             </header>
 
-            <ScrollArea className="flex-1 px-4 mb-6">
+            <ScrollArea className="flex-1 max-lg:min-h-[35dvh] lg:px-4 mb-6 [&>[data-slot=scroll-area-viewport]>div]:block!">
                 <div className="space-y-6">
                     {messagesQuery.data?.map((msg, idx) => {
                         const isOwn = msg.senderId !== selectedUserId;
@@ -485,12 +485,12 @@ const DirectMessagesView = ({ selectedUserId }: { selectedUserId: number | null 
                                 animate={{ opacity: 1, x: 0 }}
                                 className={`flex ${isOwn ? 'justify-end' : 'justify-start'}`}
                             >
-                                <div className={`max-w-[70%] p-5 rounded-[2rem] ${
+                                <div className={`max-w-[85%] lg:max-w-[70%] p-4 lg:p-5 rounded-3xl lg:rounded-[2rem] ${
                                     isOwn 
                                         ? 'bg-purple-600 text-white rounded-tr-none shadow-lg shadow-purple-500/20' 
                                         : 'bg-card/40 border border-border/50 text-foreground/80 rounded-tl-none backdrop-blur-xl'
                                 }`}>
-                                    <p className="text-sm leading-relaxed">{msg.content}</p>
+                                    <p className="text-sm leading-relaxed wrap-anywhere">{msg.content}</p>
                                     <p className={`text-[9px] font-black uppercase tracking-widest mt-2 ${isOwn ? 'text-foreground/40' : 'text-foreground/20'}`}>
                                         {new Date(msg.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                                     </p>
@@ -501,7 +501,7 @@ const DirectMessagesView = ({ selectedUserId }: { selectedUserId: number | null 
                 </div>
             </ScrollArea>
 
-            <div className="p-4 rounded-[2.5rem] bg-card/30 border border-border/50 backdrop-blur-3xl group focus-within:border-purple-500/30 transition-all">
+            <div className="max-lg:sticky max-lg:bottom-3 max-lg:bg-[#16161f] p-3 lg:p-4 rounded-[2.5rem] bg-card/30 border border-border/50 backdrop-blur-3xl group focus-within:border-purple-500/30 transition-all">
                 <div className="flex items-center gap-4">
                     <Input 
                         placeholder="Type a neural message..." 
@@ -545,14 +545,14 @@ const CreateGroupModal = ({ onClose, onCreated }: { onClose: () => void, onCreat
             initial={{ opacity: 0 }} 
             animate={{ opacity: 1 }} 
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[100] flex items-center justify-center p-6 bg-background/80 backdrop-blur-md"
+            className="fixed inset-0 z-[100] flex items-center justify-center p-4 lg:p-6 bg-background/80 backdrop-blur-md"
         >
             <motion.div 
                 initial={{ scale: 0.9, y: 20 }}
                 animate={{ scale: 1, y: 0 }}
-                className="w-full max-w-xl bg-[#0D0D14] border border-border p-10 rounded-[3rem] shadow-2xl shadow-purple-500/10"
+                className="w-full max-w-xl max-h-full overflow-y-auto bg-[#0D0D14] border border-border p-6 sm:p-10 rounded-[2rem] sm:rounded-[3rem] shadow-2xl shadow-purple-500/10"
             >
-                <h2 className="text-4xl font-black italic tracking-tighter mb-8 bg-gradient-to-r from-purple-400 to-blue-400 bg-clip-text text-transparent">
+                <h2 className="text-3xl sm:text-4xl font-black italic tracking-tighter mb-6 sm:mb-8 bg-gradient-to-r from-purple-400 to-blue-400 bg-clip-text text-transparent">
                     INITIALIZE GROUP
                 </h2>
                 
@@ -584,14 +584,14 @@ const CreateGroupModal = ({ onClose, onCreated }: { onClose: () => void, onCreat
                         </div>
                         <button 
                             onClick={() => setIsPublic(!isPublic)}
-                            className={`w-14 h-8 rounded-full p-1 transition-colors ${isPublic ? 'bg-purple-600' : 'bg-white/10'}`}
+                            className={`w-14 h-8 shrink-0 rounded-full p-1 transition-colors ${isPublic ? 'bg-purple-600' : 'bg-white/10'}`}
                         >
                             <div className={`w-6 h-6 rounded-full bg-white transition-transform ${isPublic ? 'translate-x-6' : 'translate-x-0'}`} />
                         </button>
                     </div>
                 </div>
 
-                <div className="flex gap-4 mt-10">
+                <div className="flex gap-2 sm:gap-4 mt-6 sm:mt-10">
                     <Button onClick={onClose} variant="ghost" className="flex-1 h-14 rounded-2xl font-bold">Abort</Button>
                     <Button 
                         onClick={() => createGroup.mutate({ name, description, isPublic })}
@@ -625,8 +625,8 @@ const GroupChat = ({ groupId }: { groupId: number }) => {
     });
 
     return (
-        <div className="h-[600px] flex flex-col bg-card/10 border border-border/50 rounded-[2.5rem] overflow-hidden backdrop-blur-3xl">
-            <ScrollArea className="flex-1 p-8">
+        <div className="h-[min(600px,75dvh)] lg:h-[600px] flex flex-col bg-card/10 border border-border/50 rounded-[2.5rem] overflow-hidden backdrop-blur-3xl">
+            <ScrollArea className="flex-1 min-h-0 p-4 lg:p-8 [&>[data-slot=scroll-area-viewport]>div]:block!">
                 <div className="space-y-6">
                     {chatQuery.data?.map((msg) => (
                         <div key={msg.id} className="flex gap-4 group">
@@ -638,15 +638,15 @@ const GroupChat = ({ groupId }: { groupId: number }) => {
                                     <span className="font-bold text-foreground/80 group-hover:text-purple-400 transition-colors">{msg.authorName || msg.authorUsername}</span>
                                     <span className="text-[10px] font-black uppercase tracking-widest text-foreground/20">{new Date(msg.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
                                 </div>
-                                <p className="text-sm text-white/50 leading-relaxed">{msg.content}</p>
+                                <p className="text-sm text-white/50 leading-relaxed wrap-anywhere">{msg.content}</p>
                             </div>
                         </div>
                     ))}
                 </div>
             </ScrollArea>
             
-            <div className="p-6 border-t border-border/50">
-                <div className="flex items-center gap-4 bg-white/5 rounded-2xl px-6 py-2 focus-within:ring-2 focus-within:ring-purple-500/50 transition-all">
+            <div className="p-3 lg:p-6 border-t border-border/50">
+                <div className="flex items-center gap-2 lg:gap-4 bg-white/5 rounded-2xl px-3 lg:px-6 py-2 focus-within:ring-2 focus-within:ring-purple-500/50 transition-all">
                     <Input 
                         placeholder="Neural sync..." 
                         className="bg-transparent border-none focus-visible:ring-0"
@@ -729,15 +729,15 @@ const GroupEnvironment = ({ groupId }: { groupId: number }) => {
     // Restricted View for non-members
     if (thisGroup && thisGroup.status !== 'approved') {
         return (
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="py-20 max-w-4xl mx-auto">
-                <div className="p-12 rounded-[3.5rem] bg-gradient-to-br from-purple-900/20 to-blue-900/20 border border-border backdrop-blur-3xl text-center relative overflow-hidden">
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="lg:py-20 max-w-4xl mx-auto">
+                <div className="px-5 py-10 lg:p-12 rounded-[2.5rem] lg:rounded-[3.5rem] bg-gradient-to-br from-purple-900/20 to-blue-900/20 border border-border backdrop-blur-3xl text-center relative overflow-hidden">
                     <div className="absolute inset-0 bg-grid-white/[0.02] bg-[size:40px_40px]" />
                     <div className="relative z-10">
                         <div className="w-24 h-24 rounded-[2rem] bg-gradient-to-br from-purple-600 to-blue-600 flex items-center justify-center text-4xl font-black italic mx-auto mb-8 shadow-2xl shadow-purple-500/20">
                             {thisGroup.name[0]}
                         </div>
-                        <h1 className="text-5xl font-black tracking-tighter mb-4">{thisGroup.name}</h1>
-                        <p className="text-xl text-foreground/40 mb-12 max-w-xl mx-auto leading-relaxed">{thisGroup.description || 'This collective is currently encrypted. Request a neural link to participate.'}</p>
+                        <h1 className="text-3xl lg:text-5xl font-black tracking-tighter mb-4">{thisGroup.name}</h1>
+                        <p className="text-base lg:text-xl text-foreground/40 mb-8 lg:mb-12 max-w-xl mx-auto leading-relaxed">{thisGroup.description || 'This collective is currently encrypted. Request a neural link to participate.'}</p>
                         
                         <div className="flex flex-col items-center gap-6">
                             {thisGroup.status === 'pending' ? (
@@ -748,7 +748,7 @@ const GroupEnvironment = ({ groupId }: { groupId: number }) => {
                                 <Button 
                                     onClick={() => requestJoin.mutate(groupId)}
                                     disabled={requestJoin.isPending || joinViaInvite.isPending}
-                                    className="bg-white text-black hover:bg-white/90 rounded-[2rem] h-20 px-12 font-black text-xl shadow-2xl shadow-white/10 group overflow-hidden"
+                                    className="bg-white text-black hover:bg-white/90 rounded-[2rem] h-16 lg:h-20 px-6 lg:px-12 font-black text-base lg:text-xl shadow-2xl shadow-white/10 group overflow-hidden"
                                 >
                                     <span className="relative z-10 flex items-center gap-3">
                                         INITIATE NEURAL SYNC <ChevronRight size={24} />
@@ -756,7 +756,7 @@ const GroupEnvironment = ({ groupId }: { groupId: number }) => {
                                 </Button>
                             )}
                             
-                            <div className="flex items-center gap-12 text-foreground/20 font-black uppercase tracking-[0.3em] text-[10px]">
+                            <div className="flex flex-wrap justify-center items-center gap-x-6 gap-y-3 lg:gap-12 text-foreground/20 font-black uppercase tracking-[0.15em] lg:tracking-[0.3em] text-[10px]">
                                 <div className="flex items-center gap-2">
                                     <Users size={14} /> {thisGroup.memberCount} PEERS
                                 </div>
@@ -782,22 +782,22 @@ const GroupEnvironment = ({ groupId }: { groupId: number }) => {
     }
 
     return (
-        <motion.div initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} className="py-12">
-            <header className="mb-12">
+        <motion.div initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} className="lg:py-12">
+            <header className="mb-6 lg:mb-12">
                 <div className="flex items-center gap-4 mb-6">
                     <span className="px-3 py-1 rounded-full bg-purple-500/10 text-purple-400 text-[10px] font-black uppercase tracking-[0.2em] border border-purple-500/20">Active Group</span>
                     <span className="text-foreground/20">•</span>
                     <span className="text-foreground/40 text-sm font-medium">{thisGroup?.memberCount || 1} Members Syncing</span>
                 </div>
-                <h1 className="text-6xl font-black tracking-tighter mb-4">{thisGroup?.name || 'Loading Neural Hub...'}</h1>
-                <p className="text-xl text-foreground/40 max-w-3xl leading-relaxed">{thisGroup?.description}</p>
+                <h1 className="text-4xl lg:text-6xl font-black tracking-tighter mb-3 lg:mb-4 wrap-anywhere">{thisGroup?.name || 'Loading Neural Hub...'}</h1>
+                <p className="text-base lg:text-xl text-foreground/40 max-w-3xl leading-relaxed">{thisGroup?.description}</p>
                 
-                <div className="flex gap-2 mt-8 overflow-x-auto pb-2">
+                <div className="flex gap-1 lg:gap-2 mt-6 lg:mt-8 max-lg:-mx-4 max-lg:px-4 overflow-x-auto pb-2 max-lg:[scrollbar-width:none]">
                     {['feed', 'tasks', 'chat', 'sessions', 'leaderboard'].map((tab) => (
                         <button 
                             key={tab}
                             onClick={() => setSubTab(tab as any)}
-                            className={`px-6 py-3 rounded-2xl text-sm font-bold capitalize transition-all whitespace-nowrap ${
+                            className={`px-4 lg:px-6 py-3 rounded-2xl text-sm font-bold capitalize transition-all whitespace-nowrap ${
                                 subTab === tab ? 'bg-white text-black shadow-lg shadow-white/10' : 'text-foreground/40 hover:text-white hover:bg-white/5'
                             }`}
                         >
@@ -807,8 +807,8 @@ const GroupEnvironment = ({ groupId }: { groupId: number }) => {
                 </div>
             </header>
 
-            <div className="grid grid-cols-1 lg:grid-cols-[1fr_300px] gap-12">
-                <main>
+            <div className="grid grid-cols-1 xl:grid-cols-[1fr_300px] gap-8 lg:gap-12">
+                <main className="min-w-0">
                     {subTab === 'feed' && (
                         <div className="space-y-8">
                             <PostCreator groupId={groupId} />
@@ -823,7 +823,7 @@ const GroupEnvironment = ({ groupId }: { groupId: number }) => {
                     )}
                     {subTab === 'tasks' && (
                         <div className="space-y-6">
-                            <div className="flex justify-between items-center p-8 rounded-[2rem] bg-card/30 border border-border/50">
+                            <div className="flex justify-between items-center gap-4 p-5 lg:p-8 rounded-[2rem] bg-card/30 border border-border/50">
                                 <div>
                                     <h3 className="text-xl font-bold mb-2">Group Tasks</h3>
                                     <p className="text-sm text-foreground/40">Collaborative goals for this week.</p>
@@ -832,7 +832,7 @@ const GroupEnvironment = ({ groupId }: { groupId: number }) => {
                             </div>
                             <div className="grid gap-4">
                                 {groupTasks.data?.map(t => (
-                                    <div key={t.id} className="p-6 rounded-[2rem] bg-white/5 border border-border/50 flex items-center justify-between group">
+                                    <div key={t.id} className="p-4 lg:p-6 rounded-[2rem] bg-white/5 border border-border/50 flex flex-wrap items-center justify-between gap-3 group">
                                         <div className="flex items-center gap-4">
                                             <div className={`w-10 h-10 rounded-xl border-2 border-border flex items-center justify-center transition-colors group-hover:border-blue-500/50`}>
                                                 {t.status === 'completed' ? <CheckCircle2 className="text-emerald-400" size={18} /> : <div className="w-2 h-2 rounded-full bg-white/20" />}
@@ -855,7 +855,7 @@ const GroupEnvironment = ({ groupId }: { groupId: number }) => {
                         <GroupChat groupId={groupId} />
                     )}
                     {subTab === 'sessions' && (
-                        <div className="p-20 text-center bg-card/30 rounded-[3rem] border border-dashed border-border">
+                        <div className="px-5 py-12 lg:p-20 text-center bg-card/30 rounded-[3rem] border border-dashed border-border">
                             <div className="w-20 h-20 rounded-full bg-purple-500/10 flex items-center justify-center mx-auto mb-8 shadow-2xl shadow-purple-500/20">
                                 <Clock size={32} className="text-purple-400 animate-pulse" />
                             </div>
@@ -867,7 +867,7 @@ const GroupEnvironment = ({ groupId }: { groupId: number }) => {
                                     toast.success("Synchronizing session across all group members...");
                                     setLocation('/study-session/group-' + groupId);
                                 }}
-                                className="bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 rounded-2xl h-16 px-12 font-black shadow-xl shadow-purple-500/30"
+                                className="bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 rounded-2xl h-14 lg:h-16 px-6 lg:px-12 font-black shadow-xl shadow-purple-500/30"
                             >
                                 Start Collective Session
                             </Button>
@@ -875,9 +875,9 @@ const GroupEnvironment = ({ groupId }: { groupId: number }) => {
                     )}
                     {subTab === 'leaderboard' && (
                         <div className="space-y-4">
-                            <div className="flex justify-between items-end p-8 rounded-[2rem] bg-gradient-to-r from-purple-900/40 to-blue-900/40 border border-purple-500/20 shadow-2xl shadow-purple-500/10 mb-8">
+                            <div className="flex justify-between items-end p-5 lg:p-8 rounded-[2rem] bg-gradient-to-r from-purple-900/40 to-blue-900/40 border border-purple-500/20 shadow-2xl shadow-purple-500/10 mb-8">
                                 <div>
-                                    <h3 className="text-3xl font-black mb-2 flex items-center gap-3">
+                                    <h3 className="text-2xl lg:text-3xl font-black mb-2 flex items-center gap-3">
                                        <Award className="w-8 h-8 text-yellow-400" /> 
                                        In-Group Rankings
                                     </h3>
@@ -890,10 +890,10 @@ const GroupEnvironment = ({ groupId }: { groupId: number }) => {
                                     <div className="w-10 h-10 rounded-full border-4 border-purple-500/30 border-t-purple-500 animate-spin" />
                                 </div>
                             ) : (
-                                <div className="space-y-4 bg-card/20 p-8 rounded-[2.5rem] border border-border/50">
+                                <div className="space-y-3 lg:space-y-4 bg-card/20 p-3 lg:p-8 rounded-[2rem] lg:rounded-[2.5rem] border border-border/50">
                                     {leaderboardQuery.data?.map((member, idx) => (
-                                        <div key={member.id} className="flex items-center gap-6 p-4 rounded-2xl bg-white/5 border border-border/50 hover:bg-white/10 transition-colors">
-                                            <div className="w-8 text-center font-black text-2xl text-foreground/40">
+                                        <div key={member.id} className="flex items-center gap-3 lg:gap-6 p-3 lg:p-4 rounded-2xl bg-white/5 border border-border/50 hover:bg-white/10 transition-colors">
+                                            <div className="w-8 text-center font-black text-lg lg:text-2xl text-foreground/40">
                                                 #{idx + 1}
                                             </div>
                                             
@@ -902,18 +902,18 @@ const GroupEnvironment = ({ groupId }: { groupId: number }) => {
                                                 <AvatarFallback>{member.name?.[0] || 'U'}</AvatarFallback>
                                             </Avatar>
 
-                                            <div className="flex-1">
-                                                <div className="font-bold text-lg flex items-center gap-2">
+                                            <div className="flex-1 min-w-0">
+                                                <div className="font-bold lg:text-lg flex flex-wrap items-center gap-x-2">
                                                     {member.name}
                                                     {member.role === 'admin' && (
                                                         <span className="px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-400 text-[9px] font-black uppercase">Admin</span>
                                                     )}
                                                 </div>
-                                                <div className="text-sm text-foreground/40">@{member.username} • Level {member.level}</div>
+                                                <div className="text-xs lg:text-sm text-foreground/40 truncate">@{member.username} • Level {member.level}</div>
                                             </div>
 
                                             <div className="text-right">
-                                                <div className="font-black text-2xl text-purple-400 flex items-center gap-2">
+                                                <div className="font-black text-lg lg:text-2xl text-purple-400 flex items-center gap-2">
                                                     {member.xp?.toLocaleString()} <Zap className="w-5 h-5 text-purple-500" />
                                                 </div>
                                                 <div className="text-[10px] uppercase tracking-widest text-foreground/20 font-bold">Total XP</div>
@@ -1064,12 +1064,12 @@ const GroupEnvironment = ({ groupId }: { groupId: number }) => {
         <motion.div 
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
-            className="p-10 rounded-[3rem] bg-card/30 border border-border/50 backdrop-blur-3xl hover:border-purple-500/20 transition-all group relative overflow-hidden"
+            className="p-5 lg:p-10 rounded-[2rem] lg:rounded-[3rem] bg-card/30 border border-border/50 backdrop-blur-3xl hover:border-purple-500/20 transition-all group relative overflow-hidden"
         >
             <div className="absolute top-0 right-0 w-32 h-32 bg-purple-500/5 blur-[60px] pointer-events-none" />
             
-            <div className="flex items-center gap-4 mb-8">
-                <Avatar className="w-14 h-14 border-2 border-border/50 ring-4 ring-purple-500/5">
+            <div className="flex items-center gap-3 lg:gap-4 mb-5 lg:mb-8">
+                <Avatar className="w-12 h-12 lg:w-14 lg:h-14 border-2 border-border/50 ring-4 ring-purple-500/5">
                     <AvatarFallback className="bg-gradient-to-br from-purple-600 to-blue-600 text-lg font-black">{post.authorName?.[0] || 'U'}</AvatarFallback>
                 </Avatar>
                 <div>
@@ -1080,13 +1080,13 @@ const GroupEnvironment = ({ groupId }: { groupId: number }) => {
                 </div>
             </div>
 
-            <h3 className="text-3xl font-black tracking-tighter mb-4 group-hover:text-purple-400 transition-colors leading-tight">{post.title}</h3>
-            <p className="text-foreground/60 leading-relaxed text-lg mb-8 font-medium">{post.content}</p>
+            <h3 className="text-2xl lg:text-3xl font-black tracking-tighter mb-3 lg:mb-4 wrap-anywhere group-hover:text-purple-400 transition-colors leading-tight">{post.title}</h3>
+            <p className="text-foreground/60 leading-relaxed lg:text-lg mb-5 lg:mb-8 font-medium wrap-anywhere">{post.content}</p>
             
-            <div className="flex gap-6 pt-8 border-t border-border/50 items-center">
+            <div className="flex flex-wrap gap-3 lg:gap-6 pt-5 lg:pt-8 border-t border-border/50 items-center">
                 <button 
                     onClick={handleLike}
-                    className={`flex items-center gap-3 px-6 py-3 rounded-2xl transition-all font-black text-sm ${
+                    className={`flex items-center gap-2 lg:gap-3 px-4 lg:px-6 py-3 rounded-2xl transition-all font-black text-sm ${
                         isLiked ? 'bg-red-500 text-white shadow-lg shadow-red-500/20' : 'bg-white/5 text-foreground/30 hover:bg-white/10 hover:text-red-400'
                     }`}
                 >
@@ -1096,7 +1096,7 @@ const GroupEnvironment = ({ groupId }: { groupId: number }) => {
                 
                 <button 
                     onClick={() => setShowComments(!showComments)}
-                    className="flex items-center gap-3 px-6 py-3 rounded-2xl bg-white/5 text-foreground/30 hover:bg-white/10 hover:text-blue-400 transition-all font-black text-sm"
+                    className="flex items-center gap-2 lg:gap-3 px-4 lg:px-6 py-3 rounded-2xl bg-white/5 text-foreground/30 hover:bg-white/10 hover:text-blue-400 transition-all font-black text-sm"
                 >
                     <MessageCircle size={20} /> 
                     <span>{post.commentsCount || 0}</span>
@@ -1105,13 +1105,13 @@ const GroupEnvironment = ({ groupId }: { groupId: number }) => {
                 {isOwnerOrAdmin && type === 'community' && (
                     <button 
                         onClick={() => deletePost.mutate({ postId: post.id })}
-                        className="flex items-center gap-3 px-6 py-3 rounded-2xl bg-white/5 text-foreground/30 hover:bg-red-500 hover:text-white transition-all font-black text-sm"
+                        className="flex items-center gap-2 lg:gap-3 px-4 lg:px-6 py-3 rounded-2xl bg-white/5 text-foreground/30 hover:bg-red-500 hover:text-white transition-all font-black text-sm"
                     >
                         Delete
                     </button>
                 )}
 
-                <div className="ml-auto flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-foreground/10">
+                <div className="max-sm:hidden ml-auto flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-foreground/10">
                     <Hash size={12} /> SECURE TRANSMISSION
                 </div>
             </div>
@@ -1125,7 +1125,7 @@ const GroupEnvironment = ({ groupId }: { groupId: number }) => {
                         className="overflow-hidden"
                     >
                         <div className="mt-8 space-y-4 pt-8 border-t border-border/50">
-                            <div className="flex gap-4">
+                            <div className="flex gap-2 lg:gap-4">
                                 <Input 
                                     placeholder="Add a neural comment..." 
                                     className="h-12 bg-white/5 border-border/50 rounded-2xl px-6 focus:ring-purple-500/50"
@@ -1153,7 +1153,7 @@ const GroupEnvironment = ({ groupId }: { groupId: number }) => {
                                                 <span className="text-xs font-black text-foreground/80">{comment.authorName}</span>
                                                 <span className="text-[9px] text-foreground/20 uppercase font-black">{new Date(comment.createdAt).toLocaleDateString()}</span>
                                             </div>
-                                            <p className="text-sm text-foreground/60 font-medium">{comment.content}</p>
+                                            <p className="text-sm text-foreground/60 font-medium wrap-anywhere">{comment.content}</p>
                                         </div>
                                     </div>
                                 ))}
@@ -1181,14 +1181,14 @@ const PostCreator = ({ groupId }: { groupId?: number }) => {
     });
 
     return (
-        <div className="p-10 rounded-[3rem] bg-gradient-to-br from-white/10 to-white/5 border border-border backdrop-blur-3xl shadow-2xl shadow-purple-500/5 group focus-within:border-purple-500/40 transition-all">
+        <div className="p-5 lg:p-10 rounded-[2rem] lg:rounded-[3rem] bg-gradient-to-br from-white/10 to-white/5 border border-border backdrop-blur-3xl shadow-2xl shadow-purple-500/5 group focus-within:border-purple-500/40 transition-all">
             <div className="flex items-center gap-3 mb-6">
                 <div className="w-2 h-8 bg-purple-500 rounded-full animate-pulse" />
-                <span className="text-xs font-black uppercase tracking-[0.3em] text-foreground/40">Broadcasting to Collective</span>
+                <span className="text-xs font-black uppercase tracking-[0.15em] lg:tracking-[0.3em] text-foreground/40">Broadcasting to Collective</span>
             </div>
             <Input 
                 placeholder="Post Designation (Title)" 
-                className="bg-transparent border-none text-2xl font-black p-0 mb-6 focus-visible:ring-0 placeholder:text-foreground/10 h-auto"
+                className="bg-transparent border-none text-xl lg:text-2xl font-black p-0 mb-6 focus-visible:ring-0 placeholder:text-foreground/10 h-auto"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
             />
@@ -1198,7 +1198,7 @@ const PostCreator = ({ groupId }: { groupId?: number }) => {
                 value={content}
                 onChange={(e) => setContent(e.target.value)}
             />
-            <div className="flex justify-between items-center pt-8 mt-4 border-t border-border/50">
+            <div className="flex flex-wrap justify-between items-center gap-3 pt-5 lg:pt-8 mt-4 border-t border-border/50">
                 <div className="flex gap-2">
                     <Button variant="ghost" size="sm" className="rounded-xl text-foreground/20 hover:text-purple-400 hover:bg-purple-400/10">
                         <Plus size={18} className="mr-2" /> Add Intel
@@ -1207,7 +1207,7 @@ const PostCreator = ({ groupId }: { groupId?: number }) => {
                 <Button 
                     onClick={() => createPost.mutate({ groupId: groupId!, title, content })}
                     disabled={!title || !content || createPost.isPending}
-                    className="bg-purple-600 hover:bg-purple-700 text-white rounded-2xl h-14 px-10 font-black shadow-xl shadow-purple-500/20 active:scale-95 transition-all flex items-center gap-3"
+                    className="bg-purple-600 hover:bg-purple-700 text-white max-sm:w-full rounded-2xl h-14 px-6 lg:px-10 font-black shadow-xl shadow-purple-500/20 active:scale-95 transition-all flex items-center gap-3"
                 >
                     INITIATE BROADCAST <Send size={20} />
                 </Button>

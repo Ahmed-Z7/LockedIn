@@ -62,7 +62,7 @@ export default function GamificationLevelsPage({ embedded, onClose }: Gamificati
     const overallProgress = sessions? (sessions.filter(s => s.completed === 1).length / sessions.length) * 100 : 0;
 
     return (
-        <div className="min-h-screen pt-24 pb-12 px-4 bg-[#000d1a] text-white relative overflow-hidden">
+        <div className="min-h-screen pt-24 sm:pt-28 pb-12 px-4 bg-[#000d1a] text-white relative overflow-hidden">
             {/* Background Effects */}
             <div className="absolute top-0 left-0 w-full h-full bg-[radial-gradient(circle_at_50%_50%,rgba(75,0,130,0.2),transparent_70%)] pointer-events-none" />
             

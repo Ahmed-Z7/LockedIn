@@ -52,7 +52,7 @@ export default function SchedulePage() {
   const generateQuizMutation = trpc.aiCoach.generateQuiz.useMutation();
 
   useEffect(() => {
-    chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    chatEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }, [messages]);
 
   const handleToggleStatus = async (id: number, current: number) => {
@@ -115,7 +115,7 @@ export default function SchedulePage() {
   const progressPercent = totalSessions > 0 ? Math.round((completedSessions / totalSessions) * 100) : 0;
 
   return (
-    <div className="min-h-screen pt-44 pb-12 px-6 bg-[#09090b] relative overflow-hidden">
+    <div className="min-h-screen pt-28 pb-12 px-6 bg-[#09090b] relative overflow-hidden">
       {/* Dynamic Background Elements */}
       <div className="absolute top-0 right-0 w-[50vw] h-[50vw] bg-purple-600/10 rounded-full blur-[120px] pointer-events-none animate-pulse" />
       <div className="absolute bottom-0 left-0 w-[30vw] h-[30vw] bg-indigo-600/5 rounded-full blur-[100px] pointer-events-none" />
@@ -179,22 +179,22 @@ export default function SchedulePage() {
           
           {/* Left Column: Schedule List */}
           <div className="lg:col-span-8 space-y-8">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div>
                 <h1 className="text-4xl font-black tracking-tighter text-white">Neural Timeline</h1>
                 <p className="text-foreground/40 text-sm font-medium">Synchronizing your biological rhythm with data.</p>
               </div>
-              <div className="flex gap-4">
+              <div className="flex flex-wrap gap-3 md:gap-4">
                 <Button 
                     onClick={() => setIsProgressMapOpen(true)}
-                    className="bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border border-cyan-500/20 rounded-2xl h-12 px-6 gap-2 group transition-all"
+                    className="bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border border-cyan-500/20 max-sm:w-full rounded-2xl h-12 px-6 gap-2 group transition-all"
                 >
                   <Map className="w-5 h-5 group-hover:scale-110 transition-transform" />
                   View Progress Map
                 </Button>
                 <Button 
                     onClick={() => setLocation('/start-learning')}
-                    className="bg-white/5 hover:bg-white/10 text-white border border-border rounded-2xl h-12 px-6 gap-2 group transition-all"
+                    className="bg-white/5 hover:bg-white/10 text-white border border-border max-sm:w-full rounded-2xl h-12 px-6 gap-2 group transition-all"
                 >
                   <Plus className="w-5 h-5 group-hover:rotate-90 transition-transform" />
                   Initialize New Path
@@ -224,12 +224,12 @@ export default function SchedulePage() {
                     )} />
 
                     <div className={cn(
-                      "group p-6 rounded-[2rem] border transition-all duration-500",
+                      "group p-5 sm:p-6 rounded-[2rem] border transition-all duration-500",
                       session.completed 
                         ? "bg-white/[0.02] border-emerald-500/10 opacity-70" 
                         : "bg-white/5 border-border/50 hover:border-purple-500/30 hover:bg-white/[0.07] hover:translate-x-2"
                     )}>
-                      <div className="flex items-start gap-6">
+                      <div className="flex flex-col md:flex-row items-stretch md:items-start gap-5 md:gap-6">
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-3 mb-2">
                             <h3 className={cn(
@@ -245,7 +245,7 @@ export default function SchedulePage() {
                             )}
                           </div>
 
-                          <div className="flex flex-wrap items-center gap-6 text-[10px] font-black uppercase tracking-widest text-foreground/30">
+                          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-[10px] font-black uppercase tracking-widest text-foreground/30">
                             <span className="flex items-center gap-2">
                               <Calendar className="w-3.5 h-3.5" />
                               {new Date(session.scheduledTime).toLocaleDateString('en-US', { month: 'short', day: 'numeric', weekday: 'short' })}
@@ -263,12 +263,12 @@ export default function SchedulePage() {
                           </div>
                         </div>
 
-                        <div className="flex flex-col gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <div className="flex flex-col gap-2 opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity">
                           {!session.completed && (
-                            <div className="flex gap-2">
+                            <div className="flex flex-wrap gap-2">
                               <Button 
                                 onClick={() => setLocation(`/study-session/${session.id}`)}
-                                className="h-10 px-4 rounded-2xl bg-purple-600 hover:bg-purple-700 text-white shadow-lg shadow-purple-500/20 text-[10px] font-black uppercase tracking-widest gap-2"
+                                className="h-10 px-4 max-md:flex-1 rounded-2xl bg-purple-600 hover:bg-purple-700 text-white shadow-lg shadow-purple-500/20 text-[10px] font-black uppercase tracking-widest gap-2"
                               >
                                 <Play className="w-4 h-4 fill-current" />
                                 Join Session
@@ -278,7 +278,7 @@ export default function SchedulePage() {
                                   setSelectedSessionForExam(session);
                                   setExamConfig({ open: true, count: 10 });
                                 }}
-                                className="h-10 px-4 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 hover:bg-indigo-500/20 text-indigo-400 text-[10px] font-black uppercase tracking-widest gap-2"
+                                className="h-10 px-4 max-md:flex-1 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 hover:bg-indigo-500/20 text-indigo-400 text-[10px] font-black uppercase tracking-widest gap-2"
                               >
                                 <BookOpen className="w-4 h-4" />
                                 Enter Exam
@@ -322,7 +322,7 @@ export default function SchedulePage() {
             <motion.div 
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
-              className="bg-white/5 backdrop-blur-3xl border border-border rounded-[2.5rem] overflow-hidden flex flex-col shadow-2xl h-[650px] relative"
+              className="bg-white/5 backdrop-blur-3xl border border-border rounded-[2.5rem] overflow-hidden flex flex-col shadow-2xl h-[min(650px,85dvh)] lg:h-[650px] relative"
             >
               {/* Animated Glow Wrapper */}
               <div className="absolute inset-0 bg-gradient-to-br from-purple-500/5 to-transparent pointer-events-none" />
@@ -479,7 +479,7 @@ export default function SchedulePage() {
              <div className="min-h-screen relative">
                  <button 
                     onClick={() => setIsProgressMapOpen(false)}
-                    className="absolute top-8 right-8 z-[500] w-12 h-12 bg-white/10 hover:bg-white/20 rounded-full flex items-center justify-center text-white"
+                    className="absolute top-4 right-4 sm:top-8 sm:right-8 z-[500] w-12 h-12 bg-white/10 hover:bg-white/20 rounded-full flex items-center justify-center text-white"
                  >
                     <X className="w-6 h-6" />
                  </button>

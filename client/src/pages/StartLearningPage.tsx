@@ -135,7 +135,7 @@ export default function StartLearningPage() {
     };
 
     return (
-        <div className="min-h-screen pt-24 pb-12 px-4 bg-[#09090b] overflow-hidden relative">
+        <div className="min-h-screen pt-24 sm:pt-28 pb-12 px-4 bg-[#09090b] overflow-hidden relative">
             {/* Background Animations */}
             <div className="absolute top-[-10%] left-[-10%] w-[50vw] h-[50vw] bg-purple-600/10 rounded-full blur-[120px] pointer-events-none" />
             <div className="absolute bottom-[-10%] right-[-10%] w-[50vw] h-[50vw] bg-indigo-600/10 rounded-full blur-[120px] pointer-events-none" />
@@ -149,7 +149,7 @@ export default function StartLearningPage() {
                     <h1 className="text-4xl md:text-5xl font-black mb-4 tracking-tighter text-white">
                         Neural Material Processing ✨
                     </h1>
-                    <p className="text-foreground/40 text-lg font-bold uppercase tracking-widest">
+                    <p className="text-foreground/40 text-sm sm:text-lg font-bold uppercase tracking-wide sm:tracking-widest">
                         Upload textbooks, notes, or slides. Max 3 Files. 300MB Cap.
                     </p>
                 </motion.div>
@@ -161,24 +161,24 @@ export default function StartLearningPage() {
                             initial={{ opacity: 0, scale: 0.95 }}
                             animate={{ opacity: 1, scale: 1 }}
                             exit={{ opacity: 0, scale: 1.05 }}
-                            className="bg-white/5 border border-border/50 p-8 rounded-[3rem] shadow-2xl backdrop-blur-3xl"
+                            className="bg-white/5 border border-border/50 p-5 sm:p-8 rounded-[2.5rem] sm:rounded-[3rem] shadow-2xl backdrop-blur-3xl"
                         >
                             {/* Stats Header */}
                             <div className="flex items-center justify-between mb-8 pb-4 border-b border-border/50">
                                 <div className="flex items-center gap-3">
-                                   <div className="w-10 h-10 rounded-xl bg-purple-500/20 flex items-center justify-center">
+                                   <div className="w-10 h-10 rounded-xl shrink-0 max-sm:hidden bg-purple-500/20 flex items-center justify-center">
                                      <HardDrive className="w-5 h-5 text-purple-400" />
                                    </div>
                                    <div>
                                      <p className="text-[10px] font-black tracking-widest text-foreground/40 uppercase">Queue Capacity</p>
-                                     <p className="font-bold text-white text-lg">{files.length}/3 Files</p>
+                                     <p className="font-bold text-white sm:text-lg whitespace-nowrap">{files.length}/3 Files</p>
                                    </div>
                                 </div>
                                 <div className="text-right">
                                    <p className="text-[10px] font-black tracking-widest text-foreground/40 uppercase">Storage Payload</p>
                                    <div className="flex items-center gap-2 justify-end">
-                                      <p className="font-bold text-white text-lg">{totalSizeMB}<span className="text-foreground/30">/300 MB</span></p>
-                                      <div className="w-24 h-2 bg-white/10 rounded-full ml-2">
+                                      <p className="font-bold text-white sm:text-lg whitespace-nowrap">{totalSizeMB}<span className="text-foreground/30">/300 MB</span></p>
+                                      <div className="w-24 h-2 max-sm:hidden bg-white/10 rounded-full ml-2">
                                          <div className="h-full bg-purple-500 rounded-full transition-all" style={{ width: `${(totalSize / (maxSizeMB * 1024 * 1024)) * 100}%` }} />
                                       </div>
                                    </div>
@@ -192,7 +192,7 @@ export default function StartLearningPage() {
                                     onClick={() => fileInputRef.current?.click()}
                                     onDragOver={(e) => e.preventDefault()}
                                     onDrop={(e) => { e.preventDefault(); addFiles(Array.from(e.dataTransfer.files)); }}
-                                    className="border-2 border-dashed border-purple-500/30 hover:border-purple-500 hover:bg-purple-500/5 rounded-3xl p-12 text-center transition-all cursor-pointer group mb-8"
+                                    className="border-2 border-dashed border-purple-500/30 hover:border-purple-500 hover:bg-purple-500/5 rounded-3xl px-5 py-10 sm:p-12 text-center transition-all cursor-pointer group mb-8"
                                 >
                                     <input 
                                         type="file" 
@@ -224,7 +224,7 @@ export default function StartLearningPage() {
                                           <div className="flex items-center gap-4 truncate">
                                              <FileText className="w-6 h-6 text-indigo-400 flex-shrink-0" />
                                              <div className="truncate">
-                                                <p className="text-white font-bold text-sm truncate max-w-[200px] sm:max-w-md">{file.name}</p>
+                                                <p className="text-white font-bold text-sm truncate max-w-[48vw] sm:max-w-md">{file.name}</p>
                                                 <p className="text-[10px] uppercase font-black tracking-widest text-foreground/40">{(file.size / 1024 / 1024).toFixed(2)} MB</p>
                                              </div>
                                           </div>
@@ -240,7 +240,7 @@ export default function StartLearningPage() {
                             <Button
                                 onClick={handleStartAnalysis}
                                 disabled={files.length === 0}
-                                className="w-full h-16 rounded-[2rem] bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-black text-lg disabled:opacity-50 transition-all"
+                                className="w-full h-16 rounded-[2rem] bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-black text-base sm:text-lg disabled:opacity-50 transition-all"
                             >
                                 Process to 10-Level System
                             </Button>
@@ -250,7 +250,7 @@ export default function StartLearningPage() {
                             key="analyzing"
                             initial={{ opacity: 0, y: 20 }}
                             animate={{ opacity: 1, y: 0 }}
-                            className="bg-white/5 border border-border p-12 rounded-[3rem] shadow-2xl text-center backdrop-blur-3xl"
+                            className="bg-white/5 border border-border px-5 py-10 sm:p-12 rounded-[3rem] shadow-2xl text-center backdrop-blur-3xl"
                         >
                             <div className="relative w-32 h-32 mx-auto mb-10">
                                 <motion.div

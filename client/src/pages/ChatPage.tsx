@@ -77,7 +77,7 @@ export default function ChatPage() {
         animate={{ opacity: 1, y: 0 }}
         className="container border-t border-gray-700/50 pt-4 pb-4"
       >
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-1 sm:gap-3">
           <motion.button
             whileHover={{ scale: 1.1 }}
             className="p-2 hover:bg-card rounded-lg transition-colors"
@@ -96,7 +96,7 @@ export default function ChatPage() {
             value={newMessage}
             onChange={(e) => setNewMessage(e.target.value)}
             onKeyPress={(e) => e.key === 'Enter' && handleSendMessage()}
-            className="flex-1 bg-card border border-gray-700 rounded-lg px-4 py-2 text-foreground placeholder-gray-500 focus:outline-none focus:border-purple-500 transition-all duration-300"
+            className="flex-1 min-w-0 bg-card border border-gray-700 rounded-lg px-4 py-2 text-foreground placeholder-gray-500 focus:outline-none focus:border-purple-500 transition-all duration-300"
           />
           <motion.button
             whileHover={{ scale: 1.1 }}
