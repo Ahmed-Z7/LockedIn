@@ -6,6 +6,7 @@ import {
 import { useLocation } from 'wouter';
 import { useAuth } from '@/_core/hooks/useAuth';
 import { getLoginUrl } from '@/const';
+import octopus from '@/assets/octopus-small.webp';
 import GlowButton from './GlowButton';
 import ThemeSwitcher from './ThemeSwitcher';
 import { trpc } from '@/lib/trpc';
@@ -67,15 +68,15 @@ export default function Navbar() {
         {/* Logo */}
         <button
           type="button"
-          className="flex shrink-0 items-center gap-2.5"
+          className="flex shrink-0 items-center gap-2"
           onClick={() => go('/')}
         >
           <img
-            src="/icon-192.png"
+            src={octopus}
             alt=""
-            className="w-9 h-9 rounded-[10px] shadow-[0_0_16px_rgba(147,51,234,0.45)]"
+            className="w-11 sm:w-[52px] h-auto dark:brightness-125 drop-shadow-[0_0_10px_rgba(147,51,234,0.55)]"
           />
-          <span className="text-lg font-extrabold tracking-tight bg-gradient-to-r from-purple-600 to-indigo-600 dark:from-purple-300 dark:to-indigo-300 bg-clip-text text-transparent">
+          <span className="max-[349px]:sr-only text-lg font-extrabold tracking-tight bg-gradient-to-r from-purple-600 to-indigo-600 dark:from-purple-300 dark:to-indigo-300 bg-clip-text text-transparent">
             LOCKEDIN
           </span>
         </button>
