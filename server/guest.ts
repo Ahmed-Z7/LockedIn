@@ -9,7 +9,7 @@ import {
   type User,
 } from "../drizzle/schema";
 import { GUEST_DAYS, GUEST_LOGIN_METHOD, isGuest } from "@shared/guest";
-import { createOrUpdateUserProfile, db, getUserByOpenId, getUserProfile, upsertUserSettings } from "./db";
+import { createOrUpdateUserProfile, db, getUserByOpenId, getUserProfile, uniqueUsername, upsertUserSettings } from "./db";
 import { ENV } from "./_core/env";
 import { awardXP } from "./progression";
 
@@ -47,21 +47,12 @@ export async function createGuest(): Promise<User> {
   return guest;
 }
 
-/** The email's first part, with a number added when another account already has it. */
-export async function findFreeUsername(email: string): Promise<string> {
-  const base = email.split("@")[0].toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 80) || "user";
-  for (let name = base; ; name = `${base}${randomInt(100, 100000)}`) {
-    const taken = await db.select({ id: users.id }).from(users).where(eq(users.username, name)).limit(1);
-    if (taken.length === 0) return name;
-  }
-}
-
 /** Turns the guest's own row into a real account, so everything they did stays with them. */
 export async function upgradeGuest(
   guest: User,
   account: { openId: string; email: string; name: string | null; loginMethod: string; password?: string | null }
 ): Promise<User | undefined> {
-  const username = await findFreeUsername(account.email);
+  const username = await uniqueUsername(account.email);
   const now = new Date().toISOString();
   const [user] = await db.update(users)
     .set({ ...account, username, updatedAt: now, lastSignedIn: now })

@@ -8,6 +8,7 @@ import { LanguageProvider } from "./contexts/LanguageContext";
 import { DMChatProvider } from "./components/DMChat";
 import GuestGate from "./components/GuestGate";
 import FirstVisit from "./onboarding/FirstVisit";
+import Tour from "./tour/Tour";
 import Home from "./pages/Home";
 import DashboardPage from "./pages/DashboardPage";
 import AICoachPage from "./pages/AICoachPage";
@@ -78,6 +79,7 @@ function App() {
               <Toaster />
               <Router />
               <GuestGate />
+              <Tour />
             </DMChatProvider>
           </TooltipProvider>
         </ThemeProvider>

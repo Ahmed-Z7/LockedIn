@@ -133,7 +133,7 @@ export function registerOAuthRoutes(app: Express) {
 
       if (guest) await mergeGuest(guest, user.id);
 
-      const sessionToken = await sdk.createSessionToken(openId, {
+      const sessionToken = await sdk.createSessionToken(user.openId, {
         name: user.name || userInfo.name || userInfo.email.split('@')[0] || "User",
         expiresInMs: ONE_YEAR_MS,
       });

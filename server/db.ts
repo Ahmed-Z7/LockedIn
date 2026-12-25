@@ -45,6 +45,13 @@ function generateUsername(email: string): string {
   return emailName.toLowerCase().replace(/[^a-z0-9_]/g, '_');
 }
 
+/** Usernames are unique, so a second "ahmed@..." gets a short suffix instead of failing to sign up. */
+export async function uniqueUsername(email: string): Promise<string> {
+  const base = generateUsername(email).slice(0, 90);
+  const [taken] = await db.select({ id: users.id }).from(users).where(eq(users.username, base)).limit(1);
+  return taken ? `${base}_${Math.random().toString(36).slice(2, 8)}` : base;
+}
+
 export async function upsertUser(user: InsertUser): Promise<any> {
   if (!user.openId) {
     throw new Error("User openId is required for upsert");
@@ -57,8 +64,18 @@ export async function upsertUser(user: InsertUser): Promise<any> {
   }
 
   try {
+    // Google has confirmed the address, so someone who signed up with it by email gets that same
+    // account back instead of a second one
+    if (user.loginMethod === "google" && user.email && !(await getUserByOpenId(user.openId))) {
+      const [sameEmail] = await db.select().from(users).where(eq(users.email, user.email)).orderBy(users.id).limit(1);
+      if (sameEmail) {
+        await db.update(users).set({ lastSignedIn: new Date().toISOString() }).where(eq(users.id, sameEmail.id));
+        return sameEmail;
+      }
+    }
+
     // Generate username from email if not provided
-    const username = user.username || (user.email ? generateUsername(user.email) : `user_${Date.now()}`);
+    const username = user.username || (user.email ? await uniqueUsername(user.email) : `user_${Date.now()}`);
 
     const values: InsertUser = {
       openId: user.openId,
@@ -130,6 +147,22 @@ export async function getUserProfile(userId: number) {
   if (!db) return undefined;
   const result = await db.select().from(userProfiles).where(eq(userProfiles.userId, userId)).limit(1);
   return result.length > 0 ? result[0] : undefined;
+}
+
+/**
+ * Creates the user's profile if it has none. XP, level and streak live there, and email
+ * sign-ups used to go without one. Locking the user's row keeps two requests from both adding it.
+ */
+export async function ensureUserProfile(userId: number) {
+  const existing = await getUserProfile(userId);
+  if (existing) return;
+  await db.batch([
+    db.execute(sql`select id from "users" where id = ${userId} for update`),
+    db.execute(sql`
+      insert into "userProfiles" ("userId")
+      select id from "users" where id = ${userId}
+        and not exists (select 1 from "userProfiles" where "userId" = ${userId})`),
+  ]);
 }
 
 export async function createOrUpdateUserProfile(userId: number, data: Partial<InsertUserProfile>) {

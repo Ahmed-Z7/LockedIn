@@ -8,6 +8,7 @@ import { useLocation } from 'wouter';
 import { useAuth } from '@/_core/hooks/useAuth';
 import { showGuestLimit } from '@/components/GuestGate';
 import { GUEST_MAX_FILES, isGuest } from '@shared/guest';
+import { extractText, unsupportedReason, UnreadableFileError, READABLE_TYPES, MAX_MATERIAL_CHARS } from '@/lib/extractText';
 
 export default function StartLearningPage() {
     const [, setLocation] = useLocation();
@@ -40,10 +41,19 @@ export default function StartLearningPage() {
 
     const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
         if (!e.target.files) return;
-        const newFiles = Array.from(e.target.files);
-        
+        addFiles(Array.from(e.target.files));
+        e.target.value = ''; // lets the same file be picked again after removing it
+    };
+
+    const addFiles = (newFiles: File[]) => {
         if (isGuest(user) && files.length + newFiles.length > GUEST_MAX_FILES) {
             showGuestLimit('upload');
+            return;
+        }
+
+        const unsupported = newFiles.map(f => unsupportedReason(f.name)).find(Boolean);
+        if (unsupported) {
+            toast.error(unsupported);
             return;
         }
 
@@ -84,24 +94,14 @@ export default function StartLearningPage() {
         }, 1200);
 
         try {
-            // Read content from files (txt parsing mainly for simulation)
-            let combinedContent = "";
+            const texts: string[] = [];
             for (const file of files) {
-                if (file.name.endsWith('.txt') || file.name.endsWith('.md')) {
-                   const text = await file.text();
-                   combinedContent += `\n[File: ${file.name}]\n` + text;
-                } else {
-                   combinedContent += `\n[File: ${file.name}] (Binary Content - Processing via Meta-layer)`;
-                }
+                texts.push(await extractText(file, Math.floor(MAX_MATERIAL_CHARS / files.length)));
             }
 
-            // Fallback content if empty
-            if (!combinedContent.trim() || combinedContent.length < 50) {
-                combinedContent = "General logic structure and algorithms.";
-            }
-
-            const { topics } = await analyzeMutation.mutateAsync({
-                content: combinedContent,
+            const { topics, materialId } = await analyzeMutation.mutateAsync({
+                content: texts.join("\n\n"),
+                title: files.map(f => f.name).join(", ").slice(0, 200),
                 days: 10,
                 hoursPerDay: 1
             });
@@ -126,9 +126,9 @@ export default function StartLearningPage() {
                 };
             });
 
-            await savePlanMutation.mutateAsync({ sessions });
+            await savePlanMutation.mutateAsync({ sessions, materialId });
         } catch (error) {
-            toast.error("Failed to analyze material. Neural link disrupted.");
+            toast.error(error instanceof UnreadableFileError ? error.message : "Failed to analyze material. Neural link disrupted.");
             setIsAnalyzing(false);
             clearInterval(interval);
         }
@@ -188,7 +188,10 @@ export default function StartLearningPage() {
                             {/* Dropzone */}
                             {files.length < 3 && (
                                 <div 
+                                    data-tour="upload"
                                     onClick={() => fileInputRef.current?.click()}
+                                    onDragOver={(e) => e.preventDefault()}
+                                    onDrop={(e) => { e.preventDefault(); addFiles(Array.from(e.dataTransfer.files)); }}
                                     className="border-2 border-dashed border-purple-500/30 hover:border-purple-500 hover:bg-purple-500/5 rounded-3xl p-12 text-center transition-all cursor-pointer group mb-8"
                                 >
                                     <input 
@@ -197,13 +200,13 @@ export default function StartLearningPage() {
                                         className="hidden" 
                                         ref={fileInputRef}
                                         onChange={handleFileSelect}
-                                        accept=".pdf,.txt,.md,.doc,.docx"
+                                        accept={READABLE_TYPES.join(",")}
                                     />
                                     <div className="w-20 h-20 bg-purple-500/10 rounded-[2rem] flex items-center justify-center mx-auto mb-6 group-hover:scale-110 group-hover:bg-purple-500/20 transition-all shadow-[0_0_30px_rgba(168,85,247,0.1)]">
                                         <Upload className="w-10 h-10 text-purple-400" />
                                     </div>
                                     <h3 className="text-2xl font-black text-white mb-2">Drag & Drop or Browse</h3>
-                                    <p className="text-foreground/40 font-bold uppercase tracking-widest text-xs">PDF, TXT, DOCX Supported</p>
+                                    <p className="text-foreground/40 font-bold uppercase tracking-widest text-xs">PDF, PPTX, DOCX, TXT, MD Supported</p>
                                 </div>
                             )}
 

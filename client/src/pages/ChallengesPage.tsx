@@ -151,7 +151,7 @@ export default function ChallengesPage() {
         </header>
 
         {/* ── FILTERS ── */}
-        <div className="flex flex-wrap items-center gap-3 mb-12">
+        <div data-tour="challenges" className="flex flex-wrap items-center gap-3 mb-12">
           <Button variant={activeCategory === 'all' ? 'default' : 'outline'} onClick={() => setActiveCategory('all')} 
             className={cn(
               "rounded-2xl px-8 h-12 font-bold transition-all", 
