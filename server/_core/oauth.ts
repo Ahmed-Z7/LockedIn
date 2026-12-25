@@ -24,7 +24,7 @@ const getRedirectUri = (req: Request) => {
     return `${baseUrl}/api/oauth/callback`;
   }
   
-  const host = req.get("host") || "lockedin.up.railway.app";
+  const host = req.get("host");
   const protocol = req.get("x-forwarded-proto") || "https";
   return `${protocol}://${host}/api/oauth/callback`;
 };
