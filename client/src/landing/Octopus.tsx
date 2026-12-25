@@ -1,16 +1,16 @@
-import { useEffect, useRef, useState, type PointerEvent } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTheme } from '@/contexts/ThemeContext';
-import type { OctopusStage } from '../onboarding/OctopusStage';
+import type { Mascot } from './Mascot';
 import still from './octopus.webp';
 
 /** The live 3D octopus. A still picture holds its place until it is ready, and stays where 3D is not available. */
 export default function Octopus({ isLocked, label }: { isLocked: boolean; label: string }) {
   const { theme } = useTheme();
   const canvas = useRef<HTMLCanvasElement>(null);
-  const [stage, setStage] = useState<OctopusStage | null>(null);
+  const [stage, setStage] = useState<Mascot | null>(null);
 
   useEffect(() => {
-    let scene: OctopusStage | null = null;
+    let scene: Mascot | null = null;
     let isGone = false;
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const follow = (event: globalThis.PointerEvent) => scene?.watch(event.clientX, event.clientY);
@@ -22,13 +22,10 @@ export default function Octopus({ isLocked, label }: { isLocked: boolean; label:
       if (entry.isIntersecting) scene.start();
     });
 
-    void import('../onboarding/OctopusStage')
-      .then(({ OctopusStage: Stage, LOOKS }) => {
+    void import('./Mascot')
+      .then(({ Mascot: Model }) => {
         if (isGone || !canvas.current) return;
-        scene = new Stage(canvas.current, calm);
-        Object.assign(scene.look, LOOKS.home);
-        scene.setPhase('home');
-        scene.stop();
+        scene = new Model(canvas.current, calm);
         sight.observe(canvas.current);
         window.addEventListener('resize', scene.resize);
         window.addEventListener('pointermove', follow);
@@ -46,17 +43,12 @@ export default function Octopus({ isLocked, label }: { isLocked: boolean; label:
   }, []);
 
   useEffect(() => stage?.setLight(theme === 'light'), [stage, theme]);
-  useEffect(() => stage?.setPhase(isLocked ? 'homeLocked' : 'home'), [stage, isLocked]);
-
-  const grab = (event: PointerEvent<HTMLCanvasElement>) => {
-    event.currentTarget.setPointerCapture(event.pointerId);
-    stage?.grab(event.clientX, event.clientY);
-  };
+  useEffect(() => stage?.setLocked(isLocked), [stage, isLocked]);
 
   return (
     <div className={`lp-octopus ${stage ? 'is-live' : ''}`} role="img" aria-label={label}>
       <img src={still} alt="" />
-      <canvas ref={canvas} onPointerDown={grab} onPointerUp={() => stage?.release()} onPointerCancel={() => stage?.release()} />
+      <canvas ref={canvas} onPointerDown={() => stage?.poke()} />
     </div>
   );
 }

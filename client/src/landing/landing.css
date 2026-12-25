@@ -68,11 +68,10 @@
 [dir='rtl'] .lp h1 { line-height: 1.3; letter-spacing: 0; }
 .lp-hero-copy > p { max-width: 33em; font-size: clamp(17px, 1.4vw, 20px); color: var(--quiet); }
 .lp-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 30px; margin-top: 6px; }
-.lp-octopus { position: relative; align-self: stretch; min-height: 440px; margin-inline: -9% calc(var(--gutter) * -1); }
+.lp-octopus { position: relative; align-self: stretch; min-height: 440px; margin-inline: -1% calc(var(--gutter) * -1); }
 .lp-octopus canvas, .lp-octopus img { position: absolute; inset: 0; width: 100%; height: 100%; }
 .lp-octopus img { object-fit: contain; }
-.lp-octopus canvas { opacity: 0; cursor: grab; touch-action: pan-y; transition: opacity 0.4s; }
-.lp-octopus canvas:active { cursor: grabbing; }
+.lp-octopus canvas { opacity: 0; transition: opacity 0.4s; }
 .lp-octopus.is-live canvas { opacity: 1; }
 .lp-octopus.is-live img { opacity: 0; transition: opacity 0.4s; }
 
@@ -131,7 +130,7 @@
 .lp-end p { font-size: 19px; color: #d9cfff; }
 .lp-end img { align-self: end; width: min(100%, 520px); margin-bottom: -9%; justify-self: center; }
 .lp-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 28px; padding: 26px var(--gutter); font-size: 15px; color: var(--quiet); }
-.lp-foot a { color: var(--link); font-weight: 600; }
+.lp-foot a { color: var(--link); font-weight: 600; overflow-wrap: anywhere; }
 
 @media (max-width: 1290px) {
   .lp-burger { display: grid; }

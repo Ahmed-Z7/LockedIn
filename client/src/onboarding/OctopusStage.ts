@@ -30,7 +30,7 @@ export type Look = {
   lookY: number;
 };
 
-export type StagePhase = 'gate' | 'feed' | 'overload' | 'dark' | 'form' | 'ready' | 'lock' | 'dive' | 'solution' | 'home' | 'homeLocked' | 'hidden';
+export type StagePhase = 'gate' | 'feed' | 'overload' | 'dark' | 'form' | 'ready' | 'lock' | 'dive' | 'solution' | 'hidden';
 
 const BASE: Look = {
   storm: 0, stormSpeed: 0.4, gather: 0, dust: 0, body: 0, eyes: 0, reach: 0, panels: 0, padlock: 0, shut: 0, floor: 0,
@@ -47,8 +47,6 @@ export const LOOKS: Record<StagePhase, Look> = {
   lock: { ...BASE, body: 1, eyes: 1, floor: 1, padlock: 1, shut: 1, reach: 0.75, y: 0.3, camZ: 8 },
   dive: { ...BASE, body: 1, eyes: 1, floor: 1, padlock: 1, shut: 1, reach: 0.75, y: 0.3, camZ: 1.6, camY: 0.9, lookY: 0.9 },
   solution: { ...BASE, body: 1, eyes: 1, floor: 1, reach: 1, panels: 1 },
-  home: { ...BASE, body: 1, eyes: 1, floor: 1, padlock: 1, reach: 0.75, y: 0.1, camZ: 7, lookY: 0.3 },
-  homeLocked: { ...BASE, body: 1, eyes: 1, floor: 1, padlock: 1, shut: 1, reach: 0.75, y: 0.1, camZ: 6.7, lookY: 0.3 },
   hidden: { ...BASE },
 };
 
@@ -349,8 +347,6 @@ export class OctopusStage {
     if (this.phase === 'solution') {
       if (isTall) Object.assign(look, { y: 1.3, scale: 0.68, camZ: 10.6 });
       else Object.assign(look, { x: -2.32, y: 0.02, scale: 0.8, camZ: 8 * Math.max(1, 1.97 / this.camera.aspect) });
-    } else if (this.phase === 'home' || this.phase === 'homeLocked') {
-      look.camZ *= Math.max(1, 1.08 / this.camera.aspect);
     } else if (isTall && this.phase !== 'dive') {
       look.camZ += 3.4;
       look.y += 0.35;

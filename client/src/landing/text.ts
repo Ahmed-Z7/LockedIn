@@ -62,7 +62,7 @@ export const TEXT: Record<'en' | 'ar', Text> = {
       'Pick a lesson and study it in a full-screen session that notices every time you leave. A short quiz at the end shows what actually stuck.',
     lockIn: 'Lock in',
     seeSession: 'See a session',
-    octopus: 'The LockedIn octopus holding an open padlock',
+    octopus: 'The LockedIn octopus, with an open padlock hanging from one arm',
     surveyTitle: 'We asked 60 students. Most of them are losing the same fight.',
     survey: [
       { percent: 83, text: 'struggle to stay focused' },
@@ -118,7 +118,7 @@ export const TEXT: Record<'en' | 'ar', Text> = {
     intro: 'اختار درس، وذاكره في جلسة بشاشة كاملة بتلاحظ كل مرة تخرج منها. وفي الآخر اختبار قصير يوريك إيه اللي ثبت فعلًا.',
     lockIn: 'اقفل وابدأ',
     seeSession: 'شوف شكل الجلسة',
-    octopus: 'أخطبوط LockedIn ماسك قفل مفتوح',
+    octopus: 'أخطبوط LockedIn وفي طرف دراعه قفل مفتوح',
     surveyTitle: 'سألنا 60 طالب. أغلبهم بيخسروا نفس المعركة.',
     survey: [
       { percent: 83, text: 'بيعانوا عشان يركزوا' },

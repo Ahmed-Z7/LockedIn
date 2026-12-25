@@ -12,6 +12,7 @@ import './landing.css';
 
 /** One dot for each student in the survey. */
 const STUDENTS = Array.from({ length: 60 }, (_, index) => index);
+const SUPPORT_EMAIL = 'lockedin.eg.support@gmail.com';
 /** Long enough to see the padlock shut. */
 const LOCK_MS = 650;
 
@@ -144,6 +145,9 @@ export default function Landing() {
         <p>
           © {new Date().getFullYear()} {text.rights}
         </p>
+        <a href={`mailto:${SUPPORT_EMAIL}`} dir="ltr">
+          {SUPPORT_EMAIL}
+        </a>
         {/* A full page load, so the onboarding starts from the beginning. */}
         <a href="/?onboarding">{text.watchIntro}</a>
       </footer>
