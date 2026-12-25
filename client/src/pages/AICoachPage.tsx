@@ -13,7 +13,6 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
 import { useLocation } from "wouter";
-import Navbar from "@/components/Navbar";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/contexts/LanguageContext";
 
@@ -70,7 +69,7 @@ export default function AICoachPage() {
   }, [history, activeConversationId]);
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }, [messages]);
 
   const handleSendMessage = async (message: string = input) => {
@@ -174,13 +173,12 @@ export default function AICoachPage() {
 
   return (
     <div className="min-h-screen bg-background relative overflow-hidden">
-      <Navbar />
       
       {/* Background Blobs */}
       <div className="absolute top-[-10%] left-[-10%] w-[50vw] h-[50vw] bg-purple-500/5 rounded-full blur-[120px] pointer-events-none" />
       <div className="absolute bottom-[-10%] right-[-10%] w-[50vw] h-[50vw] bg-blue-500/5 rounded-full blur-[120px] pointer-events-none" />
 
-      <main className="max-w-7xl mx-auto pt-44 pb-20 px-6 relative z-10">
+      <main className="max-w-7xl mx-auto pt-28 pb-20 px-6 relative z-10">
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
             
             {/* Left Sidebar: Conversations */}

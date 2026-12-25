@@ -59,7 +59,7 @@ export default function LeaderboardPage() {
             <div className="max-w-6xl mx-auto p-4 sm:p-8 relative z-10">
                 
                 {/* Header */}
-                <div className="text-center mb-16 pt-8">
+                <div className="text-center mb-10 sm:mb-16 pt-20 sm:pt-24">
                     <motion.div 
                         initial={{ scale: 0.9, opacity: 0 }}
                         animate={{ scale: 1, opacity: 1 }}
@@ -67,7 +67,7 @@ export default function LeaderboardPage() {
                     >
                         <Crown className="w-12 h-12 text-purple-400" />
                     </motion.div>
-                    <h1 className="text-4xl sm:text-5xl font-black tracking-tight mb-4 bg-gradient-to-r from-white via-purple-100 to-purple-400 bg-clip-text text-transparent">
+                    <h1 className="text-4xl sm:text-5xl font-black tracking-tight mb-4 bg-gradient-to-r from-foreground via-purple-400 to-purple-500 bg-clip-text text-transparent">
                         ZED Hall of Fame
                     </h1>
                     <p className="text-lg sm:text-xl text-foreground/40 font-medium">Rankings refresh in real-time. Dominate your tier.</p>

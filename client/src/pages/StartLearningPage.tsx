@@ -135,7 +135,7 @@ export default function StartLearningPage() {
     };
 
     return (
-        <div className="min-h-screen pt-24 pb-12 px-4 bg-[#09090b] overflow-hidden relative">
+        <div className="min-h-screen pt-24 sm:pt-28 pb-12 px-4 bg-[#09090b] overflow-hidden relative">
             {/* Background Animations */}
             <div className="absolute top-[-10%] left-[-10%] w-[50vw] h-[50vw] bg-purple-600/10 rounded-full blur-[120px] pointer-events-none" />
             <div className="absolute bottom-[-10%] right-[-10%] w-[50vw] h-[50vw] bg-indigo-600/10 rounded-full blur-[120px] pointer-events-none" />

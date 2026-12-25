@@ -6,7 +6,6 @@ import { useAuth } from '@/_core/hooks/useAuth';
 import { useLocation } from 'wouter';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
-import Navbar from "@/components/Navbar";
 import { cn } from '@/lib/utils';
 
 export default function AddPostPage() {
@@ -51,8 +50,7 @@ export default function AddPostPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#0A0A0F] text-white pt-24 pb-20 relative overflow-hidden selection:bg-purple-500/30">
-      <Navbar />
+    <div className="min-h-screen bg-[#0A0A0F] text-white pt-24 sm:pt-28 pb-20 relative overflow-hidden selection:bg-purple-500/30">
       
       {/* Background Decor */}
       <div className="absolute top-[-10%] left-[-10%] w-[70vw] h-[70vw] bg-purple-600/10 rounded-full blur-[120px] pointer-events-none animate-pulse" />

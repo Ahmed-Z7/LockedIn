@@ -14,7 +14,6 @@ import { toast } from 'sonner';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/_core/hooks/useAuth';
 import { useParams, useLocation } from 'wouter';
-import Navbar from "@/components/Navbar";
 import { AvatarWithFrame, StatusBadge, AVATAR_FRAMES, STATUS_PRESETS } from '@/components/ProfileCustomization';
 import { OctopusCelebration } from '@/components/OctopusCelebration';
 import { cn } from '@/lib/utils';
@@ -149,8 +148,7 @@ export default function ProfilePage() {
   };
 
   return (
-    <div className="min-h-screen bg-background text-white pt-24 pb-20 relative overflow-hidden selection:bg-purple-500/30">
-        <Navbar />
+    <div className="min-h-screen bg-background text-foreground pt-24 pb-20 relative overflow-hidden selection:bg-purple-500/30">
       <div className="absolute top-[-10%] left-[-10%] w-[70vw] h-[70vw] bg-purple-600/10 rounded-full blur-[120px] pointer-events-none animate-pulse" />
       <div className="absolute bottom-[-10%] right-[-10%] w-[60vw] h-[60vw] bg-cyan-600/10 rounded-full blur-[120px] pointer-events-none" />
 
@@ -304,13 +302,13 @@ export default function ProfilePage() {
                                     value={tempName}
                                     onChange={(e) => setTempName(e.target.value)}
                                     placeholder="Neural Designation (Nickname)"
-                                    className="bg-white/5 border border-border rounded-2xl p-4 text-sm focus:outline-none focus:border-purple-500/50 transition-all text-white"
+                                    className="bg-white/5 border border-border rounded-2xl p-4 text-sm focus:outline-none focus:border-purple-500/50 transition-all text-foreground"
                                 />
                                 <textarea 
                                     value={tempBio}
                                     onChange={(e) => setTempBio(e.target.value)}
                                     placeholder="Input neural bio description..."
-                                    className="bg-white/5 border border-border rounded-2xl p-4 text-sm focus:outline-none focus:border-purple-500/50 transition-all resize-none h-20 text-white"
+                                    className="bg-white/5 border border-border rounded-2xl p-4 text-sm focus:outline-none focus:border-purple-500/50 transition-all resize-none h-20 text-foreground"
                                 />
                                 <div className="flex gap-2">
                                     <Button onClick={handleUpdateProfile} className="bg-purple-600 hover:bg-purple-700 rounded-xl px-6 font-bold h-9 text-xs">Save Update</Button>
@@ -329,7 +327,7 @@ export default function ProfilePage() {
                       <div className="flex flex-col items-center md:items-start gap-6 px-8">
                         <div className="text-center md:text-left">
                           <p className="text-[10px] text-foreground/30 font-black uppercase tracking-[0.2em] mb-2">Neural Tier</p>
-                          <p className="text-5xl font-black text-white leading-none bg-gradient-to-br from-white to-white/40 bg-clip-text text-transparent">LV.{level}</p>
+                          <p className="text-5xl font-black text-foreground leading-none bg-gradient-to-br from-foreground to-foreground/40 bg-clip-text text-transparent">LV.{level}</p>
                         </div>
                       </div>
                     </div>
@@ -374,7 +372,7 @@ export default function ProfilePage() {
                               <stat.icon className="w-8 h-8" />
                           </div>
                           <p className="text-[10px] font-black text-foreground/30 uppercase tracking-[0.2em] mb-1">{stat.label}</p>
-                          <p className="text-3xl font-black tracking-tighter text-white">{stat.value}</p>
+                          <p className="text-3xl font-black tracking-tighter text-foreground">{stat.value}</p>
                       </motion.div>
                       ))}
                   </div>
@@ -403,7 +401,7 @@ export default function ProfilePage() {
                                       <div className={cn("p-4 rounded-xl mb-4 group-hover:scale-110 transition-transform", isEarned ? meta.color + " bg-white/5 shadow-inner" : "text-foreground/20")}>
                                           <Icon className="w-8 h-8" />
                                       </div>
-                                      <h4 className="text-sm font-bold mb-1 tracking-tight text-white">{name}</h4>
+                                      <h4 className="text-sm font-bold mb-1 tracking-tight text-foreground">{name}</h4>
                                       <p className="text-[9px] text-foreground/30 leading-tight uppercase font-black">{isEarned ? "Validated" : "Access Locked"}</p>
                                   </motion.div>
                               );
@@ -426,7 +424,7 @@ export default function ProfilePage() {
                                                   {activity.type === 'level_up' ? <Trophy className="w-5 h-5" /> : activity.type === 'badge_earned' ? <Award className="w-5 h-5" /> : <Activity className="w-5 h-5" />}
                                               </div>
                                               <div>
-                                                  <p className="font-bold text-sm tracking-tight text-foreground/80 group-hover:text-white transition-colors">{activity.description}</p>
+                                                  <p className="font-bold text-sm tracking-tight text-foreground/80 group-hover:text-foreground transition-colors">{activity.description}</p>
                                                   <p className="text-[9px] text-foreground/20 uppercase font-black tracking-widest mt-1">{new Date(activity.createdAt).toLocaleDateString()}</p>
                                               </div>
                                           </div>
@@ -504,7 +502,7 @@ export default function ProfilePage() {
                         (profile as any)?.status === s.text ? "bg-cyan-500/10 border-cyan-500 shadow-[0_0_20px_rgba(34,211,238,0.2)]" : "bg-white/5 border-border/50 hover:border-purple-500/30")}>
                         <div className="flex items-center gap-3">
                             <div className={cn("w-2 h-2 rounded-full", (profile as any)?.status === s.text ? "bg-cyan-400 animate-pulse" : "bg-white/10")} />
-                            <span className="text-sm font-medium text-foreground/80 group-hover:text-white">{s.text}</span>
+                            <span className="text-sm font-medium text-foreground/80 group-hover:text-foreground">{s.text}</span>
                         </div>
                         {(profile as any)?.status === s.text && <CheckCircle2 className="w-4 h-4 text-cyan-400" />}
                       </button>
@@ -647,7 +645,7 @@ const FriendsList = ({ isOwnProfile, targetUserId }: { isOwnProfile: boolean, ta
                                 <div className="flex items-center gap-4">
                                     <AvatarWithFrame src={req.avatar} username={req.username || ''} size="sm" />
                                     <div>
-                                        <p className="font-bold text-sm tracking-tight text-white">{req.name}</p>
+                                        <p className="font-bold text-sm tracking-tight text-foreground">{req.name}</p>
                                         <p className="text-[10px] text-foreground/40 font-mono">@{req.username}</p>
                                     </div>
                                 </div>
@@ -699,7 +697,7 @@ const FriendCard = ({ friend, isFavorite = false, onAction }: { friend: any, isF
         <div className="flex items-center gap-4 mb-6">
             <AvatarWithFrame src={friend.avatar} username={friend.username || ''} size="md" />
             <div className="flex-1 overflow-hidden">
-                <p className="font-bold text-sm truncate text-white">{friend.name}</p>
+                <p className="font-bold text-sm truncate text-foreground">{friend.name}</p>
                 <p className="text-[10px] text-foreground/40 truncate font-mono">@{friend.username}</p>
             </div>
             <div className="flex flex-col gap-1">
@@ -753,12 +751,12 @@ const StreakCalendar = ({ profile }: { profile: any }) => (
 
 const ZedCorePreview = ({ setLocation }: { setLocation: any }) => (
     <div className="p-5 sm:p-8 rounded-[2.5rem] bg-card/40 backdrop-blur-3xl border border-border relative overflow-hidden shadow-2xl shadow-purple-500/5">
-        <h3 className="text-xl font-bold mb-6 flex items-center gap-3 text-white">
+        <h3 className="text-xl font-bold mb-6 flex items-center gap-3 text-foreground">
            <div className="p-2 bg-gradient-to-br from-purple-500 to-indigo-500 rounded-xl"><Bot className="w-5 h-5 text-white" /></div>
            ZED CORE
         </h3>
         <p className="text-xs text-foreground/40 mb-6 font-medium leading-relaxed">ZED is optimizing focus cycles based on your biometrics.</p>
-        <Button onClick={() => setLocation('/ai-coach')} className="w-full bg-white/5 hover:bg-white/10 border border-border py-6 rounded-2xl font-black text-[10px] uppercase tracking-widest gap-2 text-white">
+        <Button onClick={() => setLocation('/ai-coach')} className="w-full bg-white/5 hover:bg-white/10 border border-border py-6 rounded-2xl font-black text-[10px] uppercase tracking-widest gap-2 text-foreground">
             <Settings className="w-4 h-4" /> Neural Training Center
         </Button>
     </div>

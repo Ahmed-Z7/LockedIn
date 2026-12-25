@@ -3,7 +3,6 @@ import { motion } from 'framer-motion';
 import { Book, CheckCircle2, Clock, Zap, TrendingUp, BarChart3, PieChart, Target, BrainCircuit, Sparkles } from 'lucide-react';
 import { trpc } from '@/lib/trpc';
 import { useAuth } from '@/_core/hooks/useAuth';
-import Navbar from '@/components/Navbar';
 import { cn } from '@/lib/utils';
 
 export default function AnalyticsPage() {
@@ -27,7 +26,6 @@ export default function AnalyticsPage() {
 
     return (
         <div className="min-h-screen bg-background relative overflow-hidden">
-            <Navbar />
             
             {/* Background Blobs */}
             <div className="absolute top-[-10%] left-[-10%] w-[50vw] h-[50vw] bg-purple-500/5 rounded-full blur-[120px] pointer-events-none" />

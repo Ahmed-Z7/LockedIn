@@ -1,7 +1,8 @@
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/NotFound";
-import { Route, Switch } from "wouter";
+import { Route, Switch, useLocation } from "wouter";
+import Navbar from "./components/Navbar";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { LanguageProvider } from "./contexts/LanguageContext";
@@ -31,6 +32,15 @@ import LeaderboardPage from "./pages/LeaderboardPage";
 import GamificationLevelsPage from "./pages/GamificationLevelsPage";
 import AuthPage from "./pages/AuthPage";
 import AdminPage from "./pages/AdminPage";
+
+// Pages of the app itself. The landing page, sign in and study sessions have their own top bar.
+const PAGES_WITH_NAVBAR =
+  /^\/(dashboard|ai-coach|flash-cards|schedule|focus-mode|community|chat|challenges|profile|messages|groups|add-post|notifications|start-learning|analytics|leaderboard|gamification-levels)(\/|$)/;
+
+function AppNavbar() {
+  const [location] = useLocation();
+  return PAGES_WITH_NAVBAR.test(location) ? <Navbar /> : null;
+}
 
 function Router() {
   return (
@@ -78,6 +88,7 @@ function App() {
           <TooltipProvider>
             <DMChatProvider>
               <Toaster />
+              <AppNavbar />
               <Router />
               <RunningLockNotice />
               <GuestGate />

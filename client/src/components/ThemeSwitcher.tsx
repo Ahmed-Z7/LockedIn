@@ -2,7 +2,7 @@ import { motion } from 'framer-motion';
 import { Moon, Sun } from 'lucide-react';
 import { useTheme } from '@/contexts/ThemeContext';
 
-export default function ThemeSwitcher() {
+export default function ThemeSwitcher({ className = '' }: { className?: string }) {
   const { theme, toggleTheme, switchable } = useTheme();
 
   if (!switchable || !toggleTheme) return null;
@@ -12,11 +12,7 @@ export default function ThemeSwitcher() {
       whileHover={{ scale: 1.1 }}
       whileTap={{ scale: 0.95 }}
       onClick={toggleTheme}
-      className={`p-2 rounded-lg transition-colors ${
-        theme === 'dark'
-          ? 'bg-card hover:bg-card'
-          : 'bg-purple-100 hover:bg-purple-200'
-      }`}
+      className={className}
       title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
     >
       {theme === 'dark' ? (

@@ -47,7 +47,7 @@ export default function BlockedWebsitesPage() {
   };
 
   return (
-    <div className="min-h-screen bg-background text-foreground p-4 sm:p-6">
+    <div className="min-h-screen bg-background text-foreground px-4 sm:px-6 pt-24 sm:pt-28 pb-12">
       <div className="max-w-4xl mx-auto">
         {/* Header */}
         <motion.div

@@ -23,6 +23,7 @@ const translations: Record<Language, Record<string, string>> = {
     'nav.getstarted': 'Get Started',
     'nav.newpost': 'New Post',
     'nav.profile': 'Profile',
+    'nav.notifications': 'Notifications',
     'nav.openmenu': 'Open menu',
     'nav.closemenu': 'Close menu',
     // HOME
@@ -252,6 +253,7 @@ const translations: Record<Language, Record<string, string>> = {
     'nav.getstarted': 'ابدأ دلوقتي يا بطل',
     'nav.newpost': 'بوست جديد',
     'nav.profile': 'البروفايل',
+    'nav.notifications': 'الإشعارات',
     'nav.openmenu': 'افتح القايمة',
     'nav.closemenu': 'اقفل القايمة',
     // HOME

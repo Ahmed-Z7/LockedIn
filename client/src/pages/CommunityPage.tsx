@@ -99,7 +99,7 @@ export default function CommunityPage() {
   }, [params.id, location]);
 
   return (
-    <div className="min-h-screen bg-[#0A0A0F] text-white flex flex-col lg:flex-row pt-4 lg:pt-16">
+    <div className="min-h-screen bg-[#0A0A0F] text-white flex flex-col lg:flex-row pt-20 lg:pt-[5.5rem]">
       <AnimatePresence>
         {showCreateGroup && (
           <CreateGroupModal 
@@ -109,7 +109,7 @@ export default function CommunityPage() {
         )}
       </AnimatePresence>
       {/* ── LEFT SIDEBAR ── */}
-      <aside className="lg:w-[300px] border-b lg:border-b-0 lg:border-r border-border/50 bg-[#0D0D14]/50 backdrop-blur-3xl flex flex-col p-4 lg:p-6 lg:fixed lg:h-full z-20">
+      <aside className="lg:w-[300px] border-b lg:border-b-0 lg:border-r border-border/50 bg-[#0D0D14]/50 backdrop-blur-3xl flex flex-col p-4 lg:p-6 lg:fixed lg:top-[5.5rem] lg:bottom-0 z-20">
         <div className="mb-4 lg:mb-10">
           <h2 className="text-2xl font-black italic tracking-tighter bg-gradient-to-r from-purple-400 to-blue-400 bg-clip-text text-transparent mb-3 lg:mb-6">
             LOCKEDIN SOCIAL
@@ -206,8 +206,8 @@ export default function CommunityPage() {
       </aside>
 
       {/* ── MAIN CONTENT ── */}
-      <main className="flex-1 min-w-0 lg:ms-[300px] bg-[#0A0A0F] relative lg:min-h-screen">
-        <ScrollArea className="lg:h-screen pt-6 lg:pt-12 pb-12 lg:pb-24 px-4 sm:px-6 lg:px-12 [&>[data-slot=scroll-area-viewport]>div]:block!">
+      <main className="flex-1 min-w-0 lg:ms-[300px] bg-[#0A0A0F] relative">
+        <ScrollArea className="lg:h-[calc(100vh-5.5rem)] pt-6 lg:pt-8 pb-12 px-4 sm:px-6 lg:px-12 [&>[data-slot=scroll-area-viewport]>div]:block!">
           <AnimatePresence mode="wait">
             
             {/* 1. SEARCH RESULTS */}

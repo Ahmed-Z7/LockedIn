@@ -4,7 +4,6 @@ import { motion } from "framer-motion";
 import { Award, Flame, Zap, Clock, TrendingUp, CheckCircle2, ArrowUpRight, Compass } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useLocation } from "wouter";
-import Navbar from "@/components/Navbar";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { replayTour } from "@/tour/Tour";
@@ -28,7 +27,6 @@ export default function DashboardPage() {
 
   return (
     <div className="min-h-screen bg-background relative overflow-hidden">
-      <Navbar />
       
       {/* Background Blobs - Unified with Home Page */}
       <div className="absolute top-[-10%] left-[-10%] w-[70vw] h-[70vw] bg-purple-600/10 rounded-full blur-[120px] pointer-events-none animate-pulse" />

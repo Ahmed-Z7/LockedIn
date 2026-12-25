@@ -104,7 +104,7 @@ export default function NotificationsPage() {
   if (!isAuthenticated) return null;
 
   return (
-    <div className="min-h-screen pt-24 pb-20 px-4 bg-background relative overflow-hidden">
+    <div className="min-h-screen pt-24 sm:pt-28 pb-20 px-4 bg-background relative overflow-hidden">
       {/* Abstract Background Effects */}
       <div className="absolute top-[-10%] right-[-10%] w-[60vw] h-[60vw] bg-purple-600/5 rounded-full blur-[120px] pointer-events-none" />
       <div className="absolute bottom-[-5%] left-[-5%] w-[40vw] h-[40vw] bg-blue-600/5 rounded-full blur-[100px] pointer-events-none" />
