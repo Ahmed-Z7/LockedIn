@@ -1,4 +1,7 @@
-const apiKey = "AIzaSyAxEmYYCyEgjV0Y7K2nEBCVPmrATEI5zAk";
+import "dotenv/config";
+
+const apiKey = process.env.GEMINI_API_KEY;
+if (!apiKey) throw new Error("Set GEMINI_API_KEY in .env first");
 
 const models = [
   { id: "gemini-2.0-flash-lite", apiVersion: "v1beta" },

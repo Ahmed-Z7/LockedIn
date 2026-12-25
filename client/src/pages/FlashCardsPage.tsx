@@ -23,11 +23,14 @@ export default function FlashCardsPage() {
     { enabled: isAuthenticated && selectedDeck !== null }
   );
 
+  const utils = trpc.useUtils();
+
   const createDeckMutation = trpc.flashCards.createDeck.useMutation({
     onSuccess: () => {
       setDeckTitle("");
       setDeckDescription("");
       setShowCreateDeck(false);
+      utils.flashCards.getDecks.invalidate();
     },
   });
 
@@ -36,6 +39,7 @@ export default function FlashCardsPage() {
       setQuestion("");
       setAnswer("");
       setShowAddCard(false);
+      utils.flashCards.getCards.invalidate();
     },
   });
 
